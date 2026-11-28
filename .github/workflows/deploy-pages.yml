@@ -34,10 +34,8 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
           GITHUB_REPOSITORY: ${{ github.repository }}
-      - name: Setup Pages
+        - name: Setup Pages
         uses: actions/configure-pages@v4
-        with:
-          enablement: true
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
