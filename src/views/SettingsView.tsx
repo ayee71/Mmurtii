@@ -108,13 +108,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setTelegramSyncLoading(true);
     setTelegramSyncMsg(null);
     try {
-      await new Promise((r) => setTimeout(r, 800));
       const nextState = !telegramSynced;
-      setTelegramSynced(nextState);
-      localStorage.setItem('seera_telegram_synced', String(nextState));
       if (nextState) {
-        localStorage.setItem('seera_telegram_user_id', telegramUserIdInput.trim() || '99887766');
+        const cleanedId = telegramUserIdInput.trim();
+        if (!cleanedId || !/^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/.test(cleanedId)) {
+          setTelegramSyncMsg({
+            type: 'error',
+            text:
+              currentLang === 'om'
+                ? 'Maaloo lakkoofsa Chat ID sirrii (fkn: 123456789) ykn maqaa fayyadamaa (@username) galchaa.'
+                : 'Enter a valid Telegram numeric Chat ID or @username before linking.',
+          });
+          return;
+        }
+
+        const healthRes = await fetch('/api/telegram/health');
+        const healthData = await healthRes.json().catch(() => null);
+        if (!healthRes.ok || !healthData?.configured) {
+          setTelegramSyncMsg({
+            type: 'error',
+            text:
+              currentLang === 'om'
+                ? 'Tajaajilli Telegram Bot server irratti hin qindoofne (TELEGRAM_BOT_TOKEN barbaachisa).'
+                : 'Telegram Bot service is not configured on the backend (TELEGRAM_BOT_TOKEN required).',
+          });
+          return;
+        }
+
+        setTelegramSynced(true);
+        localStorage.setItem('seera_telegram_synced', 'true');
+        localStorage.setItem('seera_telegram_user_id', cleanedId);
       } else {
+        setTelegramSynced(false);
+        localStorage.setItem('seera_telegram_synced', 'false');
         localStorage.removeItem('seera_telegram_user_id');
       }
 
@@ -122,8 +148,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         type: 'success',
         text: nextState
           ? currentLang === 'om'
-            ? '✓ Saangaviin SeeraAI fi Telegram @seeraai_ethio milkaa\'inaan wal-qabateera!'
-            : '✓ Successfully linked with Telegram @seeraai_ethio feed!'
+            ? '✓ Saangaviin SeeraAI fi Telegram @seeraai_ethio sirrii ta\'uun mirkanaa\'eera!'
+            : '✓ Telegram bot health verified and local preference linked with @seeraai_ethio.'
           : currentLang === 'om'
           ? 'Wal-qunnamtiin Telegram haqameera.'
           : 'Telegram account unlinked.',
@@ -131,13 +157,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       window.dispatchEvent(
         new CustomEvent('seera:show_toast', {
           detail: {
-            message: nextState ? '🤖 Telegram @seeraai_ethio Linked!' : 'Telegram Unlinked',
+            message: nextState ? '🤖 Telegram Linked!' : 'Telegram Unlinked',
             emoji: '🤖',
           },
         })
       );
     } catch (err: any) {
-      setTelegramSyncMsg({ type: 'error', text: err?.message || 'Sync failed' });
+      setTelegramSyncMsg({ type: 'error', text: err?.message || 'Telegram health check failed' });
     } finally {
       setTelegramSyncLoading(false);
     }
@@ -2923,18 +2949,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={telegramUserIdInput}
                 onChange={(e) => setTelegramUserIdInput(e.target.value)}
-                placeholder="e.g. @Ayebe_Legal or 99887766"
+                placeholder="e.g. @username or numeric Chat ID"
                 className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.setItem('seera_telegram_user_id', telegramUserIdInput.trim());
-                  window.dispatchEvent(
-                    new CustomEvent('seera:show_toast', {
-                      detail: { message: 'Telegram ID saved!', emoji: '💾' },
-                    })
-                  );
+                  const trimmed = telegramUserIdInput.trim();
+                  if (!trimmed || !/^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/.test(trimmed)) {
+                    setTelegramSyncMsg({
+                      type: 'error',
+                      text:
+                        currentLang === 'om'
+                          ? 'Lakkoofsa Chat ID sirrii ykn @username galchaa.'
+                          : 'Please enter a valid numeric Chat ID or @username.',
+                    });
+                    return;
+                  }
+                  localStorage.setItem('seera_telegram_user_id', trimmed);
+                  setTelegramSyncMsg({
+                    type: 'success',
+                    text: currentLang === 'om' ? 'Telegram ID ol-kaa\'ameera.' : 'Telegram ID saved locally.',
+                  });
                 }}
                 className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
               >

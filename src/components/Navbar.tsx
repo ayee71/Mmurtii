@@ -12,6 +12,8 @@ const PlayStorePublishGuideModal = safeLazy(() => import('./PlayStorePublishGuid
 import { SeeraAILogo } from './SeeraAILogo';
 import { AuthIndicator } from './AuthIndicator';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
+import { GitHubSyncHealthIndicator } from './admin/GitHubSyncHealthIndicator';
+import { GitHubSyncModal } from './admin/GitHubSyncModal';
 import { TtsConfigModal } from './TtsConfigModal';
 import { useAuth } from '../context/AuthContext';
 import { getStoredOwnerKey } from '../services/referralTracking';
@@ -68,6 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [showQrScanner, setShowQrScanner] = useState<boolean>(false);
   const [showConfidentialityModal, setShowConfidentialityModal] = useState<boolean>(false);
   const [showShortLinkModal, setShowShortLinkModal] = useState<boolean>(false);
+  const [isGitHubSyncModalOpen, setIsGitHubSyncModalOpen] = useState<boolean>(false);
   const [isShieldActiveState, setIsShieldActiveState] = useState<boolean>(isPrivacyShieldActive());
 
   useEffect(() => {
@@ -826,6 +829,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Legal Documents Offline Sync Status Indicator */}
               <SyncStatusIndicator currentLang={currentLang} variant="compact" />
 
+              {/* Admin-Only GitHub Sync Health Header Indicator */}
+              {(isOwner || isExplicitOwner) && (
+                <GitHubSyncHealthIndicator
+                  currentLang={currentLang}
+                  onOpenModal={() => setIsGitHubSyncModalOpen(true)}
+                />
+              )}
+
               {/* PWA / Android Play Store Install Button */}
               <PWAInstallButton currentLang={currentLang} variant="navbar" />
 
@@ -1006,6 +1017,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* TTS Voice Profile Configuration Modal */}
       {showTtsModal && (
         <TtsConfigModal currentLang={currentLang} onClose={() => setShowTtsModal(false)} />
+      )}
+
+      {/* Admin-Only GitHub Sync & Diagnostics Quick Modal */}
+      {(isOwner || isExplicitOwner) && (
+        <GitHubSyncModal
+          isOpen={isGitHubSyncModalOpen}
+          onClose={() => setIsGitHubSyncModalOpen(false)}
+          currentLang={currentLang}
+        />
       )}
 
     </>

@@ -45,7 +45,8 @@ import {
   Volume2,
   Share2,
   Bell,
-  Database
+  Database,
+  FolderGit2
 } from 'lucide-react';
 import { db, auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
@@ -92,6 +93,10 @@ import { StorageStatistics } from '../components/StorageStatistics';
 import QualityAuditDashboard from '../components/quality_audit/QualityAuditDashboard';
 import { TranslationFeedbackReviewerPanel } from '../components/TranslationFeedbackReviewerPanel';
 import { TelegramWebhookSettingsPanel } from '../components/admin/TelegramWebhookSettingsPanel';
+import { GitHubSyncModal, GitHubSyncPanel } from '../components/admin/GitHubSyncModal';
+import { GitHubConnectivityDiagnostics } from '../components/admin/GitHubConnectivityDiagnostics';
+import { GitHubSyncLogsPanel } from '../components/admin/GitHubSyncLogsPanel';
+import { GitHubSyncHealthIndicator } from '../components/admin/GitHubSyncHealthIndicator';
 import type { QualityAuditReport, ExpertReview } from '../server/quality_audit/quality-audit.types';
 
 interface AdminDashboardViewProps {
@@ -167,7 +172,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
   // Active Sub-Tab
-  const [activeTab, setActiveTab] = useState<'users' | 'personnelAccess' | 'activityLogs' | 'courtWorkflows' | 'analytics' | 'config' | 'pronunciation' | 'storage' | 'qualityAudit' | 'translationFeedback' | 'telegramWebhook'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'personnelAccess' | 'activityLogs' | 'courtWorkflows' | 'analytics' | 'config' | 'pronunciation' | 'storage' | 'qualityAudit' | 'translationFeedback' | 'telegramWebhook' | 'githubSync' | 'githubSyncLogs'>('users');
+  const [isGitHubSyncModalOpen, setIsGitHubSyncModalOpen] = useState<boolean>(false);
+  const [githubSyncLogsRefreshKey, setGithubSyncLogsRefreshKey] = useState<number>(0);
   const [lexiconSuggestions, setLexiconSuggestions] = useState<LexiconSuggestion[]>(getStoredLexiconSuggestions());
 
   const handleApproveSuggestion = (id: string) => {
@@ -1047,6 +1054,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <span>Join Telegram Channel</span>
           </a>
 
+          <GitHubSyncHealthIndicator
+            currentLang={currentLang}
+            forceVisible={true}
+            onOpenModal={() => setIsGitHubSyncModalOpen(true)}
+          />
+
           <button
             type="button"
             onClick={handleExportAnalyticsJson}
@@ -1285,6 +1298,32 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         >
           <Send className="w-4 h-4" />
           <span>10. Telegram Webhook</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('githubSync')}
+          className={`flex-1 min-w-[170px] py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            activeTab === 'githubSync'
+              ? 'bg-amber-500 text-slate-950 shadow-lg'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+          }`}
+        >
+          <FolderGit2 className="w-4 h-4" />
+          <span>11. GitHub Sync</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('githubSyncLogs')}
+          className={`flex-1 min-w-[170px] py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            activeTab === 'githubSyncLogs'
+              ? 'bg-amber-500 text-slate-950 shadow-lg'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+          }`}
+        >
+          <History className="w-4 h-4" />
+          <span>12. GitHub Sync Logs</span>
         </button>
       </div>
 
@@ -2400,6 +2439,45 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           />
         </div>
       )}
+
+      {/* =========================================================================
+          TAB 11: GITHUB SYNC DIAGNOSTICS & REPOSITORY PERMISSIONS
+          ========================================================================= */}
+      {activeTab === 'githubSync' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <GitHubConnectivityDiagnostics
+            currentLang={currentLang}
+            onOpenSyncModal={() => setIsGitHubSyncModalOpen(true)}
+            onDiagnosticComplete={() => setGithubSyncLogsRefreshKey((k) => k + 1)}
+            onPingComplete={() => setGithubSyncLogsRefreshKey((k) => k + 1)}
+            onStatusChange={() => setGithubSyncLogsRefreshKey((k) => k + 1)}
+          />
+          <GitHubSyncPanel
+            currentLang={currentLang}
+            embedded
+            onStatusChange={() => setGithubSyncLogsRefreshKey((k) => k + 1)}
+          />
+        </div>
+      )}
+
+      {/* =========================================================================
+          TAB 12: LAST 5 GITHUB SYNCHRONIZATION LOGS
+          ========================================================================= */}
+      {activeTab === 'githubSyncLogs' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <GitHubSyncLogsPanel
+            currentLang={currentLang}
+            refreshTrigger={githubSyncLogsRefreshKey}
+          />
+        </div>
+      )}
+
+      <GitHubSyncModal
+        isOpen={isGitHubSyncModalOpen}
+        onClose={() => setIsGitHubSyncModalOpen(false)}
+        currentLang={currentLang}
+        onStatusChange={() => setGithubSyncLogsRefreshKey((k) => k + 1)}
+      />
     </div>
   );
 };

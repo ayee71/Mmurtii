@@ -51,6 +51,17 @@ import {
   resolvePublicAppBaseUrl,
 } from './src/server/legal/telegramFaqAutoResponder';
 import {
+  buildGitHubSyncLogEntry,
+  checkGitHubRepositorySyncStatus,
+  inspectWorkspaceForGitHubSync,
+  pingGitHubApi,
+  runGitHubNetworkDiagnostic,
+  triggerManualGitHubSync,
+  validateGitHubOwnerRepo,
+  type GitHubSyncLogEntry,
+  type GitHubSyncStatusPayload,
+} from './src/server/githubSyncDiagnostics';
+import {
   AiOutputLanguage,
   DEFAULT_AI_OUTPUT_LANGUAGE,
   extractValidatedOutputLanguage,
@@ -10601,6 +10612,436 @@ app.post('/api/kiosk/trigger-capture', authenticateUser, authorizeCourtStaff, (_
     message: `WebSocket Screen Capture signal broadcast to ${broadcastCount} active kiosk client(s).`,
     broadcastCount,
   });
+});
+
+// =========================================================================
+// ADMIN GITHUB SYNC DIAGNOSTICS & MANUAL SYNC / PERMISSION REMEDIATION
+// =========================================================================
+const githubSyncStatusCache = new Map<string, GitHubSyncStatusPayload>();
+const githubSyncLogHistory: GitHubSyncLogEntry[] = [];
+
+async function recordGitHubSyncLogServer(entry: GitHubSyncLogEntry): Promise<void> {
+  githubSyncLogHistory.unshift(entry);
+  if (githubSyncLogHistory.length > 25) {
+    githubSyncLogHistory.length = 25;
+  }
+  const adminDb = getSafeAdminFirestore();
+  if (!adminDb || adminFirestoreUserLookupUnavailable) return;
+  try {
+    await adminDb.collection('admin_logs').doc(entry.id).set({
+      ...entry,
+      category: 'github_sync',
+      createdAt: entry.timestamp,
+    });
+  } catch {
+    // Non-fatal on Starter Tier when server Admin Firestore is restricted
+  }
+}
+
+async function readLastGitHubSyncLogsServer(limitCount = 5): Promise<GitHubSyncLogEntry[]> {
+  const byId = new Map<string, GitHubSyncLogEntry>();
+  for (const item of githubSyncLogHistory) {
+    byId.set(item.id, item);
+  }
+  const adminDb = getSafeAdminFirestore();
+  if (adminDb && !adminFirestoreUserLookupUnavailable) {
+    try {
+      const snap = await adminDb
+        .collection('admin_logs')
+        .where('category', '==', 'github_sync')
+        .limit(20)
+        .get();
+      snap.forEach((docSnap: any) => {
+        const d = docSnap.data();
+        if (d && typeof d.timestamp === 'string' && typeof d.repoFullName === 'string') {
+          byId.set(docSnap.id, {
+            id: docSnap.id,
+            timestamp: d.timestamp,
+            action: d.action || 'connectivity_check',
+            owner: d.owner || 'ayee71',
+            repo: d.repo || 'Mmurtii',
+            branch: d.branch || 'main',
+            repoFullName: d.repoFullName,
+            outcome: d.outcome || 'failed',
+            httpStatus: typeof d.httpStatus === 'number' ? d.httpStatus : null,
+            roundtripMs: typeof d.roundtripMs === 'number' ? d.roundtripMs : null,
+            fileDiffCount: typeof d.fileDiffCount === 'number' ? d.fileDiffCount : 0,
+            diffBreakdown: d.diffBreakdown || {
+              modified: 0,
+              untracked: 0,
+              added: 0,
+              deleted: 0,
+              workspaceFiles: 0,
+            },
+            retried503Count: typeof d.retried503Count === 'number' ? d.retried503Count : 0,
+            errorMessage: typeof d.errorMessage === 'string' ? d.errorMessage : null,
+            summary: typeof d.summary === 'string' ? d.summary : '',
+            actorEmail: typeof d.actorEmail === 'string' ? d.actorEmail : null,
+          });
+        }
+      });
+    } catch {
+      // Ignore Starter Tier Admin Firestore restriction
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    .slice(0, Math.max(1, Math.min(20, limitCount)));
+}
+
+async function readPersistedGitHubLastSuccess(owner: string, repo: string): Promise<string | null> {
+  const cached = githubSyncStatusCache.get(`${owner}/${repo}#main`);
+  if (cached?.lastSuccessfulSyncAt) return cached.lastSuccessfulSyncAt;
+  const adminDb = getSafeAdminFirestore();
+  if (!adminDb || adminFirestoreUserLookupUnavailable) return null;
+  try {
+    const snap = await adminDb.collection('system_config').doc('github_sync').get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (data?.owner === owner && data?.repo === repo && typeof data.lastSuccessfulSyncAt === 'string') {
+        return data.lastSuccessfulSyncAt;
+      }
+    }
+  } catch {
+    // Non-fatal on Starter Tier when server Admin Firestore is restricted
+  }
+  return null;
+}
+
+async function persistGitHubSyncMetadata(payload: GitHubSyncStatusPayload): Promise<void> {
+  const adminDb = getSafeAdminFirestore();
+  if (!adminDb || adminFirestoreUserLookupUnavailable) return;
+  try {
+    await adminDb.collection('system_config').doc('github_sync').set(
+      {
+        owner: payload.owner,
+        repo: payload.repo,
+        branch: payload.branch,
+        repoFullName: payload.repoFullName,
+        status: payload.status,
+        permissionCode: payload.permissionCode,
+        summary: payload.summary,
+        lastCheckedAt: payload.lastCheckedAt,
+        lastSuccessfulSyncAt: payload.lastSuccessfulSyncAt || null,
+        httpStatus: payload.httpStatus,
+        roundtripMs: payload.roundtripMs,
+        workspaceFileCount: payload.workspace.totalFiles,
+        workspaceSizeMb: payload.workspace.totalSizeMb,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-fatal on Starter Tier when server Admin Firestore is restricted
+  }
+}
+
+app.get('/api/github/sync-status', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  try {
+    const owner = typeof req.query.owner === 'string' && req.query.owner.trim()
+      ? req.query.owner.trim()
+      : (process.env.GITHUB_DEFAULT_OWNER || 'ayee71');
+    const repo = typeof req.query.repo === 'string' && req.query.repo.trim()
+      ? req.query.repo.trim()
+      : (process.env.GITHUB_DEFAULT_REPO || 'Mmurtii');
+    const branch = typeof req.query.branch === 'string' && req.query.branch.trim()
+      ? req.query.branch.trim()
+      : (process.env.GITHUB_DEFAULT_BRANCH || 'main');
+
+    const validation = validateGitHubOwnerRepo(owner, repo, branch);
+    if (!validation.valid) {
+      return res.status(400).json({ ok: false, error: validation.reason || 'Invalid repository coordinates' });
+    }
+
+    const cacheKey = `${validation.owner}/${validation.repo}#${validation.branch}`;
+    const cached = githubSyncStatusCache.get(cacheKey);
+    const workspace = await inspectWorkspaceForGitHubSync(projectRoot);
+    const tokenConfiguredOnServer = Boolean((process.env.GITHUB_TOKEN || '').trim());
+
+    if (cached) {
+      return res.json({
+        ...cached,
+        workspace,
+        tokenConfiguredOnServer,
+      });
+    }
+
+    // Attempt to restore last checked & last successful sync timestamps from Firestore system_config/github_sync if available
+    let persisted: any = null;
+    const adminDb = getSafeAdminFirestore();
+    if (adminDb && !adminFirestoreUserLookupUnavailable) {
+      try {
+        const snap = await adminDb.collection('system_config').doc('github_sync').get();
+        if (snap.exists) {
+          persisted = snap.data();
+        }
+      } catch {
+        // Ignore Starter Tier Admin Firestore restriction
+      }
+    }
+
+    const matchesPersisted =
+      persisted &&
+      persisted.owner === validation.owner &&
+      persisted.repo === validation.repo;
+
+    const initialPayload: GitHubSyncStatusPayload = {
+      ok: true,
+      owner: validation.owner,
+      repo: validation.repo,
+      branch: validation.branch,
+      repoFullName: `${validation.owner}/${validation.repo}`,
+      status: matchesPersisted && persisted.status ? persisted.status : 'unchecked',
+      permissionCode: matchesPersisted && persisted.permissionCode ? persisted.permissionCode : (tokenConfiguredOnServer ? 'ok' : 'token_missing_for_write'),
+      summary:
+        matchesPersisted && persisted.summary
+          ? String(persisted.summary)
+          : 'Not checked yet in this session. Click "Retry Sync" or "Check Status Now" to test GitHub connectivity live.',
+      lastCheckedAt: matchesPersisted && persisted.lastCheckedAt ? String(persisted.lastCheckedAt) : '',
+      lastSuccessfulSyncAt: matchesPersisted && typeof persisted.lastSuccessfulSyncAt === 'string' ? persisted.lastSuccessfulSyncAt : null,
+      roundtripMs: matchesPersisted && typeof persisted.roundtripMs === 'number' ? persisted.roundtripMs : 0,
+      connectivity: {
+        ok: matchesPersisted && persisted.status === 'synced',
+        endpoint: `https://api.github.com/repos/${validation.owner}/${validation.repo}`,
+        roundtripMs: matchesPersisted && typeof persisted.roundtripMs === 'number' ? persisted.roundtripMs : 0,
+        message: 'Pending live connectivity check.',
+      },
+      tokenConfiguredOnServer,
+      httpStatus: matchesPersisted && typeof persisted.httpStatus === 'number' ? persisted.httpStatus : null,
+      rateLimitRemaining: null,
+      repoMetadata: {
+        exists: false,
+        private: null,
+        defaultBranch: null,
+        pushedAt: null,
+        htmlUrl: `https://github.com/${validation.owner}/${validation.repo}`,
+        permissions: null,
+      },
+      branchExists: null,
+      pagesStatus: null,
+      latestWorkflowRun: null,
+      workspace,
+      remediationSteps: workspace.payloadRisk
+        ? [
+            `Workspace contains ${workspace.totalFiles} files (${workspace.totalSizeMb} MB). Use bash scripts/push-mmurtii.sh to push in safe 80-file batches.`,
+          ]
+        : [],
+      error: null,
+    };
+
+    return res.json(initialPayload);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to read GitHub sync status' });
+  }
+});
+
+app.post('/api/github/check-status', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  try {
+    const owner = typeof req.body?.owner === 'string' && req.body.owner.trim()
+      ? req.body.owner.trim()
+      : (process.env.GITHUB_DEFAULT_OWNER || 'ayee71');
+    const repo = typeof req.body?.repo === 'string' && req.body.repo.trim()
+      ? req.body.repo.trim()
+      : (process.env.GITHUB_DEFAULT_REPO || 'Mmurtii');
+    const branch = typeof req.body?.branch === 'string' && req.body.branch.trim()
+      ? req.body.branch.trim()
+      : (process.env.GITHUB_DEFAULT_BRANCH || 'main');
+
+    const validation = validateGitHubOwnerRepo(owner, repo, branch);
+    if (!validation.valid) {
+      return res.status(400).json({ ok: false, error: validation.reason || 'Invalid repository coordinates' });
+    }
+
+    const persistedLastSuccess = await readPersistedGitHubLastSuccess(validation.owner, validation.repo);
+    const result = await checkGitHubRepositorySyncStatus({
+      owner: validation.owner,
+      repo: validation.repo,
+      branch: validation.branch,
+      rootDir: projectRoot,
+      persistedLastSuccessfulSyncAt: persistedLastSuccess,
+    });
+
+    const cacheKey = `${result.owner}/${result.repo}#${result.branch}`;
+    githubSyncStatusCache.set(cacheKey, result);
+    await persistGitHubSyncMetadata(result);
+
+    const logEntry = buildGitHubSyncLogEntry({
+      action: 'connectivity_check',
+      syncStatus: result,
+      actorEmail: (req as any).user?.email || null,
+    });
+    await recordGitHubSyncLogServer(logEntry);
+
+    return res.status(!result.ok && result.httpStatus === 503 ? 503 : 200).json(result);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'GitHub status check failed' });
+  }
+});
+
+app.post('/api/github/network-diagnostic', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  try {
+    const owner = typeof req.body?.owner === 'string' && req.body.owner.trim()
+      ? req.body.owner.trim()
+      : (process.env.GITHUB_DEFAULT_OWNER || 'ayee71');
+    const repo = typeof req.body?.repo === 'string' && req.body.repo.trim()
+      ? req.body.repo.trim()
+      : (process.env.GITHUB_DEFAULT_REPO || 'Mmurtii');
+    const branch = typeof req.body?.branch === 'string' && req.body.branch.trim()
+      ? req.body.branch.trim()
+      : (process.env.GITHUB_DEFAULT_BRANCH || 'main');
+
+    const validation = validateGitHubOwnerRepo(owner, repo, branch);
+    if (!validation.valid) {
+      return res.status(400).json({ ok: false, error: validation.reason || 'Invalid repository coordinates' });
+    }
+
+    const persistedLastSuccess = await readPersistedGitHubLastSuccess(validation.owner, validation.repo);
+    const diagnostic = await runGitHubNetworkDiagnostic({
+      owner: validation.owner,
+      repo: validation.repo,
+      branch: validation.branch,
+      rootDir: projectRoot,
+      persistedLastSuccessfulSyncAt: persistedLastSuccess,
+    });
+
+    const cacheKey = `${diagnostic.owner}/${diagnostic.repo}#${diagnostic.branch}`;
+    githubSyncStatusCache.set(cacheKey, diagnostic.syncStatus);
+    await persistGitHubSyncMetadata(diagnostic.syncStatus);
+
+    const logEntry = buildGitHubSyncLogEntry({
+      action: 'network_diagnostic',
+      diagnostic,
+      actorEmail: (req as any).user?.email || null,
+    });
+    await recordGitHubSyncLogServer(logEntry);
+
+    return res.status(!diagnostic.ok && diagnostic.connection.httpStatus === 503 ? 503 : 200).json(diagnostic);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'GitHub network diagnostic failed' });
+  }
+});
+
+app.post('/api/github/ping', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  try {
+    const owner = typeof req.body?.owner === 'string' && req.body.owner.trim()
+      ? req.body.owner.trim()
+      : (process.env.GITHUB_DEFAULT_OWNER || 'ayee71');
+    const repo = typeof req.body?.repo === 'string' && req.body.repo.trim()
+      ? req.body.repo.trim()
+      : (process.env.GITHUB_DEFAULT_REPO || 'Mmurtii');
+    const branch = typeof req.body?.branch === 'string' && req.body.branch.trim()
+      ? req.body.branch.trim()
+      : (process.env.GITHUB_DEFAULT_BRANCH || 'main');
+    const timeoutMs =
+      typeof req.body?.timeoutMs === 'number' && Number.isFinite(req.body.timeoutMs)
+        ? req.body.timeoutMs
+        : undefined;
+
+    const validation = validateGitHubOwnerRepo(owner, repo, branch);
+    if (!validation.valid) {
+      return res.status(400).json({ ok: false, error: validation.reason || 'Invalid repository coordinates' });
+    }
+
+    const pingResult = await pingGitHubApi({
+      owner: validation.owner,
+      repo: validation.repo,
+      branch: validation.branch,
+      timeoutMs,
+    });
+
+    const isSilentHealthyPoll = req.body?.silent === true && pingResult.ok && pingResult.classification === 'ok';
+    if (!isSilentHealthyPoll) {
+      const logEntry = buildGitHubSyncLogEntry({
+        action: 'ping',
+        pingResult,
+        actorEmail: (req as any).user?.email || null,
+      });
+      await recordGitHubSyncLogServer(logEntry);
+    }
+
+    return res.json(pingResult);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'GitHub API Ping diagnostic failed' });
+  }
+});
+
+app.get('/api/github/sync-logs', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  try {
+    const limitRaw = typeof req.query.limit === 'string' ? Number(req.query.limit) : 5;
+    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(20, Math.floor(limitRaw)) : 5;
+    const logs = await readLastGitHubSyncLogsServer(limit);
+    return res.json({
+      ok: true,
+      logs,
+      totalInMemory: githubSyncLogHistory.length,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to read GitHub sync logs' });
+  }
+});
+
+async function handleManualGitHubSyncOrPush(req: Request, res: Response, forcedMode?: 'push_changes' | 'workflow_dispatch') {
+  try {
+    const owner = typeof req.body?.owner === 'string' && req.body.owner.trim()
+      ? req.body.owner.trim()
+      : (process.env.GITHUB_DEFAULT_OWNER || 'ayee71');
+    const repo = typeof req.body?.repo === 'string' && req.body.repo.trim()
+      ? req.body.repo.trim()
+      : (process.env.GITHUB_DEFAULT_REPO || 'Mmurtii');
+    const branch = typeof req.body?.branch === 'string' && req.body.branch.trim()
+      ? req.body.branch.trim()
+      : (process.env.GITHUB_DEFAULT_BRANCH || 'main');
+    const mode =
+      forcedMode ||
+      (req.body?.mode === 'push_changes'
+        ? 'push_changes'
+        : req.body?.mode === 'verify_and_guide'
+        ? 'verify_and_guide'
+        : 'workflow_dispatch');
+    const workflowFile = typeof req.body?.workflowFile === 'string' ? req.body.workflowFile : 'deploy-pages.yml';
+
+    const validation = validateGitHubOwnerRepo(owner, repo, branch);
+    if (!validation.valid) {
+      return res.status(400).json({ ok: false, error: validation.reason || 'Invalid repository coordinates' });
+    }
+
+    const persistedLastSuccess = await readPersistedGitHubLastSuccess(validation.owner, validation.repo);
+    const result = await triggerManualGitHubSync({
+      owner: validation.owner,
+      repo: validation.repo,
+      branch: validation.branch,
+      mode,
+      workflowFile,
+      rootDir: projectRoot,
+      persistedLastSuccessfulSyncAt: persistedLastSuccess,
+    });
+
+    if (result.latestStatus) {
+      const cacheKey = `${result.latestStatus.owner}/${result.latestStatus.repo}#${result.latestStatus.branch}`;
+      githubSyncStatusCache.set(cacheKey, result.latestStatus);
+      await persistGitHubSyncMetadata(result.latestStatus);
+    }
+
+    const logEntry = buildGitHubSyncLogEntry({
+      action: mode === 'push_changes' ? 'push_changes' : 'workflow_dispatch',
+      manualResult: result,
+      actorEmail: (req as any).user?.email || null,
+    });
+    await recordGitHubSyncLogServer(logEntry);
+
+    const statusCode = result.executed ? 200 : result.httpStatus === 503 ? 503 : result.blocked ? 424 : 500;
+    return res.status(statusCode).json(result);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, executed: false, blocked: true, error: err?.message || 'Manual sync failed' });
+  }
+}
+
+app.post('/api/github/manual-sync', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  return handleManualGitHubSyncOrPush(req, res);
+});
+
+app.post('/api/github/push-changes', authenticateUser, authorizeAdmin, async (req: Request, res: Response) => {
+  return handleManualGitHubSyncOrPush(req, res, 'push_changes');
 });
 
 // Explicit 404 handler for API routes to prevent falling through to Vite SPA index.html
