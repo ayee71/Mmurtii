@@ -305,21 +305,23 @@ var isIndexLoaded = false;
 var serverAiInstance = null;
 var serverAiKey = "";
 async function getServerAi() {
-  if (typeof window !== "undefined") return null;
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
-  if (!apiKey) return null;
-  if (serverAiInstance && serverAiKey === apiKey) return serverAiInstance;
-  const { GoogleGenAI: GoogleGenAI5 } = await import("@google/genai");
-  serverAiInstance = new GoogleGenAI5({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build"
+  if (typeof window === "undefined") {
+    const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
+    if (!apiKey) return null;
+    if (serverAiInstance && serverAiKey === apiKey) return serverAiInstance;
+    const { GoogleGenAI: GoogleGenAI5 } = await import("@google/genai");
+    serverAiInstance = new GoogleGenAI5({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build"
+        }
       }
-    }
-  });
-  serverAiKey = apiKey;
-  return serverAiInstance;
+    });
+    serverAiKey = apiKey;
+    return serverAiInstance;
+  }
+  return null;
 }
 async function ensureIndexLoaded() {
   if (isIndexLoaded) return;
@@ -5938,22 +5940,35 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore as getAdminFirestore } from "firebase-admin/firestore";
 import path from "path";
 import fs from "fs";
+function isGenericDefaultDatabase(value) {
+  if (!value) return true;
+  const lower = value.trim().toLowerCase();
+  return lower === "default" || lower === "(default)" || lower === "" || lower === "undefined" || lower === "null";
+}
 var getFirestoreDatabaseId = () => {
-  if (process.env.VITE_FIREBASE_DATABASE_ID) {
-    return process.env.VITE_FIREBASE_DATABASE_ID;
+  const envVite = (process.env.VITE_FIREBASE_DATABASE_ID || "").trim();
+  if (envVite && !isGenericDefaultDatabase(envVite)) {
+    return envVite;
   }
-  if (process.env.FIREBASE_DATABASE_ID) {
-    return process.env.FIREBASE_DATABASE_ID;
+  const envServer = (process.env.FIREBASE_DATABASE_ID || "").trim();
+  if (envServer && !isGenericDefaultDatabase(envServer)) {
+    return envServer;
   }
   try {
     const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
     if (fs.existsSync(configPath)) {
       const cfg = JSON.parse(fs.readFileSync(configPath, "utf8"));
-      if (cfg.firestoreDatabaseId) return cfg.firestoreDatabaseId;
+      if (cfg.firestoreDatabaseId && !isGenericDefaultDatabase(cfg.firestoreDatabaseId)) {
+        return cfg.firestoreDatabaseId;
+      }
     }
   } catch {
   }
-  return "(default)";
+  const projectId = (process.env.FIREBASE_PROJECT_ID || process.env.GCP_PROJECT || "").trim();
+  if (projectId === "leafy-rush-xvd6f") {
+    return "ai-studio-seeraaitrilingua-18431532-f42a-4a5a-b5b1-c3c0e6b05478";
+  }
+  return "ai-studio-seeraaipro-188f006f-0ae2-4038-9a25-d3fa2f67bbfc";
 };
 var ADMIN_APP_NAME = "SEERAAI_ADMIN";
 var initializeFirebaseAdmin = () => {
@@ -5991,7 +6006,7 @@ var getSafeAdminFirestore = () => {
   if (!app3) return null;
   const dbId = getFirestoreDatabaseId();
   try {
-    if (dbId && dbId !== "(default)") {
+    if (dbId && !isGenericDefaultDatabase(dbId)) {
       try {
         return getAdminFirestore(app3, dbId);
       } catch (namedErr) {
@@ -12874,12 +12889,13 @@ function getWorkflowEngineStatus() {
   const hasOpenAI = Boolean(normalizedOpenAi && normalizedOpenAi.startsWith("sk-"));
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim());
   const hasTelegram = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
+  const openaiModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
   return {
     geminiAvailable: hasGemini,
     openaiAvailable: hasOpenAI,
     telegramAvailable: hasTelegram,
     geminiModel: "gemini-4-hydrogen",
-    openaiModel: "gpt-4o"
+    openaiModel
   };
 }
 async function sendTelegramMessage(chatId, text) {
@@ -12939,14 +12955,18 @@ ${cleanPrompt}`
     }
     const openai = new OpenAI({ apiKey, timeout: 25e3, maxRetries: 1 });
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: status.openaiModel,
       temperature: 0.2,
       messages: [
         { role: "system", content: governedSystemPrompt },
         { role: "user", content: fullPrompt }
       ]
     });
-    return completion.choices[0]?.message?.content || "";
+    const text = completion.choices[0]?.message?.content?.trim() || "";
+    if (!text) {
+      throw new Error("OpenAI returned an empty response.");
+    }
+    return text;
   };
   const callGemini = async () => {
     const ai = getServerGeminiClient();
@@ -13008,6 +13028,8 @@ Respond strictly in ${targetLangName} (${outputLang}) with 4 clear structured se
       }
     } else if (gemRes.status === "fulfilled" && oaRes.status === "rejected") {
       synthesis = outputLang === "am" ? "\u12E8Gemini 4 Hydrogen \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 OpenAI GPT-4o \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D\u1362" : outputLang === "en" ? "Gemini 4 Hydrogen legal analysis completed. OpenAI GPT-4o was unavailable for this request." : "Xiinxalli Gemini 4 Hydrogen milkaa'inaan qophaa'eera. OpenAI GPT-4o yeroof hin argamne.";
+    } else if (oaRes.status === "fulfilled" && gemRes.status === "rejected") {
+      synthesis = outputLang === "am" ? "\u12E8OpenAI ChatGPT \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 Google Gemini \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D\u1362" : outputLang === "en" ? "OpenAI ChatGPT legal analysis completed. Google Gemini was unavailable for this request." : "Xiinxalli OpenAI ChatGPT milkaa'inaan qophaa'eera. Google Gemini yeroof hin argamne.";
     }
   }
   let telegramDispatched = false;
@@ -15789,25 +15811,32 @@ app2.get("/api/legal-wisdom", async (req, res) => {
   try {
     const forceRefresh = req.query.refresh === "true";
     const todayStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const rawExclude = typeof req.query.exclude === "string" ? req.query.exclude.trim().slice(0, 600) : "";
+    const excludeList = rawExclude ? rawExclude.split("||").map((item) => item.trim()).filter(Boolean).slice(0, 5) : [];
     if (!forceRefresh && cachedDailyWisdom && cachedDailyWisdom.date === todayStr) {
       return res.json({ ok: true, cached: true, wisdom: cachedDailyWisdom.data });
     }
     const aiClient = getAiClient2(req);
+    const excludeDirective = excludeList.length > 0 ? `
+
+IMPORTANT: Generate a COMPLETELY NEW and DISTINCT proverb/maxim. Do NOT repeat or closely paraphrase any of these recently shown proverbs:
+${excludeList.map((p, idx) => `${idx + 1}. ${p}`).join("\n")}` : "";
     const prompt = `You are a renowned Ethiopian Legal Scholar & Jurist specializing in Oromo Gadaa jurisprudence, Ethiopian statutory law, and international legal principles.
 Generate an inspiring, authentic Daily Legal Proverb/Motto (Mamassa Seeraa / \u12E8\u1215\u130D \u121D\u1233\u120C\u12EB\u12CA \u12A0\u1290\u130B\u1308\u122D / Legal Maxim).
+Vary topics across justice, due process, equality before the law, evidence, contract fidelity, mediation (Jaarsummaa), judicial independence, and constitutional rights.${excludeDirective}
 
 Return strict JSON format matching this schema:
 {
   "topicOm": "Mata Duree (e.g. Dhugaa fi Haqa)",
   "topicAm": "\u122D\u12D5\u1235 (e.g. \u12A5\u12CD\u1290\u1275\u1293 \u134D\u1275\u1215)",
   "topicEn": "Topic (e.g. Truth and Justice)",
-  "proverbOm": "Afaan Oromoo legal proverb/maxim (e.g. 'Dhugaan akkuma bishaan bishaanitti dhangala'uus dhumarratti booyii qabatti.')",
+  "proverbOm": "Afaan Oromoo legal proverb/maxim",
   "proverbAm": "Amharic translation/equivalent of the legal proverb",
   "proverbEn": "English translation/equivalent of the legal proverb",
   "explanationOm": "Brief legal wisdom explanation in Afaan Oromoo (1-2 sentences)",
   "explanationAm": "Brief legal wisdom explanation in Amharic (1-2 sentences)",
   "explanationEn": "Brief legal wisdom explanation in English (1-2 sentences)",
-  "sourceCitation": "Legal Source/Gadaa Customary Principle or Statutory Basis (e.g. 'Seera Gadaa / FDRE Constitution Art. 37')",
+  "sourceCitation": "Verified Legal Source/Gadaa Customary Principle or Statutory Basis (e.g. 'Seera Gadaa / FDRE Constitution Art. 37')",
   "category": "Customary Law / Human Rights / Due Process / Rule of Law"
 }`;
     const wisdomModels = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
@@ -15830,7 +15859,19 @@ Return strict JSON format matching this schema:
         });
         const parsed = JSON.parse(response.text || "{}");
         if (parsed && (parsed.proverbOm || parsed.proverbAm || parsed.proverbEn)) {
-          data = parsed;
+          data = {
+            topicOm: String(parsed.topicOm || parsed.topicEn || "Ogummaa Seeraa").trim(),
+            topicAm: String(parsed.topicAm || parsed.topicEn || "\u12E8\u1215\u130D \u1325\u1260\u1265").trim(),
+            topicEn: String(parsed.topicEn || parsed.topicOm || "Legal Wisdom").trim(),
+            proverbOm: String(parsed.proverbOm || parsed.proverbEn || "").trim(),
+            proverbAm: String(parsed.proverbAm || parsed.proverbEn || "").trim(),
+            proverbEn: String(parsed.proverbEn || parsed.proverbOm || "").trim(),
+            explanationOm: String(parsed.explanationOm || parsed.explanationEn || "").trim(),
+            explanationAm: String(parsed.explanationAm || parsed.explanationEn || "").trim(),
+            explanationEn: String(parsed.explanationEn || parsed.explanationOm || "").trim(),
+            sourceCitation: String(parsed.sourceCitation || "Seera Gadaa / Ethiopian Legal Principles").trim(),
+            category: String(parsed.category || "Rule of Law").trim()
+          };
           break;
         }
       } catch (modelErr) {
@@ -16288,6 +16329,9 @@ function getConfiguredOpenAiApiKey() {
   const extracted = rawKey.includes("sk-") ? rawKey.substring(rawKey.indexOf("sk-")) : rawKey;
   return extracted.startsWith("sk-") ? extracted : "";
 }
+function getConfiguredOpenAiModel() {
+  return (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
+}
 function getAiClient2(_req) {
   const activeKey = getConfiguredGeminiApiKey();
   if (!activeKey) {
@@ -16361,11 +16405,9 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
     const wantsGoogleSearch = options.enableGoogleSearch !== false && !options.responseMimeType && !isGoogleSearchInCooldown();
     const attemptConfigs = wantsGoogleSearch ? [
       { useGoogleSearch: true, useThinking: true },
-      { useGoogleSearch: false, useThinking: true },
-      { useGoogleSearch: false, useThinking: false }
+      { useGoogleSearch: false, useThinking: true }
     ] : [
-      { useGoogleSearch: false, useThinking: true },
-      { useGoogleSearch: false, useThinking: false }
+      { useGoogleSearch: false, useThinking: true }
     ];
     for (let idx = 0; idx < attemptConfigs.length; idx++) {
       const attemptCfg = attemptConfigs[idx];
@@ -16384,7 +16426,7 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
         if (attemptCfg.useThinking) {
           if (isGemini4) {
             config.thinkingConfig = {
-              thinkingLevel: isThinkingRequested ? options.thinkingLevel || ThinkingLevel3.HIGH : ThinkingLevel3.LOW
+              thinkingLevel: isThinkingRequested ? options.thinkingLevel || ThinkingLevel3.HIGH : options.thinkingLevel || ThinkingLevel3.LOW
             };
           } else if (model === "gemini-3.1-flash-lite") {
             config.thinkingConfig = {
@@ -16393,10 +16435,22 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
           }
         }
         const activeAi = getAiClient2(req);
-        const response = await activeAi.models.generateContent({
-          model,
-          contents,
-          config
+        const attemptTimeoutMs = attemptCfg.useGoogleSearch ? Math.min(options.perAttemptTimeoutMs || 12e3, 12e3) : options.perAttemptTimeoutMs || 45e3;
+        let attemptTimer;
+        const response = await Promise.race([
+          activeAi.models.generateContent({
+            model,
+            contents,
+            config
+          }),
+          new Promise((_, reject) => {
+            attemptTimer = setTimeout(
+              () => reject(new Error(`${model}${attemptCfg.useGoogleSearch ? "+search" : ""} timed out after ${attemptTimeoutMs}ms`)),
+              attemptTimeoutMs
+            );
+          })
+        ]).finally(() => {
+          if (attemptTimer) clearTimeout(attemptTimer);
         });
         if (response && response.text && response.text.trim().length > 0) {
           const isJson = options.responseMimeType === "application/json";
@@ -16419,6 +16473,10 @@ ${citations.join("\n")}`;
       } catch (err) {
         lastError = err;
         const msg = redactGeminiError(err);
+        const isTimeout = msg.toLowerCase().includes("timed out");
+        if (attemptCfg.useGoogleSearch && isTimeout) {
+          markGoogleSearchCooldown(err, 5 * 60 * 1e3);
+        }
         const isModelQuota = markModelCooldown(model, err, attemptCfg.useGoogleSearch);
         if (attemptCfg.useGoogleSearch && !isModelQuota) {
           console.info(`[Gemini Model Engine] Model ${model} bypassed googleSearch and is retrying directly.`);
@@ -16427,7 +16485,7 @@ ${citations.join("\n")}`;
             `[Gemini Model Engine] Model ${model} attempt ${idx + 1} (search=${attemptCfg.useGoogleSearch}, thinking=${attemptCfg.useThinking}) fallback: ${msg.slice(0, 180)}`
           );
         }
-        if (isModelQuota) break;
+        if (isModelQuota || isTimeout) break;
       }
     }
   }
@@ -16971,18 +17029,35 @@ app2.post("/api/ai/analyze", aiLimiter, async (req, res) => {
           error: "OPENAI_API_KEY is not configured or invalid on the server. Renew OPENAI_API_KEY in AI Studio Settings > Secrets or switch to Gemini."
         });
       }
-      const openai = new (await import("openai")).default({ apiKey: openAiKey });
+      let openAiRagGrounding = "";
+      try {
+        openAiRagGrounding = retrieveAuthoritativeLegalGrounding(prompt.trim());
+      } catch {
+      }
+      const openAiModel = getConfiguredOpenAiModel();
+      const openai = new (await import("openai")).default({
+        apiKey: openAiKey,
+        timeout: 25e3,
+        maxRetries: 1
+      });
+      const openAiUserPrompt = `${context ? `Case Context:
+${context}
+
+` : ""}${openAiRagGrounding ? `${openAiRagGrounding}
+
+` : ""}Legal Question:
+${prompt}`;
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: openAiModel,
         messages: [
           {
             role: "system",
             content: withResponseLanguagePolicy(
-              "You are SEERAAI, an expert Ethiopian and Oromia legal AI assistant. Provide accurate statutory analysis with verified citations only.",
+              `You are SEERAAI, an expert Ethiopian Federal and Oromia Regional legal AI assistant. Cite verified proclamations, articles, and Cassation precedents strictly from retrieved sources; if verified evidence is insufficient, state "${getLocalizedInsufficientSourcesMessage(outputLang)}".`,
               outputLang
             )
           },
-          { role: "user", content: prompt }
+          { role: "user", content: openAiUserPrompt }
         ],
         temperature: 0.2
       });
@@ -16994,7 +17069,7 @@ app2.post("/api/ai/analyze", aiLimiter, async (req, res) => {
           openaiResponse: responseText,
           outputLanguage: outputLang,
           mode: "openai",
-          provider: "OpenAI GPT-4o",
+          provider: `OpenAI (${openAiModel})`,
           timestamp: (/* @__PURE__ */ new Date()).toISOString()
         }
       });
@@ -18631,14 +18706,15 @@ ${fileText.trim()}
           error: "OpenAI API key is not configured on the server. Switch to Gemini or configure OPENAI_API_KEY."
         });
       }
+      const openAiModel = getConfiguredOpenAiModel();
       const OpenAIModule = (await import("openai")).default;
-      const openai = new OpenAIModule({ apiKey: openAiKey });
+      const openai = new OpenAIModule({ apiKey: openAiKey, timeout: 3e4, maxRetries: 1 });
       const openAiContent = `${promptText}
 
 DOCUMENT TEXT CONTEXT:
 ${fileText || "(Document binary attached for analysis)"}`;
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: openAiModel,
         messages: [
           { role: "system", content: docSystemInstruction },
           { role: "user", content: openAiContent }
@@ -18646,7 +18722,7 @@ ${fileText || "(Document binary attached for analysis)"}`;
         temperature: 0.15
       });
       outputText = completion.choices[0]?.message?.content || "";
-      modelUsed = "ChatGPT (OpenAI GPT-4o Engine)";
+      modelUsed = `ChatGPT (OpenAI ${openAiModel})`;
     } else {
       const response = await generateWithModelFallback({ parts }, docSystemInstruction, {
         modelTier,
@@ -20467,23 +20543,35 @@ var handleDualAiAnalyze = async (req, res) => {
           error: "OPENAI_API_KEY is not configured or invalid on the server. Please select Google Gemini or renew OPENAI_API_KEY in Settings > Secrets."
         });
       }
+      let openAiRagGrounding = "";
+      try {
+        openAiRagGrounding = retrieveAuthoritativeLegalGrounding(cleanPrompt);
+      } catch {
+      }
+      const openAiModel = getConfiguredOpenAiModel();
       const OpenAIModule = (await import("openai")).default;
       const openai = new OpenAIModule({
         apiKey: openAiKey,
-        timeout: 15e3,
-        maxRetries: 0
+        timeout: 25e3,
+        maxRetries: 1
       });
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: openAiModel,
         messages: [
           {
             role: "system",
             content: withResponseLanguagePolicy(
-              "You are SEERAAI (OpenAI GPT-4o Engine), an Ethiopian and Oromia legal research assistant. Provide accurate statutory analysis citing verified proclamations, regulations, and Cassation precedents only.",
+              "You are SEERAAI (OpenAI ChatGPT Engine), an Ethiopian and Oromia legal research assistant. Provide accurate statutory analysis citing verified proclamations, regulations, and Cassation precedents strictly from grounded sources only.",
               outputLang
             )
           },
-          { role: "user", content: cleanPrompt }
+          {
+            role: "user",
+            content: openAiRagGrounding ? `${openAiRagGrounding}
+
+Legal Question:
+${cleanPrompt}` : cleanPrompt
+          }
         ],
         temperature: 0.2
       });
@@ -20491,7 +20579,7 @@ var handleDualAiAnalyze = async (req, res) => {
       if (!responseText) {
         return res.status(502).json({ success: false, error: "OpenAI returned an empty response." });
       }
-      providerName = "OpenAI GPT-4o";
+      providerName = `OpenAI (${openAiModel})`;
     } else {
       const geminiRes = await generateWithModelFallback(
         cleanPrompt,
@@ -21020,12 +21108,25 @@ function getTelegramWebhookSecret() {
   }
   return EPHEMERAL_TELEGRAM_WEBHOOK_SECRET;
 }
+function isAIStudioPreviewEnvironment() {
+  const kService = (process.env.K_SERVICE || "").trim().toLowerCase();
+  return kService.startsWith("ais-dev-") || kService.startsWith("ais-pre-") || process.env.NODE_ENV === "development" || Boolean(process.env.AIS_PREVIEW || process.env.VITE_APPLET_ID);
+}
 function isServerlessRuntime() {
   const modeOverride = (process.env.TELEGRAM_BOT_MODE || "").trim().toLowerCase();
   if (modeOverride === "webhook") return true;
   if (modeOverride === "polling") return false;
+  if (isAIStudioPreviewEnvironment()) {
+    return false;
+  }
+  const kService = (process.env.K_SERVICE || "").trim().toLowerCase();
+  const isCloudRunProd = Boolean(kService && !kService.startsWith("ais-dev-") && !kService.startsWith("ais-pre-"));
+  const rawEnvWebhookUrl = (process.env.TELEGRAM_WEBHOOK_URL || "").trim();
+  const hasValidWebhookUrl = Boolean(
+    rawEnvWebhookUrl.startsWith("https://") && !rawEnvWebhookUrl.includes("]") && !rawEnvWebhookUrl.includes("(") && !isPlaceholderConfigValue(rawEnvWebhookUrl)
+  );
   return Boolean(
-    process.env.K_SERVICE || process.env.FUNCTION_TARGET || process.env.CLOUD_RUN_JOB || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.AIS_PROD || process.env.NODE_ENV === "production" || process.env.TELEGRAM_WEBHOOK_URL || runtimeDerivedTelegramWebhookUrl
+    isCloudRunProd || process.env.FUNCTION_TARGET || process.env.CLOUD_RUN_JOB || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.AIS_PROD || process.env.NODE_ENV === "production" && !isAIStudioPreviewEnvironment() || hasValidWebhookUrl || runtimeDerivedTelegramWebhookUrl
   );
 }
 function isPlaceholderConfigValue(value) {
@@ -21134,9 +21235,9 @@ function deriveWebhookOriginFromRequest(req) {
 function resolveTelegramWebhookUrl(req) {
   const bodyUrl = typeof req?.body?.webhookUrl === "string" ? req.body.webhookUrl.trim() : "";
   const rawEnvWebhookUrl = (process.env.TELEGRAM_WEBHOOK_URL || "").trim();
-  const envWebhookUrl = isPlaceholderConfigValue(rawEnvWebhookUrl) ? "" : rawEnvWebhookUrl;
+  const envWebhookUrl = isPlaceholderConfigValue(rawEnvWebhookUrl) || rawEnvWebhookUrl.includes("]") || rawEnvWebhookUrl.includes("(") || rawEnvWebhookUrl.includes(" ") ? "" : rawEnvWebhookUrl;
   const rawEnvAppUrl = (process.env.APP_URL || process.env.AIS_DEV_URL || process.env.PUBLIC_URL || process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "").trim();
-  const envAppUrl = isPlaceholderConfigValue(rawEnvAppUrl) ? "" : rawEnvAppUrl;
+  const envAppUrl = isPlaceholderConfigValue(rawEnvAppUrl) || rawEnvAppUrl.includes("]") || rawEnvAppUrl.includes("(") ? "" : rawEnvAppUrl;
   const explicitCandidate = bodyUrl || envWebhookUrl || (envAppUrl ? `${envAppUrl.replace(/\/+$/, "")}${TELEGRAM_WEBHOOK_PATH2}` : "");
   if (explicitCandidate) {
     if (explicitCandidate.startsWith("/") && !explicitCandidate.startsWith("//")) {
@@ -21483,6 +21584,28 @@ function isDuplicateTelegramUpdate(updateId) {
   processedTelegramUpdates.set(updateId, now);
   return false;
 }
+var inMemoryTelegramUserStats = /* @__PURE__ */ new Map();
+function recordTelegramUserQueryStats(userId, username) {
+  if (!userId || userId === "unknown") return;
+  const current = inMemoryTelegramUserStats.get(userId) || { queryCount: 0, username, lastActiveAt: /* @__PURE__ */ new Date() };
+  current.queryCount += 1;
+  current.username = username || current.username;
+  current.lastActiveAt = /* @__PURE__ */ new Date();
+  inMemoryTelegramUserStats.set(userId, current);
+  const adminDb = getSafeAdminFirestore();
+  if (adminDb) {
+    adminDb.collection("telegram_user_stats").doc(userId).set({
+      queryCount: FieldValue.increment(1),
+      username: username || "Anonymous",
+      lastActiveAt: FieldValue.serverTimestamp()
+    }, { merge: true }).catch((err) => {
+      const msg = String(err?.message || err);
+      if (!msg.includes("5 NOT_FOUND") && !msg.includes("PERMISSION_DENIED")) {
+        console.warn("[Telegram Stats Tracker Standby]:", redactTelegramSecrets(msg));
+      }
+    });
+  }
+}
 async function writeTelegramAuditLog(entry) {
   const adminDb = getSafeAdminFirestore();
   if (!adminDb) return;
@@ -21546,42 +21669,49 @@ async function startTelegramBotEngine(options = {}) {
     }
     const webhookInfo = await botInstance.telegram.getWebhookInfo().catch(() => null);
     const hasConfiguredWebhook = Boolean(webhookInfo?.url && webhookInfo.url.startsWith("https://"));
+    const isBrokenOrPreviewWebhook = Boolean(
+      webhookInfo?.url && (webhookInfo.url.includes("ais-dev-") || webhookInfo.url.includes("ais-pre-") || webhookInfo.url.includes("europe-west3.run.app") || webhookInfo.url.includes("run.app") || webhookInfo.url.includes("]") || webhookInfo.last_error_message?.includes("302") || webhookInfo.last_error_message?.includes("Wrong response"))
+    );
+    const modeOverride = (process.env.TELEGRAM_BOT_MODE || "").trim().toLowerCase();
+    const isPreview = isAIStudioPreviewEnvironment();
     const serverlessMode = isServerlessRuntime();
-    if (!forcePolling && (hasConfiguredWebhook || isBoot && serverlessMode)) {
+    if (!forcePolling && modeOverride !== "polling" && !isPreview && hasConfiguredWebhook && !isBrokenOrPreviewWebhook) {
       stopTelegramBotEngine();
       isTelegramPollingActive = false;
       telegramBotMode = "webhook";
       telegramLastError = null;
       telegramLastErrorDate = null;
-      if (!hasConfiguredWebhook && serverlessMode) {
-        const resolved = resolveTelegramWebhookUrl();
-        if (resolved.url) {
-          await botInstance.telegram.setWebhook(resolved.url, {
-            secret_token: getTelegramWebhookSecret(),
-            drop_pending_updates: false,
-            allowed_updates: [...TELEGRAM_ALLOWED_UPDATES]
-          });
-          runtimeDerivedTelegramWebhookUrl = resolved.url;
-          console.log(`[Telegram Serverless] Registered webhook for @${botInfo.username} -> ${resolved.url}`);
-          return;
-        } else if (process.env.TELEGRAM_WEBHOOK_URL && resolved.reason) {
-          telegramLastError = redactTelegramSecrets(resolved.reason);
-          telegramLastErrorDate = (/* @__PURE__ */ new Date()).toISOString();
-          console.warn("[Telegram Serverless] Auto-register webhook skipped:", telegramLastError);
-        }
-      }
-      console.log(
-        hasConfiguredWebhook ? `[Telegram Serverless] Active webhook preserved for @${botInfo.username}: ${webhookInfo.url}` : `[Telegram Serverless] Serverless webhook mode standby for @${botInfo.username} (long-polling disabled to prevent 409 conflicts).`
-      );
+      console.log(`[Telegram Serverless] Active external webhook preserved for @${botInfo.username}: ${webhookInfo.url}`);
       return;
+    }
+    if (!forcePolling && modeOverride !== "polling" && !isPreview && isBoot && serverlessMode) {
+      stopTelegramBotEngine();
+      isTelegramPollingActive = false;
+      telegramBotMode = "webhook";
+      telegramLastError = null;
+      telegramLastErrorDate = null;
+      const resolved = resolveTelegramWebhookUrl();
+      if (resolved.url && !resolved.url.includes("ais-dev-") && !resolved.url.includes("ais-pre-")) {
+        await botInstance.telegram.setWebhook(resolved.url, {
+          secret_token: getTelegramWebhookSecret(),
+          drop_pending_updates: false,
+          allowed_updates: [...TELEGRAM_ALLOWED_UPDATES]
+        });
+        runtimeDerivedTelegramWebhookUrl = resolved.url;
+        console.log(`[Telegram Serverless] Registered webhook for @${botInfo.username} -> ${resolved.url}`);
+        return;
+      }
     }
     if (forcePolling && isTelegramPollingActive) {
       stopTelegramBotEngine();
     }
     console.log(`[Telegram Engine] Connecting to Telegram Bot @${botInfo.username} (${botInfo.first_name})...`);
-    await botInstance.telegram.deleteWebhook({ drop_pending_updates: false }).catch((e) => {
-      console.warn("[Telegram Engine Webhook Delete Warning]:", redactTelegramSecrets(e?.message || String(e)));
-    });
+    if (webhookInfo?.url) {
+      console.log(`[Telegram Engine] Clearing webhook (${webhookInfo.url}) to activate live Long-Polling...`);
+      await botInstance.telegram.deleteWebhook({ drop_pending_updates: false }).catch((e) => {
+        console.warn("[Telegram Engine Webhook Delete Warning]:", redactTelegramSecrets(e?.message || String(e)));
+      });
+    }
     console.log("[Telegram Engine] Webhook cleared. Launching Telegraf long-polling listener...");
     pollingConflictCount = 0;
     botInstance.launch({
@@ -21816,19 +21946,12 @@ Consensus qorannoo seeraa geggeessuuf ajaja kana fayyadamaa!`;
     const chatId = ctx.chat?.id ? String(ctx.chat.id) : null;
     const username = ctx.from?.username || ctx.from?.first_name || "Subscriber";
     if (!chatId) return await safeTelegramReply(ctx, "\u26A0\uFE0F Chat ID not found.");
-    try {
-      const adminDb = getSafeAdminFirestore();
-      if (adminDb) {
-        await adminDb.collection("telegram_subscribers").doc(chatId).set({
-          chatId,
-          username,
-          active: true,
-          subscribedAt: (/* @__PURE__ */ new Date()).toISOString()
-        }, { merge: true });
-      }
-    } catch (e) {
-      console.warn("[Telegram Subscribe Notice] Firestore save skipped:", e?.message || e);
-    }
+    await setTelegramBriefingSubscription({
+      chatId,
+      username,
+      active: true,
+      source: "telegram_bot"
+    });
     return await safeTelegramReply(
       ctx,
       `\u{1F514} *Oduu & Briefing Seeraa Ganamaa:*
@@ -21840,14 +21963,11 @@ Baga nagaan dhuftan! Beera Seeraa Ganamaa (@seeraai_ethio Daily Morning Briefing
   botInstance.command("unsubscribe", async (ctx) => {
     const chatId = ctx.chat?.id ? String(ctx.chat.id) : null;
     if (chatId) {
-      try {
-        const adminDb = getSafeAdminFirestore();
-        if (adminDb) {
-          await adminDb.collection("telegram_subscribers").doc(chatId).set({ active: false }, { merge: true });
-        }
-      } catch (e) {
-        console.warn("[Telegram Unsubscribe Notice]:", e?.message || e);
-      }
+      await setTelegramBriefingSubscription({
+        chatId,
+        active: false,
+        source: "telegram_bot"
+      });
     }
     return await safeTelegramReply(ctx, "\u{1F515} Briefing Seeraa Ganamaa irraa dhaabdaniiru. Yeroo kamiyyuu /subscribe jedhuun deebi'uu dandeessu.");
   });
@@ -22061,12 +22181,12 @@ Key Articles: ${m.keyArticles.join(", ")}
   });
   const TELEGRAM_MAX_QUERY_LENGTH = 8e3;
   const TELEGRAM_REPLY_CHUNK_LENGTH = 3900;
-  const LEGAL_GROUNDING_BUDGET = 1e4;
-  const ARCHIVE_GROUNDING_BUDGET = 12e3;
+  const LEGAL_GROUNDING_BUDGET = 6500;
+  const ARCHIVE_GROUNDING_BUDGET = 7500;
   const MAX_ARCHIVE_RESULTS = 6;
   const LEGAL_GROUNDING_TIMEOUT_MS = 8e3;
-  const AI_GENERATION_TIMEOUT_MS = 22e3;
-  const OPENAI_TIMEOUT_MS = 15e3;
+  const AI_GENERATION_TIMEOUT_MS = 35e3;
+  const OPENAI_TIMEOUT_MS = 18e3;
   const TELEGRAM_LEGAL_DISCLAIMERS = {
     om: "Akeekkachiisa: Kun hubannoo seeraatiif kan qophaa'e qofa; gorsa ogeessa seeraa (abukaatoo) bakka hin bu'u.",
     am: "\u121B\u1233\u1230\u1262\u12EB\u1361 \u12ED\u1205 \u1208\u1215\u130D \u130D\u1295\u12DB\u1264 \u1265\u127B \u12E8\u1270\u12D8\u130B\u1300 \u1290\u12CD\u1364 \u12E8\u1320\u1260\u1243 \u12C8\u12ED\u121D \u12E8\u1215\u130D \u1263\u1208\u1219\u12EB \u121D\u12AD\u122D\u1295 \u12A0\u12ED\u1270\u12AB\u121D\u1362",
@@ -22203,19 +22323,8 @@ ${disclaimer}`;
     }
     await ctx.sendChatAction("typing").catch(() => {
     });
+    recordTelegramUserQueryStats(userId, username);
     const adminDb = getSafeAdminFirestore();
-    if (adminDb && userId !== "unknown") {
-      try {
-        const statsRef = adminDb.collection("telegram_user_stats").doc(userId);
-        await statsRef.set({
-          queryCount: FieldValue.increment(1),
-          username,
-          lastActiveAt: FieldValue.serverTimestamp()
-        }, { merge: true });
-      } catch (err) {
-        console.warn("[Telegram Stats Tracker] Error incrementing query count:", err);
-      }
-    }
     try {
       const language = await getTelegramUserOutputLanguage(userId, adminDb);
       const faqLang = language === "am" || language === "en" ? language : "om";
@@ -22303,10 +22412,11 @@ MANDATORY RULES:
 ${terminologyPrompt}
 
 Structure (use plain-text headings in ${languageName}):
-1. Summary
-2. Legal Analysis (statutes & articles strictly from retrieved evidence)
-3. Relevant Court Decisions (only if verified in retrieved context)
-4. Practical Next Steps`;
+1. Gaaffii ykn Dhimma Seeraa (Legal Issue)
+2. Maddeen Seeraa (Relevant Statutes & Articles)
+3. Murtiiwwan Dhaddacha Ijibbaataa (Binding Cassation Decisions from Telegram & Legal Archive)
+4. Xiinxala Seeraa (Legal Analysis)
+5. Murtee / Deebii Xumuraa (Conclusion)`;
       const systemInstruction = withResponseLanguagePolicy(baseTelegramSystemInstruction, language);
       const promptContext = `RAG / GROUNDING DATA
 ${groundingStatus}
@@ -22322,12 +22432,22 @@ ${userQuery}`;
         parts: [{ text: promptContext }]
       }];
       let answer = "";
+      const typingKeepAlive = setInterval(() => {
+        ctx.sendChatAction("typing").catch(() => {
+        });
+      }, 4500);
       try {
         const geminiResult = await telegramWithTimeout(
           generateWithModelFallback(
             contents,
             systemInstruction,
-            { modelTier: "gemini-4-hydrogen", outputLanguage: language }
+            {
+              modelTier: "gemini-4-hydrogen",
+              thinkingLevel: ThinkingLevel3.LOW,
+              enableGoogleSearch: false,
+              perAttemptTimeoutMs: 14e3,
+              outputLanguage: language
+            }
           ),
           AI_GENERATION_TIMEOUT_MS,
           "Gemini answer generation"
@@ -22335,9 +22455,11 @@ ${userQuery}`;
         answer = typeof geminiResult?.text === "string" ? geminiResult.text.trim() : "";
       } catch (geminiError) {
         console.warn("[Telegram Legal Q&A] Gemini generation failed:", geminiError);
+      } finally {
+        clearInterval(typingKeepAlive);
       }
       const openAiApiKey = getConfiguredOpenAiApiKey();
-      const openAiModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
+      const openAiModel = getConfiguredOpenAiModel();
       if (!answer && openAiApiKey) {
         try {
           const response = await fetch("https://api.openai.com/v1/responses", {
@@ -22500,10 +22622,11 @@ app2.post("/api/telegram/start-polling", authenticateUser, authorizeAdmin, async
   if (!botInstance) {
     return res.status(503).json({ ok: false, error: "TELEGRAM_BOT_TOKEN is not configured on the server." });
   }
-  if (isServerlessRuntime() && process.env.TELEGRAM_ENABLE_POLLING !== "true") {
+  const isPreview = isAIStudioPreviewEnvironment();
+  if (isServerlessRuntime() && !isPreview && process.env.TELEGRAM_ENABLE_POLLING !== "true") {
     return res.status(409).json({
       ok: false,
-      error: "Long-Polling is disabled in serverless/production mode to avoid 409 Conflicts across instances. Use Serverless Webhook mode (/api/telegram/setup-webhook).",
+      error: "Long-Polling is disabled in production serverless mode to avoid 409 Conflicts across instances. Use Serverless Webhook mode (/api/telegram/setup-webhook).",
       mode: telegramBotMode,
       serverless: true
     });
@@ -23129,16 +23252,27 @@ Baga nagaan dhuftan! Axereeraa seeraa fi murtiiwwan ijibbaataa MMWF dirqisiisoo 
 \u{1F4CA} *Consensus Poll Create gochuuf:* \`/poll Question? | Option 1 | Option 2\`
 \u{1F515} Briefing kana dhaabuuf: \`/unsubscribe\``;
   const chatIds = /* @__PURE__ */ new Set();
+  const unsubscribedIds = /* @__PURE__ */ new Set();
+  for (const [subKey, subVal] of telegramBriefingSubscribersMemory.entries()) {
+    if (subVal.active) {
+      chatIds.add(subVal.chatId || subKey);
+    } else {
+      unsubscribedIds.add(subVal.chatId || subKey);
+    }
+  }
   const adminDb = getSafeAdminFirestore();
   if (adminDb) {
     try {
       const subSnap = await adminDb.collection("telegram_subscribers").where("active", "==", true).get();
       subSnap.forEach((d) => {
-        if (d.data()?.chatId) chatIds.add(String(d.data().chatId));
+        const cid = d.data()?.chatId ? String(d.data().chatId) : d.id;
+        if (cid && !unsubscribedIds.has(cid)) chatIds.add(cid);
       });
       const statsSnap = await adminDb.collection("telegram_user_stats").limit(100).get();
       statsSnap.forEach((d) => {
-        if (d.id && d.id !== "unknown") chatIds.add(String(d.id));
+        if (d.id && d.id !== "unknown" && !unsubscribedIds.has(String(d.id))) {
+          chatIds.add(String(d.id));
+        }
       });
     } catch (e) {
       console.warn("[Briefing Broadcast] Error fetching subscribers from Firestore:", e);
@@ -23169,6 +23303,152 @@ Baga nagaan dhuftan! Axereeraa seeraa fi murtiiwwan ijibbaataa MMWF dirqisiisoo 
     briefingPreview: briefingText.substring(0, 300)
   };
 }
+var telegramBriefingSubscribersMemory = /* @__PURE__ */ new Map();
+var TELEGRAM_CHAT_ID_REGEX = /^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/;
+function normalizeTelegramSubscriberDocId(chatId) {
+  return chatId.trim().replace(/[^A-Za-z0-9_@-]/g, "_");
+}
+async function setTelegramBriefingSubscription(params) {
+  const cleanChatId = params.chatId.trim();
+  const docId = normalizeTelegramSubscriberDocId(cleanChatId);
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const prev = telegramBriefingSubscribersMemory.get(docId);
+  const record = {
+    chatId: cleanChatId,
+    username: params.username || prev?.username || "Subscriber",
+    language: params.language || prev?.language || "om",
+    active: params.active,
+    source: params.source || "web_settings",
+    subscribedAt: params.active ? nowIso : prev?.subscribedAt,
+    unsubscribedAt: !params.active ? nowIso : prev?.unsubscribedAt,
+    updatedAt: nowIso
+  };
+  telegramBriefingSubscribersMemory.set(docId, record);
+  let persistedInFirestore = false;
+  try {
+    const adminDb = getSafeAdminFirestore();
+    if (adminDb) {
+      const firestorePayload = {
+        chatId: record.chatId,
+        username: record.username,
+        language: record.language,
+        active: record.active,
+        source: record.source,
+        updatedAt: record.updatedAt
+      };
+      if (params.userId) firestorePayload.userId = params.userId;
+      if (params.active) {
+        firestorePayload.subscribedAt = nowIso;
+      } else {
+        firestorePayload.unsubscribedAt = nowIso;
+      }
+      await adminDb.collection("telegram_subscribers").doc(docId).set(firestorePayload, { merge: true });
+      persistedInFirestore = true;
+    }
+  } catch (e) {
+    console.warn("[Telegram Subscribe Notice] Firestore save skipped:", e?.message || e);
+  }
+  return { record, persistedInFirestore };
+}
+async function getTelegramBriefingSubscription(chatId) {
+  const cleanChatId = chatId.trim();
+  const docId = normalizeTelegramSubscriberDocId(cleanChatId);
+  const mem = telegramBriefingSubscribersMemory.get(docId);
+  if (mem) return mem;
+  try {
+    const adminDb = getSafeAdminFirestore();
+    if (adminDb) {
+      const snap = await adminDb.collection("telegram_subscribers").doc(docId).get();
+      if (snap.exists) {
+        const data = snap.data() || {};
+        const rec = {
+          chatId: String(data.chatId || cleanChatId),
+          username: data.username,
+          language: data.language,
+          active: Boolean(data.active),
+          source: data.source,
+          subscribedAt: data.subscribedAt,
+          unsubscribedAt: data.unsubscribedAt,
+          updatedAt: data.updatedAt || data.subscribedAt || (/* @__PURE__ */ new Date()).toISOString()
+        };
+        telegramBriefingSubscribersMemory.set(docId, rec);
+        return rec;
+      }
+    }
+  } catch (e) {
+    console.warn("[Telegram Subscribe Status Notice] Firestore read skipped:", e?.message || e);
+  }
+  return null;
+}
+app2.get("/api/telegram/subscribe", async (req, res) => {
+  const rawChatId = typeof req.query.chatId === "string" ? req.query.chatId.trim() : "";
+  if (!rawChatId || !TELEGRAM_CHAT_ID_REGEX.test(rawChatId)) {
+    return res.status(400).json({
+      ok: false,
+      error: "Valid Telegram numeric Chat ID or @username query parameter is required."
+    });
+  }
+  const record = await getTelegramBriefingSubscription(rawChatId);
+  return res.json({
+    ok: true,
+    subscribed: Boolean(record?.active),
+    chatId: rawChatId,
+    updatedAt: record?.updatedAt || null,
+    configured: Boolean(botInstance)
+  });
+});
+app2.post("/api/telegram/subscribe", async (req, res) => {
+  try {
+    const rawChatId = String(req.body?.chatId || "").trim();
+    if (!rawChatId || !TELEGRAM_CHAT_ID_REGEX.test(rawChatId)) {
+      return res.status(400).json({
+        ok: false,
+        error: "Valid Telegram numeric Chat ID or @username is required."
+      });
+    }
+    const active = typeof req.body?.subscribed === "boolean" ? req.body.subscribed : typeof req.body?.active === "boolean" ? req.body.active : true;
+    const rawLang = String(req.body?.language || "om").trim().toLowerCase();
+    const language = rawLang === "am" || rawLang === "en" ? rawLang : "om";
+    const username = typeof req.body?.username === "string" && req.body.username.trim() ? req.body.username.trim().slice(0, 80) : rawChatId;
+    let verifiedUid;
+    const authHeader = req.headers.authorization || "";
+    if (authHeader.startsWith("Bearer ")) {
+      try {
+        const decoded = await getSafeAdminAuth().verifyIdToken(authHeader.split("Bearer ")[1].trim());
+        verifiedUid = decoded.uid;
+      } catch {
+      }
+    }
+    const { record, persistedInFirestore } = await setTelegramBriefingSubscription({
+      chatId: rawChatId,
+      active,
+      username,
+      language,
+      source: "settings_toggle",
+      userId: verifiedUid
+    });
+    let confirmationSent = false;
+    if (botInstance && /^-?\d{5,20}$/.test(rawChatId)) {
+      const confirmMsg = active ? language === "am" ? "\u{1F514} *\u12E8\u1320\u12CB\u1275 \u12E8\u1215\u130D \u1218\u1228\u1303 (Morning Legal Briefing):*\n\n\u1260\u12E8\u1240\u1291 \u1320\u12CB\u1275 08:00 AM \u120B\u12ED \u12E8\u1215\u130D \u121B\u1320\u1243\u1208\u12EB\u12CE\u127D\u1293 \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294\u12CE\u127D \u12A5\u1295\u12F2\u12F0\u122D\u1235\u12CE \u1270\u1218\u12DD\u130D\u1260\u12CB\u120D\u1362 \u1208\u121B\u1246\u121D `/unsubscribe` \u12ED\u120B\u12A9\u1362" : language === "en" ? "\u{1F514} *Morning Legal Briefing:*\n\nYou are now subscribed to daily 08:00 AM Ethiopian legal updates & Cassation briefings from @seeraai_ethio. Send `/unsubscribe` anytime to opt out." : "\u{1F514} *Oduu & Briefing Seeraa Ganamaa:*\n\nBeera Seeraa Ganamaa (@seeraai_ethio Daily Morning Briefing) galmeeffamtaniiru. Guyyaa hunda sa'a 08:00 AM irratti axereeraa seeraa fi murtiiwwan ijibbaataa isiniif ergama. Dhaabuuf `/unsubscribe` ergaa." : language === "am" ? "\u{1F515} \u12A8\u1320\u12CB\u1275 \u12E8\u1215\u130D \u1218\u1228\u1303 (Morning Legal Briefing) \u121D\u12DD\u1308\u1263 \u12C8\u1325\u1270\u12CB\u120D\u1362" : language === "en" ? "\u{1F515} You have unsubscribed from the Daily Morning Legal Briefing." : "\u{1F515} Briefing Seeraa Ganamaa irraa dhaabdaniiru. Yeroo kamiyyuu deebi'uu dandeessu.";
+      confirmationSent = await safeSendMessage(botInstance.telegram, rawChatId, confirmMsg, {
+        parse_mode: "Markdown"
+      }).catch(() => false);
+    }
+    return res.json({
+      ok: true,
+      subscribed: record.active,
+      chatId: record.chatId,
+      updatedAt: record.updatedAt,
+      persistedInFirestore,
+      confirmationSent,
+      configured: Boolean(botInstance),
+      message: record.active ? "Subscribed to Morning Legal Briefing." : "Unsubscribed from Morning Legal Briefing."
+    });
+  } catch (err) {
+    const safeErr = redactTelegramSecrets(err?.message || "Failed to update subscription");
+    return res.status(500).json({ ok: false, error: safeErr });
+  }
+});
 var lastBroadcastDate = "";
 setInterval(async () => {
   const now = /* @__PURE__ */ new Date();
