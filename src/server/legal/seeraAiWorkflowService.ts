@@ -130,13 +130,14 @@ export function getWorkflowEngineStatus() {
   const hasOpenAI = Boolean(normalizedOpenAi && normalizedOpenAi.startsWith('sk-'));
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim());
   const hasTelegram = Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim());
+  const openaiModel = (process.env.OPENAI_MODEL || '').trim() || 'gpt-4o';
 
   return {
     geminiAvailable: hasGemini,
     openaiAvailable: hasOpenAI,
     telegramAvailable: hasTelegram,
     geminiModel: 'gemini-4-hydrogen',
-    openaiModel: 'gpt-4o',
+    openaiModel,
   };
 }
 
@@ -208,14 +209,18 @@ export async function executeSeeraAIWorkflow(payload: SeeraAIRequest): Promise<S
 
     const openai = new OpenAI({ apiKey, timeout: 25000, maxRetries: 1 });
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o',
+      model: status.openaiModel,
       temperature: 0.2,
       messages: [
         { role: 'system', content: governedSystemPrompt },
         { role: 'user', content: fullPrompt },
       ],
     });
-    return completion.choices[0]?.message?.content || '';
+    const text = completion.choices[0]?.message?.content?.trim() || '';
+    if (!text) {
+      throw new Error('OpenAI returned an empty response.');
+    }
+    return text;
   };
 
   const callGemini = async (): Promise<string> => {
@@ -292,6 +297,13 @@ Respond strictly in ${targetLangName} (${outputLang}) with 4 clear structured se
           : outputLang === 'en'
             ? 'Gemini 4 Hydrogen legal analysis completed. OpenAI GPT-4o was unavailable for this request.'
             : "Xiinxalli Gemini 4 Hydrogen milkaa'inaan qophaa'eera. OpenAI GPT-4o yeroof hin argamne.";
+    } else if (oaRes.status === 'fulfilled' && gemRes.status === 'rejected') {
+      synthesis =
+        outputLang === 'am'
+          ? 'የOpenAI ChatGPT ትንተና በተሳካ ሁኔታ ተዘጋጅቷል። Google Gemini ለጊዜው አልተገኘም።'
+          : outputLang === 'en'
+            ? 'OpenAI ChatGPT legal analysis completed. Google Gemini was unavailable for this request.'
+            : "Xiinxalli OpenAI ChatGPT milkaa'inaan qophaa'eera. Google Gemini yeroof hin argamne.";
     }
   }
 

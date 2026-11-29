@@ -10,6 +10,7 @@ import { PasscodeEntryComponent } from '../components/PasscodeEntryComponent';
 import { LocalCredentialSecurityManager } from '../components/LocalCredentialSecurityManager';
 import { BiometricStatusIndicator } from '../components/BiometricStatusIndicator';
 import { useAuth } from '../context/AuthContext';
+import { auth } from '../services/firebase';
 import { applyTheme } from '../utils/theme';
 import { getStoredOwnerKey } from '../services/referralTracking';
 import { isOwnerAccount } from '../services/ownerAuth';
@@ -103,6 +104,169 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   });
   const [telegramSyncLoading, setTelegramSyncLoading] = useState<boolean>(false);
   const [telegramSyncMsg, setTelegramSyncMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Daily Morning Legal Briefing Subscription state (/api/telegram/subscribe)
+  const [morningBriefingSubscribed, setMorningBriefingSubscribed] = useState<boolean>(() => {
+    if (typeof settings.morningBriefingSubscribed === 'boolean') {
+      return settings.morningBriefingSubscribed;
+    }
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('seera_morning_briefing_subscribed') === 'true';
+  });
+  const [morningBriefingLoading, setMorningBriefingLoading] = useState<boolean>(false);
+  const [morningBriefingMsg, setMorningBriefingMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+
+  // Hydrate telegramUserIdInput from settings.telegramChatId if localStorage is empty
+  useEffect(() => {
+    if (!telegramUserIdInput && settings.telegramChatId) {
+      setTelegramUserIdInput(settings.telegramChatId);
+    }
+  }, [settings.telegramChatId, telegramUserIdInput]);
+
+  // Sync live subscription status from /api/telegram/subscribe when a valid Chat ID or @username is present
+  useEffect(() => {
+    const cleanedId = telegramUserIdInput.trim();
+    if (!cleanedId || !/^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/.test(cleanedId)) {
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/telegram/subscribe?chatId=${encodeURIComponent(cleanedId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !data.ok) return;
+        const remoteSubscribed = Boolean(data.subscribed);
+        setMorningBriefingSubscribed(remoteSubscribed);
+        try {
+          localStorage.setItem('seera_morning_briefing_subscribed', remoteSubscribed ? 'true' : 'false');
+        } catch {}
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [telegramUserIdInput]);
+
+  const handleToggleMorningBriefing = async () => {
+    setMorningBriefingLoading(true);
+    setMorningBriefingMsg(null);
+    try {
+      const nextState = !morningBriefingSubscribed;
+      const cleanedId = telegramUserIdInput.trim();
+
+      if (!cleanedId || !/^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/.test(cleanedId)) {
+        setMorningBriefingMsg({
+          type: 'error',
+          text:
+            currentLang === 'om'
+              ? 'Maaloo jalqaba lakkoofsa Telegram Chat ID sirrii (fkn: 123456789) ykn @username galchaa.'
+              : currentLang === 'am'
+              ? 'እባክዎ መጀመሪያ ትክክለኛ የቴሌግራም Chat ID (ምሳሌ፡ 123456789) ወይም @username ያስገቡ።'
+              : 'Please enter a valid Telegram numeric Chat ID or @username above to subscribe to Morning Legal Briefings.',
+        });
+        return;
+      }
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        if (auth.currentUser) {
+          const idToken = await auth.currentUser.getIdToken();
+          if (idToken) {
+            headers.Authorization = `Bearer ${idToken}`;
+          }
+        }
+      } catch {
+        // Proceed cleanly without token if refresh fails
+      }
+
+      const response = await fetch('/api/telegram/subscribe', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          chatId: cleanedId,
+          subscribed: nextState,
+          active: nextState,
+          username: user?.displayName || cleanedId,
+          language: currentLang,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setMorningBriefingMsg({
+          type: 'error',
+          text:
+            data?.error ||
+            (currentLang === 'om'
+              ? 'Galmeen Briefing Seeraa Ganamaa hin milkoofne. Irra deebi\'ii yaali.'
+              : currentLang === 'am'
+              ? 'የጠዋት የሕግ መረጃ ምዝገባ አልተሳካም። እባክዎ እንደገና ይሞክሩ።'
+              : 'Failed to update Morning Legal Briefing subscription.'),
+        });
+        return;
+      }
+
+      const confirmedState = Boolean(data.subscribed);
+      setMorningBriefingSubscribed(confirmedState);
+      try {
+        localStorage.setItem('seera_morning_briefing_subscribed', confirmedState ? 'true' : 'false');
+        localStorage.setItem('seera_telegram_user_id', cleanedId);
+      } catch {}
+
+      const updatedSettings = saveUserSettings({
+        morningBriefingSubscribed: confirmedState,
+        telegramChatId: cleanedId,
+      });
+      onSettingsUpdate(updatedSettings);
+      if (user) {
+        updateProfile({
+          morningBriefingSubscribed: confirmedState,
+          telegramChatId: cleanedId,
+        }).catch(() => {});
+      }
+
+      const confirmNotice = confirmedState
+        ? data.confirmationSent
+          ? currentLang === 'om'
+            ? '✓ Briefing Seeraa Ganamaa (08:00 AM) irratti galmeeffamtaniittu; ergaan mirkaneessaa Telegram keessan irratti ergameera!'
+            : currentLang === 'am'
+            ? '✓ ለጠዋት 08:00 AM የሕግ መረጃ ተመዝግበዋል፤ የማረጋገጫ መልዕክት በቴሌግራም ተልኳል!'
+            : '✓ Subscribed to Daily Morning Legal Briefing (08:00 AM). A confirmation message was sent via Telegram!'
+          : currentLang === 'om'
+            ? '✓ Briefing Seeraa Ganamaa (08:00 AM) irratti galmeeffamtaniittu. (Bot-ichi @AyebeBot keessatti /start tuquun ergaa to\'adhaa.)'
+            : currentLang === 'am'
+            ? '✓ ለጠዋት 08:00 AM የሕግ መረጃ ተመዝግበዋል። (መልዕክት እንዲደርስዎ በ @AyebeBot ላይ /start ይጫኑ።)'
+            : '✓ Subscribed to Daily Morning Legal Briefing (08:00 AM). Note: direct DM delivery requires a numeric Chat ID with /start active on @AyebeBot.'
+        : currentLang === 'om'
+          ? 'Briefing Seeraa Ganamaa irraa dhaabdaniiru.'
+          : currentLang === 'am'
+          ? 'ከጠዋት የሕግ መረጃ ምዝገባ ወጥተዋል።'
+          : 'Unsubscribed from Daily Morning Legal Briefing.';
+
+      setMorningBriefingMsg({
+        type: confirmedState && !data.confirmationSent ? 'info' : 'success',
+        text: confirmNotice,
+      });
+
+      window.dispatchEvent(
+        new CustomEvent('seera:show_toast', {
+          detail: {
+            message: confirmedState
+              ? '🔔 Subscribed to Morning Legal Briefing'
+              : '🔕 Morning Legal Briefing Unsubscribed',
+            emoji: confirmedState ? '🔔' : '🔕',
+          },
+        })
+      );
+    } catch (err: any) {
+      setMorningBriefingMsg({
+        type: 'error',
+        text: err?.message || 'Network error while updating Morning Legal Briefing subscription.',
+      });
+    } finally {
+      setMorningBriefingLoading(false);
+    }
+  };
 
   const handleSyncTelegramToggle = async () => {
     setTelegramSyncLoading(true);
@@ -2992,6 +3156,80 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span>{telegramSyncMsg.text}</span>
             </div>
           )}
+
+          {/* Subscribe to Morning Legal Briefing Toggle */}
+          <div className="pt-4 mt-2 border-t border-slate-800 space-y-3" data-testid="morning-briefing-subscribe-section">
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-slate-100">
+                    {currentLang === 'om'
+                      ? 'Subscribe to Morning Legal Briefing (Oduu Seeraa Ganamaa)'
+                      : currentLang === 'am'
+                      ? 'Subscribe to Morning Legal Briefing (የጠዋት የሕግ መረጃ ምዝገባ)'
+                      : 'Subscribe to Morning Legal Briefing'}
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded border ${
+                      morningBriefingSubscribed
+                        ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                        : 'text-slate-400 bg-slate-950 border-slate-700'
+                    }`}
+                  >
+                    {morningBriefingSubscribed ? 'ACTIVE • 08:00 AM' : 'INACTIVE'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {currentLang === 'om'
+                    ? 'Guyyaa hunda ganama sa\'a 08:00 AM irratti beekumsa seeraa, murtiiwwan ijibbaataa fi haaromsa labsii Telegram keessan irratti argachuuf galmaa\'aa.'
+                    : currentLang === 'am'
+                    ? 'በየቀኑ ጠዋት 08:00 AM ላይ ዕለታዊ የሕግ ማጠቃለያዎችን፣ የሰበር ውሳኔዎችን እና አዳዲስ አዋጆችን በቴሌግራም ለመቀበል ይመዝገቡ።'
+                    : 'Receive daily morning updates at 08:00 AM with new Ethiopian legal proclamations, Cassation rulings, and platform updates via Telegram.'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={morningBriefingSubscribed}
+                aria-label="Subscribe to Morning Legal Briefing"
+                disabled={morningBriefingLoading}
+                onClick={handleToggleMorningBriefing}
+                className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                  morningBriefingSubscribed
+                    ? 'bg-emerald-500 border-emerald-400'
+                    : 'bg-slate-800 border-slate-700'
+                } ${morningBriefingLoading ? 'opacity-60 cursor-wait' : ''}`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    morningBriefingSubscribed ? 'translate-x-7' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {morningBriefingMsg && (
+              <div
+                className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                  morningBriefingMsg.type === 'success'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    : morningBriefingMsg.type === 'info'
+                    ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                }`}
+              >
+                <span>
+                  {morningBriefingMsg.type === 'success'
+                    ? '✓'
+                    : morningBriefingMsg.type === 'info'
+                    ? 'ℹ️'
+                    : '⚠️'}
+                </span>
+                <span>{morningBriefingMsg.text}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {isOwner && <ReferralAnalyticsView currentLang={currentLang} />}

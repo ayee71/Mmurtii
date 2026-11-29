@@ -19,21 +19,23 @@ let isIndexLoaded = false;
 let serverAiInstance: any = null;
 let serverAiKey = '';
 async function getServerAi() {
-  if (typeof window !== 'undefined') return null;
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
-  if (!apiKey) return null;
-  if (serverAiInstance && serverAiKey === apiKey) return serverAiInstance;
-  const { GoogleGenAI } = await import('@google/genai');
-  serverAiInstance = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  if (typeof window === 'undefined') {
+    const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+    if (!apiKey) return null;
+    if (serverAiInstance && serverAiKey === apiKey) return serverAiInstance;
+    const { GoogleGenAI } = await import('@google/genai');
+    serverAiInstance = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
-  serverAiKey = apiKey;
-  return serverAiInstance;
+    });
+    serverAiKey = apiKey;
+    return serverAiInstance;
+  }
+  return null;
 }
 
 // Load index from Firestore on demand

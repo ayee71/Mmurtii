@@ -92,6 +92,7 @@ export const WitnessTestimonyModal: React.FC<WitnessTestimonyModalProps> = ({
   const [hearingSummaryResult, setHearingSummaryResult] = useState<{ keyPoints: string[]; legalContradictions: string[] } | null>(null);
   const [isSummaryCollapsed, setIsSummaryCollapsed] = useState(false);
 
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -296,6 +297,7 @@ export const WitnessTestimonyModal: React.FC<WitnessTestimonyModalProps> = ({
 
     try {
       if (audio.paused) {
+        audio.playbackRate = playbackSpeed;
         await audio.play();
         setIsPlaying(true);
       } else {
@@ -623,29 +625,59 @@ export const WitnessTestimonyModal: React.FC<WitnessTestimonyModalProps> = ({
                   <span>{formatTime(audioDuration)}</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={togglePlayback}
-                  className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  {isPlaying ? (
-                    <>
-                      <Pause className="w-5 h-5" />
-                      {isOromo ? 'Dhaabi' : 'Pause Audio'}
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-5 h-5" />
-                      {isOromo ? 'Sagalee Dhaggeeffadhu' : 'Play Audio'}
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={togglePlayback}
+                    className="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {isPlaying ? (
+                      <>
+                        <Pause className="w-5 h-5" />
+                        {isOromo ? 'Dhaabi' : 'Pause Audio'}
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-5 h-5" />
+                        {isOromo ? 'Sagalee Dhaggeeffadhu' : 'Play Audio'}
+                      </>
+                    )}
+                  </button>
+
+                  <div
+                    role="group"
+                    aria-label="Playback speed"
+                    className="flex items-center gap-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs font-mono"
+                  >
+                    {[0.75, 1, 1.5].map((spd) => (
+                      <button
+                        key={spd}
+                        type="button"
+                        aria-pressed={playbackSpeed === spd}
+                        onClick={() => {
+                          setPlaybackSpeed(spd);
+                          if (audioRef.current) {
+                            audioRef.current.playbackRate = spd;
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-xl cursor-pointer transition-colors ${
+                          playbackSpeed === spd
+                            ? 'bg-amber-500 text-slate-950 font-black'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {spd}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <audio
                   ref={audioRef}
                   src={audioUrl}
                   onTimeUpdate={e => setAudioProgress(e.currentTarget.currentTime)}
                   onLoadedMetadata={e => {
+                    e.currentTarget.playbackRate = playbackSpeed;
                     const duration = e.currentTarget.duration;
                     if (Number.isFinite(duration)) {
                       setAudioDuration(duration);
@@ -656,7 +688,10 @@ export const WitnessTestimonyModal: React.FC<WitnessTestimonyModalProps> = ({
                     setAudioProgress(0);
                   }}
                   onPause={() => setIsPlaying(false)}
-                  onPlay={() => setIsPlaying(true)}
+                  onPlay={e => {
+                    e.currentTarget.playbackRate = playbackSpeed;
+                    setIsPlaying(true);
+                  }}
                   className="hidden"
                 />
               </div>

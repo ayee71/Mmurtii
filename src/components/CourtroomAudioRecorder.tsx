@@ -1248,7 +1248,13 @@ export const CourtroomAudioRecorder: React.FC<CourtroomAudioRecorderProps> = ({
               }}
               onLoadedMetadata={() => {
                 if (audioPlayerRef.current) {
+                  audioPlayerRef.current.playbackRate = audioPlaybackSpeed;
                   setAudioPlaybackTotalDuration(audioPlayerRef.current.duration);
+                }
+              }}
+              onPlay={() => {
+                if (audioPlayerRef.current) {
+                  audioPlayerRef.current.playbackRate = audioPlaybackSpeed;
                 }
               }}
               onEnded={() => setIsPlayingAudio(false)}
@@ -1265,6 +1271,7 @@ export const CourtroomAudioRecorder: React.FC<CourtroomAudioRecorderProps> = ({
                       audioPlayerRef.current.pause();
                       setIsPlayingAudio(false);
                     } else {
+                      audioPlayerRef.current.playbackRate = audioPlaybackSpeed;
                       audioPlayerRef.current.play();
                       setIsPlayingAudio(true);
                     }

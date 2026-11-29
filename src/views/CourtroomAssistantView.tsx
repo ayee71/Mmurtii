@@ -863,6 +863,29 @@ export const CourtroomAssistantView: React.FC<CourtroomAssistantViewProps> = ({ 
   };
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
   const audioFileRef = React.useRef<HTMLInputElement | null>(null);
+  const [hearingAudioUrl, setHearingAudioUrl] = useState<string | null>(null);
+  const [hearingAudioName, setHearingAudioName] = useState<string>('');
+  const [isPlayingHearingAudio, setIsPlayingHearingAudio] = useState(false);
+  const [hearingAudioCurrentTime, setHearingAudioCurrentTime] = useState(0);
+  const [hearingAudioDuration, setHearingAudioDuration] = useState(0);
+  const [hearingPlaybackSpeed, setHearingPlaybackSpeed] = useState<number>(1);
+  const hearingAudioRef = React.useRef<HTMLAudioElement | null>(null);
+  const hearingAudioObjectUrlRef = React.useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hearingAudioObjectUrlRef.current) {
+        URL.revokeObjectURL(hearingAudioObjectUrlRef.current);
+        hearingAudioObjectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hearingAudioRef.current) {
+      hearingAudioRef.current.playbackRate = hearingPlaybackSpeed;
+    }
+  }, [hearingPlaybackSpeed, hearingAudioUrl]);
 
   // Voice-to-Memo State
   const [showVoiceToMemo, setShowVoiceToMemo] = useState(true);
@@ -2198,6 +2221,18 @@ export const CourtroomAssistantView: React.FC<CourtroomAssistantViewProps> = ({ 
   const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (hearingAudioObjectUrlRef.current) {
+      URL.revokeObjectURL(hearingAudioObjectUrlRef.current);
+      hearingAudioObjectUrlRef.current = null;
+    }
+    const localUrl = URL.createObjectURL(file);
+    hearingAudioObjectUrlRef.current = localUrl;
+    setHearingAudioUrl(localUrl);
+    setHearingAudioName(file.name);
+    setHearingAudioCurrentTime(0);
+    setHearingAudioDuration(0);
+    setIsPlayingHearingAudio(false);
 
     setIsTranscribingAudio(true);
     setVoiceError(currentLang === 'om' ? 'Sagaleen waraabbame file irraa barreeffamatti jijjiiramaa jira...' : 'Transcribing uploaded audio file...');
@@ -4400,6 +4435,118 @@ export const CourtroomAssistantView: React.FC<CourtroomAssistantViewProps> = ({ 
                   Link Citations
                 </button>
               </div>
+
+              {hearingAudioUrl && (
+                <div
+                  data-testid="hearing-audio-player"
+                  className="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3.5 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span className="flex items-center gap-1.5 text-amber-400 font-bold truncate">
+                      <Volume2 className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {hearingAudioName || (currentLang === 'om' ? 'Waraabbii Sagalee Dhaddachaa' : currentLang === 'am' ? 'የችሎት ድምፅ ቅጂ' : 'Transcribed Hearing Recording')}
+                      </span>
+                    </span>
+                    <span className="text-slate-400 tabular-nums">
+                      {formatStopwatchTime(Math.floor(hearingAudioCurrentTime))} / {formatStopwatchTime(Math.floor(hearingAudioDuration || 0))}
+                    </span>
+                  </div>
+
+                  <audio
+                    ref={hearingAudioRef}
+                    src={hearingAudioUrl}
+                    onTimeUpdate={() => {
+                      if (hearingAudioRef.current) {
+                        setHearingAudioCurrentTime(hearingAudioRef.current.currentTime);
+                      }
+                    }}
+                    onLoadedMetadata={() => {
+                      if (hearingAudioRef.current) {
+                        hearingAudioRef.current.playbackRate = hearingPlaybackSpeed;
+                        if (Number.isFinite(hearingAudioRef.current.duration)) {
+                          setHearingAudioDuration(hearingAudioRef.current.duration);
+                        }
+                      }
+                    }}
+                    onPlay={() => {
+                      if (hearingAudioRef.current) {
+                        hearingAudioRef.current.playbackRate = hearingPlaybackSpeed;
+                      }
+                      setIsPlayingHearingAudio(true);
+                    }}
+                    onPause={() => setIsPlayingHearingAudio(false)}
+                    onEnded={() => setIsPlayingHearingAudio(false)}
+                    className="hidden"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const audioEl = hearingAudioRef.current;
+                        if (!audioEl) return;
+                        if (audioEl.paused) {
+                          audioEl.playbackRate = hearingPlaybackSpeed;
+                          audioEl.play().catch((err) => {
+                            console.warn('Hearing audio playback failed:', err);
+                          });
+                        } else {
+                          audioEl.pause();
+                        }
+                      }}
+                      aria-label={isPlayingHearingAudio ? 'Pause hearing recording' : 'Play hearing recording'}
+                      className="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-bold shadow-md cursor-pointer transition-all shrink-0"
+                    >
+                      {isPlayingHearingAudio ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+                    </button>
+
+                    <input
+                      type="range"
+                      min={0}
+                      max={hearingAudioDuration || 1}
+                      step={0.1}
+                      value={hearingAudioCurrentTime}
+                      aria-label="Seek hearing recording"
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setHearingAudioCurrentTime(val);
+                        if (hearingAudioRef.current) {
+                          hearingAudioRef.current.currentTime = val;
+                        }
+                      }}
+                      className="flex-1 min-w-[120px] h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                    />
+
+                    <div
+                      role="group"
+                      aria-label="Playback speed"
+                      className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] font-mono shrink-0"
+                    >
+                      {[0.75, 1, 1.5].map((spd) => (
+                        <button
+                          key={spd}
+                          type="button"
+                          aria-pressed={hearingPlaybackSpeed === spd}
+                          onClick={() => {
+                            setHearingPlaybackSpeed(spd);
+                            if (hearingAudioRef.current) {
+                              hearingAudioRef.current.playbackRate = spd;
+                            }
+                          }}
+                          className={`px-2 py-0.5 rounded-lg cursor-pointer transition-colors ${
+                            hearingPlaybackSpeed === spd
+                              ? 'bg-amber-500 text-slate-950 font-black'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {spd}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <textarea
                 value={transcribedTestimony}
@@ -7403,6 +7550,16 @@ Mirkaneessa Dhaddachaa: Abbaa Seeraa / Galmeessaa`;
               activeCaseNumber={sessionId || sessionTitle || 'CR-2026/045'}
               courtLevel={courtLevel}
               onSavedToCase={(record) => {
+                if (record.audioUrl) {
+                  if (hearingAudioObjectUrlRef.current) {
+                    URL.revokeObjectURL(hearingAudioObjectUrlRef.current);
+                    hearingAudioObjectUrlRef.current = null;
+                  }
+                  setHearingAudioUrl(record.audioUrl);
+                  setHearingAudioName(record.sessionTitle || record.caseNumber || 'Hearing Recording');
+                  setHearingAudioCurrentTime(0);
+                  setIsPlayingHearingAudio(false);
+                }
                 if (record.statements && record.statements.length > 0) {
                   const newLogs: LogEntry[] = record.statements.map((s) => ({
                     id: s.id,
@@ -7412,6 +7569,10 @@ Mirkaneessa Dhaddachaa: Abbaa Seeraa / Galmeessaa`;
                     tags: ['audio_recording', 'courtroom_transcription']
                   }));
                   setHistory((prev) => [...newLogs, ...prev]);
+                  const joined = record.statements
+                    .map((s) => `[${s.timestamp}] ${s.speakerRole} (${s.speakerName}): ${s.statement}`)
+                    .join('\n');
+                  setTranscribedTestimony((prev) => (prev ? `${prev}\n\n${joined}` : joined));
                 }
               }}
             />

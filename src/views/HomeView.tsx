@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { fetchTelegramChannelFeed } from '../services/telegramLegalHarvesterService';
 import { onTelegramLiveFeedUpdated } from '../services/telegramLiveFeedSync';
-import { DailyLegalWisdomCard } from '../components/DailyLegalWisdomCard';
+import { DailyLegalWisdomCard, type LegalWisdom } from '../components/DailyLegalWisdomCard';
 import { exportTelegramFeedItemToPdf } from '../services/telegramFeedPdfExport';
 import { TelegramSyncSettingsSection } from '../components/TelegramSyncSettingsSection';
 import {
@@ -52,6 +52,7 @@ import {
 interface HomeViewProps {
   currentLang: Language;
   onNavigate: (tab: string) => void;
+  onExplainQuery?: (query: string) => void;
 }
 
 interface TelegramFeedItemView {
@@ -122,6 +123,15 @@ interface HomeLabels {
   keyTakeawayLabel: string;
   searchPlaceholder: string;
   searchButton: string;
+  // Quick Legal AI Search & Actions
+  quickSearchTitle: string;
+  quickSearchSubtitle: string;
+  quickSearchPlaceholder: string;
+  quickSearchButton: string;
+  quickPrompts: string[];
+  analyzeWithAi: string;
+  refreshLabel: string;
+  openSourceLabel: string;
 }
 
 const TELEGRAM_CHANNEL_URL = 'https://t.me/seeraai_ethio';
@@ -232,6 +242,7 @@ function normalizeTelegramItem(
 export const HomeView: React.FC<HomeViewProps> = ({
   currentLang,
   onNavigate,
+  onExplainQuery,
 }) => {
   const languageCode = String(currentLang).toLowerCase();
 
@@ -274,6 +285,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         keyTakeawayLabel: 'ዋና የሕግ ነጥብ:',
         searchPlaceholder: 'የሕግ ርዕስ ወይም አዋጅ ፈልግ...',
         searchButton: 'ፈልግ',
+        quickSearchTitle: 'ፈጣን የሕግ AI ጥያቄ',
+        quickSearchSubtitle: 'በኢትዮጵያና በኦሮሚያ ሕጎች መሠረት ማንኛውንም የሕግ ጥያቄ ወዲያውኑ ይጠይቁ',
+        quickSearchPlaceholder: 'አዋጅ፣ የሰበር ውሳኔ ወይም የሕግ ጥያቄ ያስገቡ (ለምሳሌ፡ አዋጅ 1156/2011)...',
+        quickSearchButton: 'ጠይቅ (AI)',
+        quickPrompts: [
+          'በአዋጅ ቁጥር 1156/2011 መሠረት ሕገ-ወጥ የሥራ ውል መቋረጥ ካሳ ስንት ነው?',
+          'በኢፌዴሪ ሕገ-መንግሥት አንቀጽ 37 መሠረት ፍትሕ የማግኘት መብት ምን ያካትታል?',
+          'በፍትሐ ብሔር ሥነ-ሥርዓት ሕግ የይግባኝ ማቅረቢያ የጊዜ ገደብ ስንት ቀን ነው?',
+        ],
+        analyzeWithAi: 'በAI ተንትን',
+        refreshLabel: 'አድስ',
+        openSourceLabel: 'ምንጩን ክፈት',
       };
     }
 
@@ -315,6 +338,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         keyTakeawayLabel: 'Key Legal Takeaway:',
         searchPlaceholder: 'Search specific legal topic or proclamation...',
         searchButton: 'Search',
+        quickSearchTitle: 'Quick Legal AI Research',
+        quickSearchSubtitle: 'Ask any Ethiopian Federal or Oromia legal question backed by statutory citations',
+        quickSearchPlaceholder: 'Enter proclamation, article, or legal question (e.g., Proclamation 1156/2011)...',
+        quickSearchButton: 'Ask AI',
+        quickPrompts: [
+          'What are the remedies for unlawful termination under Labour Proclamation No. 1156/2011?',
+          'Explain the constitutional right of access to justice under FDRE Constitution Article 37.',
+          'What is the statutory deadline for filing a civil appeal under Ethiopian Civil Procedure Code?',
+        ],
+        analyzeWithAi: 'Analyze with AI',
+        refreshLabel: 'Refresh',
+        openSourceLabel: 'Open Legal Source',
       };
     }
 
@@ -355,6 +390,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
       keyTakeawayLabel: 'Qabxii Ijoo Seeraa:',
       searchPlaceholder: 'Mata duree seeraa ykn labsii barbaadi...',
       searchButton: 'Barbaadi',
+      quickSearchTitle: 'Gaaffii Seeraa AI Ariifachiisaa',
+      quickSearchSubtitle: 'Seera Federaalaa fi Oromiyaa irratti hundaa’uun gaaffii seeraa kamiyyuu battalumatti gaafadhu',
+      quickSearchPlaceholder: 'Labsii, keewwata ykn gaaffii seeraa barreessi (fkn: Labsii 1156/2011)...',
+      quickSearchButton: 'AI Gaafadhu',
+      quickPrompts: [
+        'Akka Labsii Hojjetaa fi Hojjechiisaa Lakk. 1156/2011 tti beenyaan seeraan ala hojiirraa ari’amuu maal fa’a?',
+        'Mirgi haqa argachuu Heera Mootummaa FDRE Keewwata 37 jalatti maal hammata?',
+        'Seera Adeemsa Falmii Hariiroo Hawaasaa keessatti daangaan yeroo oliyyannoo guyyaa meeqa?',
+      ],
+      analyzeWithAi: 'AI tiin Xiinxali',
+      refreshLabel: 'Haaromsi',
+      openSourceLabel: 'Madda Seeraa Bani',
     };
   }, [languageCode]);
 
@@ -397,6 +444,80 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const filtered = filterTelegramFeedItems(byChannel, feedSearchQuery);
     return sortTelegramFeedItems(filtered, feedSortMode);
   }, [telegramFeed, syncSettings.enabledChannels, feedSearchQuery, feedSortMode]);
+
+  const [quickLegalQuery, setQuickLegalQuery] = useState('');
+
+  const handleSubmitQuickLegalQuery = useCallback(
+    (queryOverride?: string) => {
+      const query = (queryOverride ?? quickLegalQuery).trim();
+      if (!query) return;
+      if (onExplainQuery) {
+        onExplainQuery(query);
+      } else {
+        onNavigate('explainLaw');
+      }
+    },
+    [onExplainQuery, onNavigate, quickLegalQuery],
+  );
+
+  // Legal Wisdom section state (fetches daily legal proverb from /api/legal-wisdom)
+  const [legalWisdom, setLegalWisdom] = useState<LegalWisdom | null>(() => {
+    try {
+      const saved = localStorage.getItem('seera_daily_wisdom_v2');
+      if (saved) {
+        const { quote, date } = JSON.parse(saved);
+        if (date === new Date().toDateString()) return quote;
+      }
+    } catch {
+      // Ignore storage read error
+    }
+    return null;
+  });
+  const [isWisdomLoading, setIsWisdomLoading] = useState<boolean>(!legalWisdom);
+  const [wisdomError, setWisdomError] = useState<string | null>(null);
+
+  const fetchLegalWisdom = useCallback(async (forceRefresh = false, excludeProverbs: string[] = []) => {
+    setIsWisdomLoading(true);
+    setWisdomError(null);
+    try {
+      const params = new URLSearchParams();
+      if (forceRefresh) params.set('refresh', 'true');
+      const cleanExcludes = excludeProverbs.filter(Boolean).slice(-5);
+      if (cleanExcludes.length > 0) params.set('exclude', cleanExcludes.join('||'));
+      const qs = params.toString();
+      const url = qs ? `/api/legal-wisdom?${qs}` : '/api/legal-wisdom';
+
+      const res = await fetch(url);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.wisdom) {
+        throw new Error(data?.error || 'Daily legal wisdom service unavailable');
+      }
+      setLegalWisdom(data.wisdom);
+      try {
+        localStorage.setItem(
+          'seera_daily_wisdom_v2',
+          JSON.stringify({
+            quote: data.wisdom,
+            date: new Date().toDateString(),
+          }),
+        );
+      } catch {
+        // Ignore storage write error
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to load daily legal wisdom.';
+      console.warn('Failed to load daily legal wisdom in HomeView:', err);
+      setWisdomError(msg);
+    } finally {
+      setIsWisdomLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!legalWisdom) {
+      void fetchLegalWisdom();
+    }
+  }, [fetchLegalWisdom, legalWisdom]);
 
   // Fetch grounded news from /api/grounded-legal-news
   const handleFetchGroundedNews = useCallback(async (customQuery?: string) => {
@@ -632,66 +753,210 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
-  const primaryCards = [
-    {
-      id: 'cassationMaster',
-      title: '⚖️ Baafata Murtii Ijibbaataa (Vol 1-25+)',
-      subtitle: 'Federal Supreme Court Cassation Precedents Master Index & Updates',
-      icon: <Scale className="h-6 w-6 text-emerald-400" aria-hidden="true" />,
-      action: () => onNavigate('cassation'),
-      border: 'border-emerald-500/60 bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950',
-    },
-    {
-      id: 'xiinxalaGalmee',
-      title: '⚖️ Xiinxala Galmee (Murtii Aanaa vs Olaanaa)',
-      subtitle:
-        currentLang === 'am'
+  const primaryCards = useMemo(() => {
+    const isAm = languageCode.startsWith('am');
+    const isEn = languageCode.startsWith('en');
+    return [
+      {
+        id: 'cassationMaster',
+        title: isAm
+          ? '⚖️ የፌዴራል ሰበር ውሳኔዎች ዝርዝር (Vol 1-25+)'
+          : isEn
+            ? '⚖️ Federal Cassation Precedents (Vol 1-25+)'
+            : '⚖️ Baafata Murtii Ijibbaataa (Vol 1-25+)',
+        subtitle: isAm
+          ? 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት ውሳኔዎች ማውጫ'
+          : isEn
+            ? 'Federal Supreme Court Cassation Precedents Master Index & Updates'
+            : 'Baafata Murtiiwwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa',
+        icon: <Scale className="h-6 w-6 text-emerald-400" aria-hidden="true" />,
+        action: () => onNavigate('cassation'),
+        border: 'border-emerald-500/60 bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950',
+      },
+      {
+        id: 'xiinxalaGalmee',
+        title: isAm
+          ? '⚖️ የመዝገብ ትንተና (የወረዳ vs የከፍተኛ ፍ/ቤት)'
+          : isEn
+            ? '⚖️ Case File Analysis (Lower vs High Court)'
+            : '⚖️ Xiinxala Galmee (Murtii Aanaa vs Olaanaa)',
+        subtitle: isAm
           ? 'የወረዳና የከፍተኛ ፍርድ ቤት ውሳኔዎች ንጽጽር እና ሪፖርት (.txt)'
-          : currentLang === 'en'
-          ? 'Compare Lower & High Court Rulings, Evidence, & Export (.txt)'
-          : 'Murtii mana murtii aanaa fi olaanaa wal bira qabiitii report .txt uumi',
-      icon: <Scale className="h-6 w-6 text-amber-400" aria-hidden="true" />,
-      action: () => onNavigate('xiinxalaGalmee'),
-      border: 'border-amber-500/50',
-    },
-    {
-      id: 'templates',
-      title: "Sanadoota Qophaa'an & Unkaalee",
-      subtitle: 'Prepared Documents & Templates',
-      icon: <Layout className="h-6 w-6 text-amber-400" aria-hidden="true" />,
-      action: () => onNavigate('templates'),
-      border: 'border-amber-500/40',
-    },
-    {
-      id: 'courtDocuments',
-      title: 'Kuusaa Sanadoota Mana Murtii (External Storage)',
-      subtitle: 'Court Document External Storage',
-      icon: <Building2 className="h-6 w-6 text-emerald-400" aria-hidden="true" />,
-      action: () => onNavigate('personnelFolder'),
-      border: 'border-emerald-500/40',
-    },
-    {
-      id: 'telegramArchive',
-      title: 'Arkaba Telegram (Galmee 1,500+)',
-      subtitle: 'Telegram Archive & Case Database',
-      icon: <Archive className="h-6 w-6 text-sky-400" aria-hidden="true" />,
-      action: () => onNavigate('social'),
-      border: 'border-sky-500/40',
-    },
-    {
-      id: 'helpFaq',
-      title: 'Gargaarsa Seeraa & FAQ (Search Grounding)',
-      subtitle: 'Legal Aid & Search Grounding',
-      icon: <HelpCircle className="h-6 w-6 text-amber-300" aria-hidden="true" />,
-      action: () => onNavigate('faq'),
-      border: 'border-amber-400/50',
-    },
-  ];
+          : isEn
+            ? 'Compare Lower & High Court Rulings, Evidence, & Export (.txt)'
+            : 'Murtii mana murtii aanaa fi olaanaa wal bira qabiitii report .txt uumi',
+        icon: <Scale className="h-6 w-6 text-amber-400" aria-hidden="true" />,
+        action: () => onNavigate('xiinxalaGalmee'),
+        border: 'border-amber-500/50',
+      },
+      {
+        id: 'templates',
+        title: isAm
+          ? 'የተዘጋጁ የሕግ ሰነዶችና ቅጾች'
+          : isEn
+            ? 'Prepared Legal Documents & Templates'
+            : "Sanadoota Qophaa'an & Unkaalee",
+        subtitle: isAm
+          ? 'ለክስ፣ ለይግባኝ እና ለውሎች የተዘጋጁ ዝግጁ ቅጾች'
+          : isEn
+            ? 'Ready-to-customize pleadings, petitions & contract templates'
+            : 'Unkaalee iyyannoo, oliyyannoo fi waliigaltee qophaa’an',
+        icon: <Layout className="h-6 w-6 text-amber-400" aria-hidden="true" />,
+        action: () => onNavigate('templates'),
+        border: 'border-amber-500/40',
+      },
+      {
+        id: 'courtDocuments',
+        title: isAm
+          ? 'የፍርድ ቤት ሰነዶች ማከማቻ (External Storage)'
+          : isEn
+            ? 'Court Document Repository (External Storage)'
+            : 'Kuusaa Sanadoota Mana Murtii (External Storage)',
+        subtitle: isAm
+          ? 'የተቋም ሰነዶች፣ ማስረጃዎችና የመዝገብ አስተዳደር'
+          : isEn
+            ? 'Institutional court files, filings & secure document storage'
+            : 'Kuusaa sanadoota mana murtii fi galmeewwan dhaabbataa',
+        icon: <Building2 className="h-6 w-6 text-emerald-400" aria-hidden="true" />,
+        action: () => onNavigate('personnelFolder'),
+        border: 'border-emerald-500/40',
+      },
+      {
+        id: 'telegramArchive',
+        title: isAm
+          ? 'የቴሌግራም የሕግ ማህደር (1,500+ መዝገቦች)'
+          : isEn
+            ? 'Telegram Legal Archive (1,500+ Cases)'
+            : 'Arkaba Telegram (Galmee 1,500+)',
+        subtitle: isAm
+          ? 'ከሕግ ቻናሎች የተሰበሰቡ ውሳኔዎችና አዋጆች'
+          : isEn
+            ? 'Searchable Telegram legal archive & precedent database'
+            : 'Kuusaa galmeewwanii fi murtiiwwan Telegram irraa walitti qabaman',
+        icon: <Archive className="h-6 w-6 text-sky-400" aria-hidden="true" />,
+        action: () => onNavigate('telegramArchive'),
+        border: 'border-sky-500/40',
+      },
+      {
+        id: 'helpFaq',
+        title: isAm
+          ? 'የሕግ ድጋፍና FAQ (Search Grounding)'
+          : isEn
+            ? 'Legal Aid & FAQ (Search Grounding)'
+            : 'Gargaarsa Seeraa & FAQ (Search Grounding)',
+        subtitle: isAm
+          ? 'በተደጋጋሚ የሚጠየቁ የሕግ ጥያቄዎችና የቀጥታ መረጃዎች'
+          : isEn
+            ? 'Verified Legal Q&A, Statutory Guide & Search Grounding'
+            : 'Gaaffilee yeroo baay’ee gaafataman fi deeggarsa seeraa',
+        icon: <HelpCircle className="h-6 w-6 text-amber-300" aria-hidden="true" />,
+        action: () => onNavigate('faq'),
+        border: 'border-amber-400/50',
+      },
+    ];
+  }, [languageCode, onNavigate]);
 
   return (
     <main className="animate-in fade-in space-y-6 pb-20">
-      {/* Daily Legal Wisdom Card */}
-      <DailyLegalWisdomCard currentLang={currentLang} />
+      {/* Legal Wisdom Section */}
+      <section
+        id="legal-wisdom-section"
+        aria-label="Legal Wisdom"
+        className="space-y-3"
+      >
+        <div className="flex items-center justify-between px-2">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" aria-hidden="true" />
+            <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
+              {languageCode.startsWith('am')
+                ? 'የዕለቱ የሕግ ጥበብ (Legal Wisdom)'
+                : languageCode.startsWith('en')
+                ? 'Legal Wisdom'
+                : 'Ogummaa Seeraa Guyyaa (Legal Wisdom)'}
+            </h2>
+          </div>
+          <span className="font-mono text-[10px] text-slate-400">
+            {languageCode.startsWith('am')
+              ? 'የዕለቱ የሕግ ምሳሌና መርሕ'
+              : languageCode.startsWith('en')
+              ? 'Daily Legal Proverb & Principle'
+              : 'Mamassa & Qajeeltoo Seeraa'}
+          </span>
+        </div>
+
+        <DailyLegalWisdomCard
+          currentLang={currentLang}
+          wisdom={legalWisdom}
+          loading={isWisdomLoading}
+          error={wisdomError}
+          onRefresh={(force, exclude) => void fetchLegalWisdom(force ?? true, exclude ?? [])}
+          onAskAi={(q) => (onExplainQuery ? onExplainQuery(q) : onNavigate('explainLaw'))}
+        />
+      </section>
+
+      {/* Quick Legal AI Research Bar */}
+      <section
+        aria-label={labels.quickSearchTitle}
+        className="rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-slate-900 to-slate-950 p-5 sm:p-6 shadow-xl space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-950/70 text-emerald-400">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-sm font-black tracking-wide text-white">
+                {labels.quickSearchTitle}
+              </h2>
+              <p className="text-[11px] text-slate-400">{labels.quickSearchSubtitle}</p>
+            </div>
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmitQuickLegalQuery();
+          }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400"
+            />
+            <input
+              type="text"
+              value={quickLegalQuery}
+              onChange={(e) => setQuickLegalQuery(e.target.value)}
+              placeholder={labels.quickSearchPlaceholder}
+              aria-label={labels.quickSearchPlaceholder}
+              className="w-full rounded-xl border border-emerald-500/30 bg-slate-950/90 py-3 pl-10 pr-4 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!quickLegalQuery.trim()}
+            className="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-950 transition shadow-lg cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            <Scale className="h-4 w-4" aria-hidden="true" />
+            <span>{labels.quickSearchButton}</span>
+          </button>
+        </form>
+
+        <div className="flex flex-wrap gap-2">
+          {labels.quickPrompts.map((promptText, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => handleSubmitQuickLegalQuery(promptText)}
+              className="text-left rounded-xl border border-slate-800 bg-slate-950/80 hover:border-emerald-500/40 hover:bg-emerald-950/40 px-3 py-1.5 text-[11px] text-slate-300 hover:text-emerald-200 transition cursor-pointer"
+            >
+              ↗ {promptText}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Primary navigation cards */}
       <section aria-label="Primary navigation" className="space-y-4">
@@ -800,13 +1065,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
               disabled={isFetchingGrounded}
               aria-label="Refresh Grounded Legal News"
               title="Refresh Grounded Legal News"
-              className="shrink-0 rounded-xl border border-amber-500/30 bg-slate-900 p-2.5 text-amber-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 text-xs font-bold"
+              className="shrink-0 rounded-xl border border-amber-500/30 bg-slate-900 p-2.5 text-amber-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 text-xs font-bold cursor-pointer"
             >
               <RefreshCw
                 aria-hidden="true"
                 className={`h-4 w-4 ${isFetchingGrounded ? 'animate-spin' : ''}`}
               />
-              <span>Haaromsi</span>
+              <span>{labels.refreshLabel}</span>
             </button>
           </div>
 
@@ -931,7 +1196,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       rel="noopener noreferrer"
                       className="flex items-center gap-1.5 font-bold text-indigo-400 transition hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     >
-                      <span>Madda Seeraa Bani</span>
+                      <span>{labels.openSourceLabel}</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   )}
@@ -1200,6 +1465,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 : labels.exportPdfFailed
                               : labels.exportPdf}
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const refPart = item.referenceNumber ? ` (${item.referenceNumber})` : '';
+                          const prompt = `${item.title}${refPart}\n\n${item.text.slice(0, 350)}`;
+                          handleSubmitQuickLegalQuery(prompt);
+                        }}
+                        className="flex items-center gap-1.5 font-bold text-amber-300 transition hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
+                      >
+                        <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{labels.analyzeWithAi}</span>
                       </button>
                     </div>
 

@@ -77,7 +77,9 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
         saveToFirebase,
       });
 
-      setChatGptResponse(wf.openaiResponse || 'Analysis complete.');
+      setChatGptResponse(
+        wf.openaiResponse || (isOm ? 'Deebiin OpenAI hin argamne.' : 'No OpenAI response returned.')
+      );
       setGeminiResponse(wf.geminiResponse || '');
       setSynthesisResponse(wf.synthesis || '');
 

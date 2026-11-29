@@ -818,8 +818,26 @@ export default function App() {
 
         <ErrorBoundary currentLang={currentLang} onReset={() => setActiveTab('home')}>
           <Suspense fallback={<LoadingFallback currentLang={currentLang} />}>
-            {activeTab === 'home' && <HomeView currentLang={currentLang} onNavigate={setActiveTab} />}
-            {activeTab === 'assistant' && <HomeView currentLang={currentLang} onNavigate={setActiveTab} />}
+            {activeTab === 'home' && (
+              <HomeView
+                currentLang={currentLang}
+                onNavigate={setActiveTab}
+                onExplainQuery={(q: string) => {
+                  if (q) setExplainQuery(q);
+                  setActiveTab('explainLaw');
+                }}
+              />
+            )}
+            {activeTab === 'assistant' && (
+              <HomeView
+                currentLang={currentLang}
+                onNavigate={setActiveTab}
+                onExplainQuery={(q: string) => {
+                  if (q) setExplainQuery(q);
+                  setActiveTab('explainLaw');
+                }}
+              />
+            )}
             {(activeTab === 'courtModules' || activeTab === 'oiccms') && <CourtModulesView currentLang={currentLang} onNavigate={setActiveTab} />}
             {activeTab === 'create' && <CreateView currentLang={currentLang} defaultOutputLang={settings.defaultOutputLanguage} onNavigateTab={setActiveTab} />}
             {activeTab === 'explainLaw' && <ExplainLawView currentLang={currentLang} defaultOutputLang={settings.defaultOutputLanguage} initialQuery={explainQuery} />}

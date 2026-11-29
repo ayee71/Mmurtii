@@ -4,23 +4,37 @@ import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import path from 'path';
 import fs from 'fs';
 
+function isGenericDefaultDatabase(value: string | undefined | null): boolean {
+  if (!value) return true;
+  const lower = value.trim().toLowerCase();
+  return lower === 'default' || lower === '(default)' || lower === '' || lower === 'undefined' || lower === 'null';
+}
+
 export const getFirestoreDatabaseId = (): string => {
-  if (process.env.VITE_FIREBASE_DATABASE_ID) {
-    return process.env.VITE_FIREBASE_DATABASE_ID;
+  const envVite = (process.env.VITE_FIREBASE_DATABASE_ID || '').trim();
+  if (envVite && !isGenericDefaultDatabase(envVite)) {
+    return envVite;
   }
-  if (process.env.FIREBASE_DATABASE_ID) {
-    return process.env.FIREBASE_DATABASE_ID;
+  const envServer = (process.env.FIREBASE_DATABASE_ID || '').trim();
+  if (envServer && !isGenericDefaultDatabase(envServer)) {
+    return envServer;
   }
   try {
     const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (fs.existsSync(configPath)) {
       const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      if (cfg.firestoreDatabaseId) return cfg.firestoreDatabaseId;
+      if (cfg.firestoreDatabaseId && !isGenericDefaultDatabase(cfg.firestoreDatabaseId)) {
+        return cfg.firestoreDatabaseId;
+      }
     }
   } catch {
     // Ignore error
   }
-  return '(default)';
+  const projectId = (process.env.FIREBASE_PROJECT_ID || process.env.GCP_PROJECT || '').trim();
+  if (projectId === 'leafy-rush-xvd6f') {
+    return 'ai-studio-seeraaitrilingua-18431532-f42a-4a5a-b5b1-c3c0e6b05478';
+  }
+  return 'ai-studio-seeraaipro-188f006f-0ae2-4038-9a25-d3fa2f67bbfc';
 };
 
 const ADMIN_APP_NAME = 'SEERAAI_ADMIN';
@@ -66,7 +80,7 @@ export const getSafeAdminFirestore = () => {
   
   const dbId = getFirestoreDatabaseId();
   try {
-    if (dbId && dbId !== '(default)') {
+    if (dbId && !isGenericDefaultDatabase(dbId)) {
       try {
         return getAdminFirestore(app, dbId);
       } catch (namedErr: any) {

@@ -431,6 +431,8 @@ export interface UserSettings {
   uid?: string; // Firebase UID
   email?: string; // User email
   localCredentials?: LocalCredentialsConfig;
+  morningBriefingSubscribed?: boolean;
+  telegramChatId?: string;
 }
 
 export interface AuditLog {
