@@ -1,10 +1,10 @@
 {
   "appName": "SAI Ethio • SeeraAI Legal Platform",
   "version": "4.2.1-PRO",
-  "buildTime": "2026-11-29T17:05:16.036Z",
-  "totalFiles": 438,
-  "totalBytes": 41668359,
-  "totalMb": "39.74 MB",
+  "buildTime": "2026-12-03T16:40:27.309Z",
+  "totalFiles": 437,
+  "totalBytes": 42939677,
+  "totalMb": "40.95 MB",
   "entrypoints": {
     "spa": "index.html",
     "server": "server.js"
