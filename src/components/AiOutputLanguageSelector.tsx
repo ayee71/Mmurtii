@@ -15,6 +15,13 @@ interface AiOutputLanguageSelectorProps {
   currentLang: Language;
   value?: AiOutputLanguage;
   onChange?: (nextLang: AiOutputLanguage) => void;
+  allowAllThree?: boolean;
+  outputSelectionMode?: 'single' | 'all_3';
+  onOutputSelectionChange?: (selection: {
+    mode: 'single' | 'all_3';
+    primaryLang: AiOutputLanguage;
+    outputLanguages: Language[] | 'all';
+  }) => void;
   variant?: 'card' | 'compact';
   showDescription?: boolean;
   className?: string;
@@ -24,6 +31,9 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
   currentLang,
   value,
   onChange,
+  allowAllThree = false,
+  outputSelectionMode = 'single',
+  onOutputSelectionChange,
   variant = 'compact',
   showDescription = true,
   className = '',
@@ -36,6 +46,8 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
   );
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const isAllThreeSelected = allowAllThree && outputSelectionMode === 'all_3';
 
   useEffect(() => {
     if (value) {
@@ -71,6 +83,13 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
     if (onChange) {
       onChange(validNext);
     }
+    if (onOutputSelectionChange) {
+      onOutputSelectionChange({
+        mode: 'single',
+        primaryLang: validNext,
+        outputLanguages: [validNext],
+      });
+    }
 
     try {
       const res = await persistAiOutputLanguage(validNext);
@@ -84,10 +103,28 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
     }
   };
 
+  const handleSelectAllThree = () => {
+    if (!allowAllThree) return;
+    setSyncNotice(null);
+    if (onOutputSelectionChange) {
+      onOutputSelectionChange({
+        mode: 'all_3',
+        primaryLang: selectedLang,
+        outputLanguages: 'all',
+      });
+    }
+  };
+
   const titleText = t.settingsView?.aiOutputLangLabel || 'AI Output Language';
   const descText =
     t.settingsView?.defaultOutputLangDesc ||
     'Choose the single language SEERAAI uses for AI responses.';
+  const allThreeLabel =
+    currentLang === 'om'
+      ? 'Afaan Sadanuu (All 3)'
+      : currentLang === 'am'
+        ? 'ሦስቱም ቋንቋዎች (All 3)'
+        : 'All 3 (OM / AM / EN)';
 
   if (variant === 'card') {
     return (
@@ -98,7 +135,7 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
             <span>{titleText}</span>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300">
-            {getAiOutputLanguageShortLabel(selectedLang)}
+            {isAllThreeSelected ? allThreeLabel : getAiOutputLanguageShortLabel(selectedLang)}
           </span>
         </div>
 
@@ -109,10 +146,10 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
         <div
           role="radiogroup"
           aria-label="AI Output Language"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+          className={`grid grid-cols-1 ${allowAllThree ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2.5`}
         >
           {AI_OUTPUT_LANGUAGE_OPTIONS.map((option) => {
-            const isSelected = selectedLang === option.code;
+            const isSelected = !isAllThreeSelected && selectedLang === option.code;
             return (
               <button
                 key={option.code}
@@ -138,6 +175,29 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
               </button>
             );
           })}
+
+          {allowAllThree && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isAllThreeSelected}
+              data-testid="ai-output-lang-option-all3"
+              onClick={handleSelectAllThree}
+              className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                isAllThreeSelected
+                  ? 'bg-emerald-500/15 border-emerald-400 text-emerald-200 font-bold shadow-sm'
+                  : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:border-emerald-500/50'
+              }`}
+            >
+              <div>
+                <div className="text-sm leading-tight">{allThreeLabel}</div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                  OM · AM · EN
+                </div>
+              </div>
+              {isAllThreeSelected && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+            </button>
+          )}
         </div>
 
         {syncNotice && (
@@ -166,7 +226,7 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
           className="inline-flex flex-wrap items-center gap-1.5"
         >
           {AI_OUTPUT_LANGUAGE_OPTIONS.map((option) => {
-            const isSelected = selectedLang === option.code;
+            const isSelected = !isAllThreeSelected && selectedLang === option.code;
             return (
               <button
                 key={option.code}
@@ -185,6 +245,23 @@ export const AiOutputLanguageSelector: React.FC<AiOutputLanguageSelectorProps> =
               </button>
             );
           })}
+
+          {allowAllThree && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isAllThreeSelected}
+              data-testid="ai-output-lang-option-all3"
+              onClick={handleSelectAllThree}
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                isAllThreeSelected
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
+                  : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-500/15'
+              }`}
+            >
+              {allThreeLabel}
+            </button>
+          )}
         </div>
       </div>
 

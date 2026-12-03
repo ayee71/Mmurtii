@@ -4,6 +4,8 @@ import type {
   LegalQuestionAnalysis,
   ResearchMode,
 } from "./legalTypes";
+import { findMatchingFoundationalTerms } from "../../shared/foundationalLegalGlossary";
+import { getTokenStems, normalizeLegalText } from "../../shared/legalKeywordMatcher";
 
 interface ConceptDefinition {
   concept: string;
@@ -190,15 +192,166 @@ const LEGAL_CONCEPT_GRAPH: ConceptDefinition[] = [
     concept: "criminal_procedure_bail",
     domain: "Criminal Code and Criminal Procedure Materials",
     om: [
-      "yakka", "adabbii", "hidhaa", "wabiin bahuu", "mirga wabii",
+      "yakka", "adabbii", "hidhaa", "wabiin bahuu", "mirga wabii", "wabii",
       "qorannoo poolisii", "himannaa yakkaa", "falmii yakkaa", "yakka cimaa",
+      "shakkamaa", "himatamaa", "qabamuu",
     ],
     am: [
-      "ወንጀል", "ቅጣት", "እስራት", "ዋስትና", "የዋስትና መብት", "ክስ", "የወንጀል ሥነ-ሥርዓት",
+      "ወንጀል", "ቅጣት", "እስራት", "ዋስትና", "የዋስትና መብት", "ክስ", "የወንጀል ሥነ-ሥርዓት", "ተጠርጣሪ",
     ],
     en: [
       "criminal", "crime", "offense", "bail", "bond", "sentence", "prosecution",
-      "arrest", "remand", "indictment", "mitigation",
+      "arrest", "remand", "indictment", "mitigation", "accused", "suspect",
+    ],
+  },
+  {
+    concept: "constitutional_fundamental_rights",
+    domain: "Administrative and Constitutional Law",
+    om: [
+      "heera", "heera mootummaa", "mirga namoommaa", "walqixxummaa", "ol-aantummaa heeraa",
+      "mirga dubbachuu", "mirga dhagahamuu", "mirga dubartootaa", "35", "37", "19",
+    ],
+    am: [
+      "ሕገ-መንግሥት", "መሰረታዊ መብቶች", "ሰብአዊ መብት", "እኩልነት", "የፍትህ ተደራሽነት",
+    ],
+    en: [
+      "constitution", "constitutional right", "fundamental rights", "human rights",
+      "equality", "fair trial", "due process", "access to justice", "freedom of expression",
+    ],
+  },
+  {
+    concept: "administrative_civil_service",
+    domain: "Administrative and Constitutional Law",
+    om: [
+      "bulchiinsa", "murtii bulchiinsaa", "hojii mootummaa", "hojjetaa mootummaa",
+      "aangoon ala", "iyyata bulchiinsaa", "komii bulchiinsaa",
+    ],
+    am: [
+      "አስተዳደር", "የአስተዳደር ውሳኔ", "የመንግስት ሰራተኛ", "ስልጣን በላይ", "የአስተዳደር ስነ-ስርዓት",
+    ],
+    en: [
+      "administrative", "administrative decision", "judicial review", "civil service",
+      "public servant", "ultra vires", "agency decision", "exhaustion of remedies",
+    ],
+  },
+  {
+    concept: "commercial_companies_banking",
+    domain: "Civil Code and Civil Procedure Materials",
+    om: [
+      "daldala", "koodii daldalaa", "waldaa aksiyoonaa", "aksiyoona", "waldaa itti gaafatamummaan daanga'e",
+      "baankii", "qabsiisa", "qabsiisa qabeenyaa", "liqii", "kasaaraa", "1243/2021",
+    ],
+    am: [
+      "ንግድ", "የንግድ ሕግ", "አክሲዮን", "አክሲዮን ማህበር", "ኃላፊነቱ የተወሰነ", "ባንክ", "መያዣ", "ብድር", "ኪሳራ",
+    ],
+    en: [
+      "commercial", "commercial code", "share company", "plc", "shareholder", "bank",
+      "mortgage", "pledge", "foreclosure", "loan", "bankruptcy", "insolvency",
+    ],
+  },
+  {
+    concept: "tax_customs_revenues",
+    domain: "Administrative and Constitutional Law",
+    om: [
+      "gibira", "taaksii", "galiiwwan", "gumuruka", "kaffaltii gibiraa", "983/2016",
+    ],
+    am: [
+      "ታክስ", "ግብር", "የገቢዎች ባለሥልጣን", "ጉምሩክ", "የታክስ ይግባኝ",
+    ],
+    en: [
+      "tax", "taxation", "revenues", "customs", "assessment", "vat", "income tax", "tax appeal",
+    ],
+  },
+  {
+    concept: "tenancy_lease_housing",
+    domain: "Land and Property Law",
+    om: [
+      "kiraa", "kiraa manaa", "kireeffataa", "kireessaa", "kireeffamaa", "2896",
+      "mana kireeffame", "baasuu kireeffataa",
+    ],
+    am: [
+      "ኪራይ", "የቤት ኪራይ", "ተከራይ", "አከራይ", "ውል ማቋረጥ",
+    ],
+    en: [
+      "tenancy", "lease", "rent", "tenant", "landlord", "lessor", "lessee", "housing lease",
+    ],
+  },
+  {
+    concept: "tort_extra_contractual_liability",
+    domain: "Civil Code and Civil Procedure Materials",
+    om: [
+      "miidhaa", "dirqama al-waliigaltee", "balleessaa", "beenyaa miidhaa", "beenyaa du'aa",
+      "beenyaa hamilee", "baasii awwaalchaa", "baasii yaalaa", "qalkaba", "qallaba",
+      "bineensa", "kanniisa", "cinninsa", "du'a", "2027", "2035", "2071", "2095", "2146", "2147",
+      "itti gaafatamummaa", "balaa",
+    ],
+    am: [
+      "ከውል ውጭ ኃላፊነት", "ጉዳት", "ቸልተኝነት", "ጥፋት", "ካሳ", "የሞት ካሳ", "የቀብር ወጪ",
+      "የሕክምና ወጪ", "የሞራል ካሳ", "ቀለብ", "እንስሳ", "ንብ", "2071", "2095", "2146", "2147",
+    ],
+    en: [
+      "tort", "extra-contractual", "negligence", "fault", "liability", "strict liability",
+      "animal liability", "bee sting", "wrongful death", "fatal injury", "funeral expenses",
+      "medical expenses", "moral damages", "dependents maintenance", "compensation for injury",
+    ],
+  },
+  {
+    concept: "res_judicata_litigation_bars",
+    domain: "Evidence and Procedure",
+    om: [
+      "dhimma murtii dhumaa argate", "murtii dhumaa", "dursitummaa", "sdfhh kwt 5", "kwt 5",
+      "irra deebiin himachuu", "mormii duraa",
+    ],
+    am: [
+      "ቀደም ሲል የተወሰነ", "የመጨረሻ ፍርድ", "የቅድሚያ ክስ", "res judicata",
+    ],
+    en: [
+      "res judicata", "prior suit", "final decision", "estoppel", "claim preclusion",
+      "duplicate suit", "bar of suit",
+    ],
+  },
+  {
+    concept: "adr_arbitration_gadaa_mediation",
+    domain: "Evidence and Procedure",
+    om: [
+      "araara", "jaarsummaa", "shimagillee", "aadaa", "gadaa", "marii araaraa",
+      "jaarsa biyyaa", "furmaata al-manaa murtii",
+    ],
+    am: [
+      "እርቅ", "ሽምግልና", "ግልግል", "አማራጭ የሙግት መፍቻ",
+    ],
+    en: [
+      "arbitration", "mediation", "conciliation", "settlement", "compromise",
+      "alternative dispute resolution", "adr", "customary dispute resolution",
+    ],
+  },
+  {
+    concept: "criminal_offenses_theft_fraud",
+    domain: "Criminal Code and Criminal Procedure Materials",
+    om: [
+      "hattoo", "hattoota", "saamicha", "gowwoomsaa", "malaammaltummaa", "414/2004", "665",
+      "yakka qabeenyaa", "qabeenya fudhachuu",
+    ],
+    am: [
+      "ስርቆት", "ዝርፊያ", "ማታለል", "ሙስና", "እምነት ማጉደል", "665",
+    ],
+    en: [
+      "theft", "robbery", "fraud", "forgery", "embezzlement", "corruption", "breach of trust",
+    ],
+  },
+  {
+    concept: "court_management_judicial_ethics",
+    domain: "Evidence and Procedure",
+    om: [
+      "maanuwaali", "hojjii mana murtii", "galmee gubbaa", "abbaa seerummaa",
+      "216/2011", "213/2011", "1234/2013",
+    ],
+    am: [
+      "የፍርድ ቤት አደረጃጀት", "ዳኝነት", "መዝገብ አያያዝ", "213/2011", "1234/2013",
+    ],
+    en: [
+      "judicial administration", "court manual", "case registry", "court organization",
+      "judicial independence", "ethics",
     ],
   },
 ];
@@ -208,8 +361,8 @@ export function detectLegalLanguage(text: string): LegalLanguage {
     return "am";
   }
   const omMarkers = [
-    "akka", "maal", "maaliif", "keeyyata", "labsii", "seera", "mana murtii",
-    "dhaddacha", "ijibbaataa", "qabiyyee", "galmee", "beenyaa", "hojjetaa",
+    "akka", "maal", "maaliif", "keeyyata", "keewwata", "labsii", "seera", "mana murtii",
+    "dhaddacha", "ijibbaataa", "qabiyyee", "galmee", "beenyaa", "hojjetaa", "hojjataa",
     "gaa'ila", "dhaala", "darbiinsa", "oli", "qaba", "ta'e", "irratti", "waliin",
   ];
   const lower = text.toLowerCase();
@@ -228,7 +381,24 @@ export function expandLegalSynonymsAndConcepts(queryText: string): {
   expandedSynonyms: string[];
   terminology: string[];
 } {
-  const normalized = queryText.toLowerCase().normalize("NFKC");
+  const normalized = normalizeLegalText(queryText);
+  if (!normalized) {
+    return {
+      detectedConcepts: [],
+      subjectDomain: "General Ethiopian & Oromia Law",
+      expandedSynonyms: [],
+      terminology: [],
+    };
+  }
+
+  const queryWordSet = new Set(normalized.split(" ").filter(Boolean));
+  const queryStemSet = new Set<string>();
+  for (const w of queryWordSet) {
+    for (const s of getTokenStems(w)) {
+      if (s.length >= 3) queryStemSet.add(s);
+    }
+  }
+
   const detectedConcepts: string[] = [];
   const domains: string[] = [];
   const synSet = new Set<string>();
@@ -236,13 +406,50 @@ export function expandLegalSynonymsAndConcepts(queryText: string): {
 
   for (const node of LEGAL_CONCEPT_GRAPH) {
     const allTerms = [...node.om, ...node.am, ...node.en];
-    const matchedTerms = allTerms.filter((t) => normalized.includes(t.toLowerCase()));
+    const matchedTerms = allTerms.filter((t) => {
+      const tNorm = normalizeLegalText(t);
+      if (!tNorm) return false;
+      if (tNorm.includes(" ")) {
+        return normalized.includes(tNorm);
+      }
+      if (/^\d+(?:\/\d+)?$/.test(tNorm)) {
+        return queryWordSet.has(tNorm);
+      }
+      if (queryWordSet.has(tNorm) || (tNorm.length >= 4 && normalized.includes(tNorm))) {
+        return true;
+      }
+      return getTokenStems(tNorm).some((st) => st.length >= 3 && queryStemSet.has(st));
+    });
+
     if (matchedTerms.length > 0) {
       detectedConcepts.push(node.concept);
       domains.push(node.domain);
       for (const m of matchedTerms) termSet.add(m);
-      // Cross-pollinate key trilingual synonyms (top terms from all 3 languages)
-      for (const s of [...node.om.slice(0, 6), ...node.am.slice(0, 5), ...node.en.slice(0, 6)]) {
+      // Cross-pollinate trilingual synonyms across all 3 languages
+      for (const s of [...node.om.slice(0, 7), ...node.am.slice(0, 6), ...node.en.slice(0, 7)]) {
+        synSet.add(s);
+      }
+    }
+  }
+
+  // Enrich synonyms from Foundational Ethiopian Legal Glossary when terms directly match the query
+  const glossaryHits = findMatchingFoundationalTerms(queryText, 8);
+  for (const entry of glossaryHits) {
+    const candidates = [
+      entry.om.term, ...entry.om.synonyms,
+      entry.am.term, ...entry.am.synonyms,
+      entry.en.term, ...entry.en.synonyms,
+    ];
+    const matchedGlossaryCandidate = candidates.find((c) => {
+      const cNorm = normalizeLegalText(c);
+      return cNorm.length >= 3 && (normalized.includes(cNorm) || getTokenStems(cNorm).some((s) => s.length >= 3 && queryStemSet.has(s)));
+    });
+    if (matchedGlossaryCandidate) {
+      termSet.add(matchedGlossaryCandidate);
+      synSet.add(entry.om.term);
+      synSet.add(entry.am.term);
+      synSet.add(entry.en.term);
+      for (const s of [...entry.om.synonyms.slice(0, 2), ...entry.am.synonyms.slice(0, 2), ...entry.en.synonyms.slice(0, 2)]) {
         synSet.add(s);
       }
     }
@@ -294,12 +501,16 @@ export function analyzeLegalQuestion(args: {
     if (pkm[1]) procNumbers.add(pkm[1]);
   }
 
-  // Extract article numbers
+  // Extract article numbers (supports single and chained lists like "kwt 2146 fi 2147", "Arts. 2071, 2095 and 2146")
   const articleNumbers = new Set<string>();
-  const artPat = /(?:kwt\.?|keeyyata|keyyata|art\.?|article|አንቀጽ|አንቀፅ)\s*(\d+(?:\(\d+\))?)/gi;
+  const artClausePat = /(?:kwt\.?|keeyyata|keewwata|keyyata|art\.?|articles?|አንቀጽ|አንቀፅ|አንቀጾች)\s*[:#-]?\s*(\d{1,4}(?:\(\d+\))?(?:\s*(?:,|;|fi|ykn|and|or|እና|ወይም)\s*\d{1,4}(?:\(\d+\))?)*)/gi;
   let am: RegExpExecArray | null;
-  while ((am = artPat.exec(combined)) !== null) {
-    if (am[1]) articleNumbers.add(am[1]);
+  while ((am = artClausePat.exec(combined)) !== null) {
+    if (!am[1]) continue;
+    const parts = am[1].match(/\d{1,4}(?:\(\d+\))?/g);
+    if (parts) {
+      for (const part of parts) articleNumbers.add(part);
+    }
   }
 
   // Jurisdiction inference

@@ -24,7 +24,11 @@ import {
   StreamPhase,
   sanitizeStreamTextPreservingWhitespace,
 } from '../services/legalStreamClient';
-import { runSeeraAIWorkflow, SeeraAIWorkflowClientResult } from '../services/seeraAiWorkflowClient';
+import {
+  getSeeraAIWorkflowStatus,
+  runSeeraAIWorkflow,
+  SeeraAIWorkflowClientResult,
+} from '../services/seeraAiWorkflowClient';
 import { getStoredAiOutputLanguage } from '../services/storage';
 import { saveDocument } from '../services/storage';
 import { getStoredOfflineMode } from '../services/syncUtils';
@@ -214,6 +218,7 @@ export const XiinxalaGalmeeView: React.FC<XiinxalaGalmeeViewProps> = ({
   });
 
   const [reportText, setReportText] = useState<string>('');
+  const [isOpenAiReady, setIsOpenAiReady] = useState<boolean>(false);
   const [dualResult, setDualResult] = useState<SeeraAIWorkflowClientResult | null>(null);
   const [dualTab, setDualTab] = useState<'synthesis' | 'gemini' | 'openai'>('synthesis');
   const [sources, setSources] = useState<StreamLegalSource[]>([]);
@@ -249,6 +254,21 @@ export const XiinxalaGalmeeView: React.FC<XiinxalaGalmeeViewProps> = ({
   }, [aiEngine, caseType, aanaaCaseText, olaaCaseText, ragaaText, falmiiText, yaadaText]);
 
   useEffect(() => {
+    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
+      .then((s) => {
+        const ready = Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked);
+        setIsOpenAiReady(ready);
+        if (!ready) {
+          setAiEngine((prev) => (prev === 'dual-ai' ? 'gemini-4-hydrogen' : prev));
+        }
+      })
+      .catch(() => {
+        setIsOpenAiReady(false);
+        setAiEngine((prev) => (prev === 'dual-ai' ? 'gemini-4-hydrogen' : prev));
+      });
+  }, [currentLang]);
+
+  useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
       if (timerRef.current) clearInterval(timerRef.current);
@@ -270,7 +290,7 @@ export const XiinxalaGalmeeView: React.FC<XiinxalaGalmeeViewProps> = ({
       case 'deep_thinking':
         return 'Gemini Deep Thinking';
       case 'dual-ai':
-        return 'Dual AI (Gemini + ChatGPT GPT-4o)';
+        return `Dual AI (Gemini + ChatGPT ${dualResult?.providers?.openaiModel || 'OpenAI'})`;
       case 'offline-template':
         return 'Offline 8-Part Structurer';
     }
@@ -480,22 +500,52 @@ ${yaada || 'Hin ibsamne.'}`;
     try {
       const activeOutputLang = getStoredAiOutputLanguage();
       if (aiEngine === 'dual-ai') {
+        const isAllThreeSelected = (() => {
+          try {
+            return localStorage.getItem('seera_ai_output_selection_mode') === 'all_3';
+          } catch {
+            return false;
+          }
+        })();
         setPhaseLabel(
           currentLang === 'om'
-            ? 'Gemini + ChatGPT (GPT-4o) wal bira qabanii xiinxalaa jiru...'
-            : 'Running Dual AI (Gemini + ChatGPT GPT-4o) case synthesis...'
+            ? 'Gemini + ChatGPT wal bira qabanii xiinxalaa jiru...'
+            : 'Running Dual AI (Gemini + ChatGPT) case synthesis...'
         );
         const result = await runSeeraAIWorkflow({
           prompt: structuredPrompt,
           context: `Case Type: ${caseLabel}\nAanaa: ${aanaa}\nOlaanaa: ${olaanaa}`,
           mode: 'dual',
-          outputLanguage: activeOutputLang,
+          ...(isAllThreeSelected
+            ? { outputLanguages: 'all' as const }
+            : { outputLanguage: activeOutputLang, outputLanguages: [activeOutputLang] }),
           saveToFirebase: false,
         });
         setDualResult(result);
         setDualTab('synthesis');
-        setReportText(result.synthesis || result.geminiResponse || result.openaiResponse || offlineLocalReport);
-        setStatusMessage('Xiinxalli Dual AI qophaa’eera. Amma download gochuu dandeessa.');
+        const safeGemini =
+          result.geminiResponse && !result.geminiResponse.startsWith('[Gemini Notice]:')
+            ? result.geminiResponse
+            : '';
+        const safeOpenAi =
+          result.openaiResponse && !result.openaiResponse.startsWith('[OpenAI Notice]:')
+            ? result.openaiResponse
+            : '';
+        const openAiNotice =
+          result.openaiResponse && result.openaiResponse.startsWith('[OpenAI Notice]:')
+            ? result.openaiResponse
+            : '';
+        setReportText(result.synthesis || safeGemini || safeOpenAi || offlineLocalReport);
+        if (openAiNotice) {
+          setErrorMessage(openAiNotice);
+          setStatusMessage(
+            safeGemini
+              ? 'Xiinxalli Gemini qophaa’eera (ChatGPT yeroof hin argamne).'
+              : 'Xiinxalli Dual AI xumurameera (ChatGPT hin argamne).'
+          );
+        } else {
+          setStatusMessage('Xiinxalli Dual AI qophaa’eera. Amma download gochuu dandeessa.');
+        }
       } else {
         const result = await streamLegalAnalysis(
           {
@@ -698,7 +748,7 @@ ${yaada || 'Hin ibsamne.'}`;
                 >
                   <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Streaming &amp; RAG)</option>
                   <option value="deep_thinking">Gemini Deep Thinking (Gadi Fagoo)</option>
-                  <option value="dual-ai">Dual AI (Gemini + ChatGPT GPT-4o)</option>
+                  {isOpenAiReady && <option value="dual-ai">Dual AI (Gemini + ChatGPT)</option>}
                   <option value="offline-template">Offline / Quick 8-Part Template</option>
                 </select>
               </div>
@@ -954,7 +1004,7 @@ ${yaada || 'Hin ibsamne.'}`;
                         ? 'Synthesis'
                         : tab === 'gemini'
                         ? 'Gemini'
-                        : 'GPT-4o'}
+                        : `ChatGPT (${dualResult?.providers?.openaiModel || 'OpenAI'})`}
                     </button>
                   ))}
                 </div>
@@ -985,7 +1035,14 @@ ${yaada || 'Hin ibsamne.'}`;
               className="bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[340px] max-h-[560px] overflow-y-auto text-xs sm:text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans"
             >
               {displayedReport ? (
-                displayedReport
+                displayedReport.startsWith('[OpenAI Notice]:') ||
+                displayedReport.startsWith('[Gemini Notice]:') ? (
+                  <div className="p-3.5 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
+                    {displayedReport}
+                  </div>
+                ) : (
+                  displayedReport
+                )
               ) : (
                 <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center text-slate-500 px-4">
                   <FileText className="w-8 h-8 mb-2 opacity-40 text-amber-400" aria-hidden="true" />

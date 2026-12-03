@@ -1,7 +1,9 @@
-import { MASTER_FILES, findRelevantTelegramPrecedents, MasterLegalFile } from '../../data/telegramMasterArchive';
+import { findRelevantTelegramPrecedents, MasterLegalFile } from '../../data/telegramMasterArchive';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../../data/cassationPrecedents';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB, LegalEnactment } from '../../data/legislationDatabase';
-import { findSDFHHArticle, searchSDFHH, SDFHHArticle } from '../../data/sdfhhCodeDatabase';
+import { findSDFHHArticle, SDFHH_ARTICLES_DATABASE, SDFHHArticle } from '../../data/sdfhhCodeDatabase';
+import { analyzeQueryTokens, scoreTextAgainstQuery } from '../../shared/legalKeywordMatcher';
+import { expandLegalSynonymsAndConcepts } from './questionUnderstanding';
 
 export interface SynthesizeLegalParams {
   prompt: string;
@@ -38,69 +40,110 @@ interface LegalContextPackage {
 
 function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
   const query = queryText.toLowerCase();
+  const queryInfo = analyzeQueryTokens(queryText);
 
-  // Extract explicit article numbers
-  const artMatches = query.match(/(?:kwt\.?|keeyyata|article|art\.?)\s*(\d+)/gi);
+  // 1. Extract explicit & topic-matched SDFHH articles
   const matchedSdfhh: SDFHHArticle[] = [];
-  if (artMatches) {
-    for (const m of artMatches) {
-      const numMatch = m.match(/\d+/);
-      if (numMatch) {
-        const art = findSDFHHArticle(parseInt(numMatch[0], 10));
-        if (art && !matchedSdfhh.some(a => a.number === art.number)) {
-          matchedSdfhh.push(art);
-        }
+  for (const artNo of queryInfo.articleNumbers) {
+    const parsed = parseInt(artNo, 10);
+    if (!Number.isNaN(parsed)) {
+      const art = findSDFHHArticle(parsed);
+      if (art && !matchedSdfhh.some(a => a.number === art.number)) {
+        matchedSdfhh.push(art);
+      }
+    }
+  }
+  if (matchedSdfhh.length < 3 && queryInfo.substantiveTokens.length > 0) {
+    const scoredSdfhh = SDFHH_ARTICLES_DATABASE
+      .map((art) => ({
+        art,
+        evalRes: scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: 'title', text: `${art.articleLabel} ${art.titleOm} ${art.titleAm} ${art.titleEn}`, weight: 8 },
+            { label: 'summary', text: `${art.summaryOm} ${art.summaryAm} ${art.summaryEn}`, weight: 5 },
+            { label: 'rules', text: (art.keyRulesOm || []).join(' '), weight: 4 },
+          ],
+          { candidateArticleNumbers: [String(art.number), art.articleLabel] }
+        ),
+      }))
+      .filter((x) => x.evalRes.score >= 7 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+      .sort((a, b) => b.evalRes.score - a.evalRes.score);
+    for (const s of scoredSdfhh) {
+      if (!matchedSdfhh.some(a => a.number === s.art.number)) {
+        matchedSdfhh.push(s.art);
+        if (matchedSdfhh.length >= 3) break;
       }
     }
   }
 
-  // Precedents from Master Archive (1,500+ Telegram files starting from post #125)
+  // 2. Precedents from Master Archive
   const matchedPrecedents = findRelevantTelegramPrecedents(queryText, 4);
 
-  // Precedents from Cassation DB
-  const matchedCassations: CassationPrecedent[] = [];
-  for (const cas of CASSATION_PRECEDENTS_DATA) {
-    const fileMatch = cas.fileNumber && query.includes(cas.fileNumber);
-    const catMatch = cas.category && query.includes(cas.category);
-    const volMatch = cas.volume && (query.includes(`jildii ${cas.volume}`) || query.includes(`volume ${cas.volume}`));
-    const partyMatch = cas.parties?.om && query.includes(cas.parties.om.toLowerCase());
-    const issueMatch = cas.legalIssue?.om && query.includes(cas.legalIssue.om.toLowerCase());
+  // 3. Precedents from Cassation DB scored strictly by question words, stems & numbers
+  const matchedCassations: CassationPrecedent[] = CASSATION_PRECEDENTS_DATA
+    .map((cas) => ({
+      cas,
+      evalRes: scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: 'issue', text: `${cas.legalIssue?.om || ''} ${cas.legalIssue?.am || ''} ${cas.legalIssue?.en || ''}`, weight: 7 },
+          { label: 'provisions', text: (cas.statutoryProvisions || []).join(' '), weight: 6 },
+          { label: 'principle', text: `${cas.bindingPrinciple?.om || ''} ${cas.bindingPrinciple?.am || ''} ${cas.bindingPrinciple?.en || ''}`, weight: 5 },
+          { label: 'parties', text: `${cas.parties?.om || ''} ${cas.parties?.am || ''} ${cas.parties?.en || ''}`, weight: 3 },
+        ],
+        {
+          candidateDecisionNumber: cas.fileNumber,
+          candidateArticleNumbers: cas.statutoryProvisions,
+        }
+      ),
+    }))
+    .filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+    .sort((a, b) => b.evalRes.score - a.evalRes.score)
+    .slice(0, 3)
+    .map((x) => x.cas);
 
-    if (fileMatch || volMatch || (catMatch && (partyMatch || issueMatch))) {
-      matchedCassations.push(cas);
-      if (matchedCassations.length >= 3) break;
-    }
-  }
+  // 4. Enactments from Legislation DB scored strictly by question words, stems & numbers
+  const matchedEnactments: LegalEnactment[] = OROMIA_AND_FEDERAL_LEGISLATION_DB
+    .map((leg) => ({
+      leg,
+      evalRes: scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: 'title', text: `${leg.number} ${leg.title?.om || ''} ${leg.title?.am || ''} ${leg.title?.en || ''}`, weight: 8 },
+          { label: 'tags', text: (leg.tags || []).join(' '), weight: 6 },
+          { label: 'summary', text: `${leg.summary?.om || ''} ${leg.summary?.am || ''} ${leg.summary?.en || ''}`, weight: 5 },
+          {
+            label: 'articles',
+            text: (leg.fullTextArticles || []).map((a) => `${a.articleNumber} ${a.title || ''} ${a.content?.om || ''} ${a.content?.en || ''}`).join(' '),
+            weight: 4,
+          },
+        ],
+        {
+          candidateProclamationNumber: leg.number,
+          candidateArticleNumbers: (leg.fullTextArticles || []).map((a) => a.articleNumber),
+        }
+      ),
+    }))
+    .filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+    .sort((a, b) => b.evalRes.score - a.evalRes.score)
+    .slice(0, 3)
+    .map((x) => x.leg);
 
-  // Enactments from Legislation DB
-  const matchedEnactments: LegalEnactment[] = [];
-  for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
-    const numClean = (leg.number || '').toLowerCase();
-    const isNumMatch = numClean && numClean.length > 2 && query.includes(numClean);
-    const isTitleMatch = (leg.title.om && query.includes(leg.title.om.toLowerCase())) ||
-      (leg.title.am && query.includes(leg.title.am.toLowerCase())) ||
-      (leg.title.en && query.includes(leg.title.en.toLowerCase()));
-    const isCategoryMatch = leg.category && query.includes(leg.category);
-
-    if (isNumMatch || isTitleMatch || isCategoryMatch) {
-      matchedEnactments.push(leg);
-      if (matchedEnactments.length >= 3) break;
-    }
-  }
-
-  // Detect dominant topic
+  // Detect dominant topic using concept graph + trilingual keywords
+  const { detectedConcepts } = expandLegalSynonymsAndConcepts(queryText);
   let detectedTopic = 'civil';
-  if (query.includes('lafa') || query.includes('qabiyyee') || query.includes('baadiyaa') || query.includes('መሬት') || query.includes('ይዞታ') || query.includes('land')) {
+  if (detectedConcepts.includes('land_boundary_disputes') || detectedConcepts.includes('ownership_possession') || /(lafa|qabiyy|baadiyy|መሬት|ይዞታ|land)/.test(query)) {
     detectedTopic = 'land';
-  } else if (query.includes('hojjataa') || query.includes('hojjachiisaa') || query.includes('harsuu') || query.includes('beenyaa') || query.includes('ሠራተኛ') || query.includes('አሰሪ') || query.includes('labor') || query.includes('employment')) {
+  } else if (detectedConcepts.includes('labor_employment') || /(hojjat|hojjet|hojjach|hojjech|beenyaa|ሠራተኛ|ሰራተኛ|አሰሪ|labor|employment)/.test(query)) {
     detectedTopic = 'labor';
-  } else if (query.includes('gaa\'ila') || query.includes('dhaala') || query.includes('maatii') || query.includes('ጋብቻ') || query.includes('ውርስ') || query.includes('family') || query.includes('divorce')) {
+  } else if (detectedConcepts.includes('family_marital_property') || detectedConcepts.includes('inheritance_succession') || /(gaa'il|gaail|dhaala|maatii|ጋብቻ|ውርስ|family|divorce)/.test(query)) {
     detectedTopic = 'family';
-  } else if (query.includes('sdfhh') || query.includes('falmii') || query.includes('oliyyannoo') || query.includes('araara') || query.includes('ስነ-ስርዓት') || query.includes('ይግባኝ') || query.includes('procedure')) {
+  } else if (detectedConcepts.includes('appeal_cassation') || detectedConcepts.includes('jurisdiction') || /(sdfhh|falmii|oliyyannoo|ol'iyyannoo|araara|ስነ-ስርዓት|ይግባኝ|procedure)/.test(query)) {
     detectedTopic = 'procedure';
-  } else if (query.includes('yakka') || query.includes('hidhaa') || query.includes('qorannoo') || query.includes('ወንጀል') || query.includes('criminal')) {
+  } else if (detectedConcepts.includes('criminal_procedure_bail') || detectedConcepts.includes('criminal_offenses_theft_fraud') || /(yakka|hidhaa|qorannoo|wabii|ወንጀል|ዋስትና|criminal)/.test(query)) {
     detectedTopic = 'criminal';
-  } else if (query.includes('waliigaltee') || query.includes('bittaa') || query.includes('gurgurtaa') || query.includes('ውል') || query.includes('ግዥ') || query.includes('contract')) {
+  } else if (detectedConcepts.includes('contract_validity') || /(waliigaltee|bittaa|gurgurtaa|ውል|ግዥ|contract)/.test(query)) {
     detectedTopic = 'contract';
   }
 

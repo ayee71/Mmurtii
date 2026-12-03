@@ -1083,7 +1083,7 @@ export function checkAccountSwitchAllowed(params: {
   if (emailMismatch || uidMismatch) {
     // Check if sensitive plaintext artifacts from the previous account remain in storage
     let hasResidualPlaintext = false;
-    const residualPrefixes = ['seera_ai_saved_documents', 'seera_ai_queued_edits', 'seera_offline_court_case_drafts', 'seera_ai_draft_prompt', 'seera_court_active_session', 'seera_ai_doc_annotations', 'seera_ai_local_credentials'];
+    const residualPrefixes = ['seera_ai_saved_documents', 'seera_ai_interaction_history', 'seera_ai_queued_edits', 'seera_offline_court_case_drafts', 'seera_ai_draft_prompt', 'seera_court_active_session', 'seera_ai_doc_annotations', 'seera_ai_local_credentials'];
     for (let i = 0; i < store.length; i++) {
       const k = store.key(i);
       if (!k) continue;

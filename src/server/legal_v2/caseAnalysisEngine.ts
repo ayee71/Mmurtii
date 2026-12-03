@@ -31,14 +31,15 @@ export async function runRefinedCaseAnalysis(
 
   const userPrompt = `
 CASE CONTEXT / INQUIRY:
-${caseContext || 'Comprehensive Ethiopian court case analysis.'}
+${caseContext || 'Exhaustive, forensic Ethiopian court case and document legal analysis.'}
 
 EXTRACTED DOCUMENT TEXT:
 --------------------------------------------------
-${fileText.slice(0, 50000)}
+${fileText.slice(0, 150000)}
 --------------------------------------------------
 
-Follow the 11-phase protocol carefully and write all prose strictly in the configured RESPONSE LANGUAGE POLICY language (${resolvedLang}).
+CRITICAL REQUIREMENT: Do NOT provide a high-level summary or abbreviated overview. Perform an EXHAUSTIVE, DEEP, UNCOMPROMISED FORENSIC LEGAL ANALYSIS covering every single clause, article, fact, claim, defense, evidence piece, and procedural rule in complete, granular detail.
+Follow the 11-phase protocol meticulously and write all prose strictly in the configured RESPONSE LANGUAGE POLICY language (${resolvedLang}).
 `;
 
   // First pass: Generate the full prose report in the selected AI output language

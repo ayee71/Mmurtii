@@ -28,7 +28,11 @@ import {
 } from 'lucide-react';
 import { fetchTelegramChannelFeed } from '../services/telegramLegalHarvesterService';
 import { onTelegramLiveFeedUpdated } from '../services/telegramLiveFeedSync';
-import { DailyLegalWisdomCard, type LegalWisdom } from '../components/DailyLegalWisdomCard';
+import {
+  DailyLegalWisdomCard,
+  decodeLegalWisdomFromUrl,
+  type LegalWisdom,
+} from '../components/DailyLegalWisdomCard';
 import { exportTelegramFeedItemToPdf } from '../services/telegramFeedPdfExport';
 import { TelegramSyncSettingsSection } from '../components/TelegramSyncSettingsSection';
 import {
@@ -446,22 +450,45 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [telegramFeed, syncSettings.enabledChannels, feedSearchQuery, feedSortMode]);
 
   const [quickLegalQuery, setQuickLegalQuery] = useState('');
+  const [quickOutputMode, setQuickOutputMode] = useState<'single' | 'all_3'>(() => {
+    try {
+      return localStorage.getItem('seera_ai_output_selection_mode') === 'all_3' ? 'all_3' : 'single';
+    } catch {
+      return 'single';
+    }
+  });
+
+  const handleToggleQuickOutputMode = useCallback((mode: 'single' | 'all_3') => {
+    setQuickOutputMode(mode);
+    try {
+      localStorage.setItem('seera_ai_output_selection_mode', mode);
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
 
   const handleSubmitQuickLegalQuery = useCallback(
     (queryOverride?: string) => {
       const query = (queryOverride ?? quickLegalQuery).trim();
       if (!query) return;
+      try {
+        localStorage.setItem('seera_ai_output_selection_mode', quickOutputMode);
+      } catch {
+        // Ignore storage error
+      }
       if (onExplainQuery) {
         onExplainQuery(query);
       } else {
         onNavigate('explainLaw');
       }
     },
-    [onExplainQuery, onNavigate, quickLegalQuery],
+    [onExplainQuery, onNavigate, quickLegalQuery, quickOutputMode],
   );
 
-  // Legal Wisdom section state (fetches daily legal proverb from /api/legal-wisdom)
+  // Legal Wisdom section state (prefers shared proverb deep link, otherwise daily cache / API)
   const [legalWisdom, setLegalWisdom] = useState<LegalWisdom | null>(() => {
+    const sharedFromUrl = decodeLegalWisdomFromUrl();
+    if (sharedFromUrl) return sharedFromUrl;
     try {
       const saved = localStorage.getItem('seera_daily_wisdom_v2');
       if (saved) {
@@ -476,22 +503,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [isWisdomLoading, setIsWisdomLoading] = useState<boolean>(!legalWisdom);
   const [wisdomError, setWisdomError] = useState<string | null>(null);
 
-  const fetchLegalWisdom = useCallback(async (forceRefresh = false, excludeProverbs: string[] = []) => {
-    setIsWisdomLoading(true);
-    setWisdomError(null);
-    try {
-      const params = new URLSearchParams();
-      if (forceRefresh) params.set('refresh', 'true');
-      const cleanExcludes = excludeProverbs.filter(Boolean).slice(-5);
-      if (cleanExcludes.length > 0) params.set('exclude', cleanExcludes.join('||'));
-      const qs = params.toString();
-      const url = qs ? `/api/legal-wisdom?${qs}` : '/api/legal-wisdom';
+  const fetchLegalWisdom = useCallback(
+    async (
+      forceRefresh = false,
+      excludeProverbs: string[] = [],
+      options?: { liveGrounding?: boolean; focusProverb?: string },
+    ) => {
+      setIsWisdomLoading(true);
+      setWisdomError(null);
+      try {
+        const params = new URLSearchParams();
+        if (forceRefresh) params.set('refresh', 'true');
+        if (options?.liveGrounding) params.set('liveGrounding', 'true');
+        if (options?.focusProverb) params.set('focusProverb', options.focusProverb.slice(0, 320));
+        const cleanExcludes = excludeProverbs.filter(Boolean).slice(-5);
+        if (cleanExcludes.length > 0 && !options?.focusProverb) {
+          params.set('exclude', cleanExcludes.join('||'));
+        }
+        const qs = params.toString();
+        const url = qs ? `/api/legal-wisdom?${qs}` : '/api/legal-wisdom';
 
-      const res = await fetch(url);
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.wisdom) {
-        throw new Error(data?.error || 'Daily legal wisdom service unavailable');
-      }
+        const res = await fetch(url);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.wisdom) {
+          throw new Error(data?.error || 'Daily legal wisdom service unavailable');
+        }
       setLegalWisdom(data.wisdom);
       try {
         localStorage.setItem(
@@ -889,7 +925,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           wisdom={legalWisdom}
           loading={isWisdomLoading}
           error={wisdomError}
-          onRefresh={(force, exclude) => void fetchLegalWisdom(force ?? true, exclude ?? [])}
+          onRefresh={(force, exclude, options) =>
+            void fetchLegalWisdom(force ?? true, exclude ?? [], options)
+          }
           onAskAi={(q) => (onExplainQuery ? onExplainQuery(q) : onNavigate('explainLaw'))}
         />
       </section>
@@ -910,6 +948,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </h2>
               <p className="text-[11px] text-slate-400">{labels.quickSearchSubtitle}</p>
             </div>
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/90 p-1 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => handleToggleQuickOutputMode('single')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                quickOutputMode === 'single'
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {currentLang === 'om' ? 'Afaan 1' : currentLang === 'am' ? '1 ቋንቋ' : 'Single Lang'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleQuickOutputMode('all_3')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                quickOutputMode === 'all_3'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {currentLang === 'om' ? 'Afaan Sadanuu (3)' : currentLang === 'am' ? 'ሦስቱም (3)' : 'All 3 (OM/AM/EN)'}
+            </button>
           </div>
         </div>
 

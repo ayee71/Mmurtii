@@ -34,6 +34,8 @@ interface DocumentViewerProps {
     en?: string;
   };
   outputLanguages: Language[];
+  inputLanguage?: Language;
+  outputSelectionMode?: 'single' | 'all_3';
   title?: string;
   taskType: 'contract' | 'explain_law' | 'social_facebook' | 'social_telegram' | 'translate' | 'general';
   promptUsed?: string;
@@ -48,6 +50,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   content,
   separatedVersions,
   outputLanguages,
+  inputLanguage,
+  outputSelectionMode,
   title = 'Sanada Seeraa / የሕግ ሰነድ / Legal Document',
   taskType,
   promptUsed = '',
@@ -129,6 +133,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           taskType,
           prompt: promptUsed || '',
           outputLanguages,
+          ...(inputLanguage ? { inputLanguage } : {}),
+          ...(outputSelectionMode ? { outputSelectionMode } : {}),
           tags: [taskType],
         });
       }
@@ -505,6 +511,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       taskType,
       prompt: promptUsed,
       outputLanguages,
+      ...(inputLanguage ? { inputLanguage } : {}),
+      ...(outputSelectionMode ? { outputSelectionMode } : {}),
       content,
       separatedVersions,
       tags: ['SeeraAI', taskType, ...outputLanguages],
@@ -521,6 +529,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       taskType,
       prompt: promptUsed,
       outputLanguages,
+      ...(inputLanguage ? { inputLanguage } : {}),
+      ...(outputSelectionMode ? { outputSelectionMode } : {}),
       content,
       separatedVersions,
       tags: ['SeeraAI', 'Bookmarked', taskType, ...outputLanguages],
@@ -594,9 +604,9 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         {
           title,
           taskType,
-          refNumber: `ETH-LAW/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
+          refNumber: `DRAFT-${new Date().toISOString().slice(0, 10)}`,
           gregorianDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-          ethiopianDate: `Fulbaana 23, 2019 B.A. / መስከረም 23 ቀን 2019 ዓ.ም`,
+          ethiopianDate: '',
           sections,
           branding: userSettings.lawFirmBranding,
           includeLetterhead: true,

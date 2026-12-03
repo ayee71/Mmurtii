@@ -288,6 +288,9 @@ export interface LegalCitation {
   messageId?: string;
   originalDateTime?: string;
   pinpointCitation?: string;
+  matchedTerms?: string[];
+  whyRelevant?: string;
+  relevanceScore?: number;
 }
 
 export interface LegalAnswerRequest {
@@ -323,9 +326,15 @@ export interface LegalAnswerResponse {
   requestId: string;
 }
 
+export interface LiveGroundingWebSource {
+  title: string;
+  url: string;
+}
+
 export interface LegalSearchRequest {
   query: string;
   languages?: LegalLanguage[];
+  outputLanguage?: LegalLanguage;
   jurisdiction?: LegalJurisdiction;
   dateRange?: {
     start?: string;
@@ -340,6 +349,7 @@ export interface LegalSearchRequest {
   keyword?: string;
   verificationFilter?: "all" | "verified" | "unverified";
   mode?: ResearchMode;
+  liveGrounding?: boolean;
   callerInstitutionId?: string;
   includeTelegramArchive?: boolean;
   maxResults?: number;
@@ -355,14 +365,24 @@ export interface LegalSearchResponse {
   latencyMs?: number;
   indexVersion?: string;
   requestId: string;
+  liveGroundingUsed?: boolean;
+  liveGroundingError?: string;
+  liveSearchQueries?: string[];
+  liveGroundingSources?: LiveGroundingWebSource[];
+  liveAmendmentSummary?: string;
 }
 
 export interface RetrievedLegalSource extends LegalSourceRecord {
   score: number;
   whyRelevant?: string;
+  matchedTerms?: string[];
+  matchedPhrases?: string[];
   authorityTier?: AuthorityTier;
   matchedPassages?: MatchedPassage[];
   isContraryAuthority?: boolean;
+  isLiveGrounded?: boolean;
+  amendmentStatus?: string;
+  groundedSources?: LiveGroundingWebSource[];
 }
 
 export interface TelegramCoverageReport {

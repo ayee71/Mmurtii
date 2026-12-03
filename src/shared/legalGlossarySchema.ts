@@ -21,6 +21,9 @@ export const GLOSSARY_ENTRY_TYPES: Array<{
 ];
 
 export type GlossaryDomain =
+  | 'proclamations'
+  | 'court_procedures'
+  | 'rights'
   | 'constitutional'
   | 'civil'
   | 'civil_procedure'
@@ -38,6 +41,18 @@ export const GLOSSARY_DOMAINS: Array<{
   id: GlossaryDomain;
   labels: Record<GlossaryLanguage, string>;
 }> = [
+  {
+    id: 'proclamations',
+    labels: { om: 'Labsiiwwan fi Tumaa Seeraa', am: 'አዋጆች እና ሕጎች', en: 'Proclamations' },
+  },
+  {
+    id: 'court_procedures',
+    labels: { om: 'Adeemsaalee Mana Murtii', am: 'የፍርድ ቤት ሥነ-ሥርዓቶች', en: 'Court Procedures' },
+  },
+  {
+    id: 'rights',
+    labels: { om: 'Mirgoota', am: 'መብቶች', en: 'Rights' },
+  },
   {
     id: 'constitutional',
     labels: { om: 'Seera Heeraa', am: 'ሕገ-መንግሥታዊ ሕግ', en: 'Constitutional Law' },

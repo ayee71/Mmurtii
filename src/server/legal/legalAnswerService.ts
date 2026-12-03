@@ -684,6 +684,9 @@ export async function answerLegalQuestion(
       messageId: s.messageId,
       originalDateTime: s.originalDateTime,
       pinpointCitation: s.matchedPassages?.[0]?.citationLabel || `[${s.title}, Fuula ${s.page || 1}, Kutaa 1]`,
+      matchedTerms: s.matchedTerms,
+      whyRelevant: s.whyRelevant,
+      relevanceScore: s.score,
     }));
 
     const systemPrompt = buildLegalSystemPrompt({

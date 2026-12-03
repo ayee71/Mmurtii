@@ -43,6 +43,7 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
       : `As an expert in Ethiopian Federal and Oromia law, perform an exhaustive legal analysis of this court document.`
   );
 
+  const [engineMode, setEngineMode] = useState<'dual' | 'openai' | 'gemini'>('dual');
   const [chatGptResponse, setChatGptResponse] = useState<string>('');
   const [geminiResponse, setGeminiResponse] = useState<string>('');
   const [synthesisResponse, setSynthesisResponse] = useState<string>('');
@@ -57,12 +58,22 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
   const [sendingTelegram, setSendingTelegram] = useState(false);
   const [engineStatus, setEngineStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() => getStoredAiOutputLanguage());
+  const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>(() => {
+    try {
+      return localStorage.getItem('seera_ai_output_selection_mode') === 'all_3' ? 'all_3' : 'single';
+    } catch {
+      return 'single';
+    }
+  });
 
   useEffect(() => {
-    getSeeraAIWorkflowStatus()
+    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
       .then(setEngineStatus)
       .catch(() => {});
-  }, []);
+  }, [currentLang]);
+
+  const isErrorNotice = (txt: string) =>
+    txt.startsWith('[OpenAI Notice]:') || txt.startsWith('[Gemini Notice]:');
 
   const runDualAnalysis = async () => {
     setLoading(true);
@@ -72,13 +83,22 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
       const wf = await runSeeraAIWorkflow({
         prompt: customPrompt,
         context: `DOCUMENT (${documentTitle}):\n${documentText.slice(0, 12000)}`,
-        mode: 'dual',
-        outputLanguage,
+        mode: engineMode,
+        ...(outputSelectionMode === 'all_3'
+          ? { outputLanguages: 'all' as const }
+          : { outputLanguage, outputLanguages: [outputLanguage] }),
         saveToFirebase,
       });
 
+      if (wf.providers) setEngineStatus(wf.providers);
+
       setChatGptResponse(
-        wf.openaiResponse || (isOm ? 'Deebiin OpenAI hin argamne.' : 'No OpenAI response returned.')
+        wf.openaiResponse ||
+          (engineMode === 'gemini'
+            ? ''
+            : isOm
+              ? 'Deebiin OpenAI hin argamne.'
+              : 'No OpenAI response returned.')
       );
       setGeminiResponse(wf.geminiResponse || '');
       setSynthesisResponse(wf.synthesis || '');
@@ -94,11 +114,12 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
       }
     } catch (e: any) {
       console.error('Dual AI Legal Collaboration error:', e);
+      getSeeraAIWorkflowStatus().then(setEngineStatus).catch(() => {});
       setChatGptResponse(
-        isOm
-          ? `Xiinxalli hin milkoofne: ${e?.message || 'Dogoggora tajaajilaa'}`
-          : `Analysis error: ${e?.message || 'Service unavailable'}`
+        `[OpenAI Notice]: ${e?.message || (isOm ? 'Dogoggora tajaajilaa' : 'Service unavailable')}`
       );
+      setGeminiResponse('');
+      setSynthesisResponse('');
     } finally {
       setLoading(false);
     }
@@ -118,16 +139,31 @@ ${customPrompt}`;
     setTimeout(() => setCopiedPrompt(false), 2500);
   };
 
+  const getBestDispatchableResult = () => {
+    if (synthesisResponse && !isErrorNotice(synthesisResponse)) return synthesisResponse;
+    if (geminiResponse && !isErrorNotice(geminiResponse)) return geminiResponse;
+    if (chatGptResponse && !isErrorNotice(chatGptResponse)) return chatGptResponse;
+    return '';
+  };
+
   const handleCopyResponse = () => {
-    navigator.clipboard.writeText(synthesisResponse || chatGptResponse || geminiResponse);
+    const content = getBestDispatchableResult() || chatGptResponse || geminiResponse;
+    navigator.clipboard.writeText(content);
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2500);
   };
 
   const handleDispatchTelegram = async () => {
     if (!telegramChatId.trim()) return;
-    const text = synthesisResponse || geminiResponse || chatGptResponse;
-    if (!text) return;
+    const text = getBestDispatchableResult();
+    if (!text) {
+      setTelegramNotice(
+        isOm
+          ? 'Xiinxalli mirkanaa\'e ergamu hin jiru.'
+          : 'No valid legal analysis is available to send.'
+      );
+      return;
+    }
     setSendingTelegram(true);
     setTelegramNotice(null);
     try {
@@ -227,8 +263,40 @@ ${customPrompt}`;
                 currentLang={currentLang}
                 value={outputLanguage}
                 onChange={setOutputLanguage}
+                allowAllThree={true}
+                outputSelectionMode={outputSelectionMode}
+                onOutputSelectionChange={(sel) => {
+                  setOutputLanguage(sel.primaryLang);
+                  setOutputSelectionMode(sel.mode);
+                  try {
+                    localStorage.setItem('seera_ai_output_selection_mode', sel.mode);
+                  } catch {}
+                }}
                 variant="compact"
               />
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: 'dual', label: isOm ? 'Dual AI (Gemini + ChatGPT)' : 'Dual AI (Gemini + ChatGPT)' },
+                    { id: 'openai', label: 'ChatGPT Only (OpenAI)' },
+                    { id: 'gemini', label: 'Gemini 4 Only' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setEngineMode(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      engineMode === opt.id
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
               <textarea
                 value={customPrompt}
@@ -252,8 +320,12 @@ ${customPrompt}`;
                     )}
                     <span>
                       {loading
-                        ? isOm ? 'Gemini & GPT-4o Xiinxalaa Jira...' : 'Analyzing...'
-                        : isOm ? 'Dual AI (Gemini + GPT-4o) n Qoradhu' : 'Run Dual AI Analysis'}
+                        ? isOm ? 'Xiinxalaa Jira...' : 'Analyzing...'
+                        : engineMode === 'openai'
+                          ? isOm ? 'ChatGPT Qofaan Qoradhu' : 'Run ChatGPT Only'
+                          : engineMode === 'gemini'
+                            ? isOm ? 'Gemini 4 Qofaan Qoradhu' : 'Run Gemini 4 Only'
+                            : isOm ? 'Dual AI (Gemini + ChatGPT) n Qoradhu' : 'Run Dual AI Analysis'}
                     </span>
                   </button>
 
@@ -279,37 +351,70 @@ ${customPrompt}`;
               </div>
             </div>
 
+            {engineStatus?.openaiBillingBlocked && engineStatus?.openaiStatusNote && engineMode !== 'gemini' && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center justify-between gap-3 flex-wrap">
+                <span>{engineStatus.openaiStatusNote}</span>
+                {engineMode === 'openai' && (
+                  <button
+                    type="button"
+                    onClick={() => setEngineMode('gemini')}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer"
+                  >
+                    {isOm ? 'Gara Gemini 4 Jijjiiri' : 'Switch to Gemini 4'}
+                  </button>
+                )}
+              </div>
+            )}
+
             {saveNotice && (
               <div className="text-xs px-4 py-2 rounded-xl bg-emerald-950/50 border border-emerald-700/40 text-emerald-300">
                 ✓ {saveNotice}
               </div>
             )}
 
-            {(synthesisResponse || chatGptResponse) && (
+            {(synthesisResponse || chatGptResponse || geminiResponse) && (
               <div className="bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 space-y-3 animate-in slide-in-from-bottom-2 duration-200">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 font-mono">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
                     <span>
                       {synthesisResponse
-                        ? 'SEERAAI Unified Synthesis (Wal-fakkoommii • Gargar-ba\'iinsa)'
-                        : 'ChatGPT (OpenAI GPT-4o) Legal Audit Result:'}
+                        ? 'SEERAAI Unified Synthesis'
+                        : geminiResponse && !isErrorNotice(geminiResponse)
+                          ? 'Google Gemini 4 Hydrogen Result:'
+                          : `ChatGPT (OpenAI ${engineStatus?.openaiModel || 'gpt-4o'}) Result:`}
                     </span>
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={handleCopyResponse}
-                    className="text-xs text-slate-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedText ? 'Copied!' : 'Copy Analysis'}</span>
-                  </button>
+                  {(getBestDispatchableResult() || (!isErrorNotice(chatGptResponse) && chatGptResponse)) && (
+                    <button
+                      type="button"
+                      onClick={handleCopyResponse}
+                      className="text-xs text-slate-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedText ? 'Copied!' : 'Copy Analysis'}</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-wrap max-h-[320px] overflow-y-auto pr-1">
-                  {synthesisResponse || chatGptResponse}
-                </div>
+                {chatGptResponse && isErrorNotice(chatGptResponse) && (
+                  <div className="px-3 py-2 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs">
+                    {chatGptResponse}
+                  </div>
+                )}
+
+                {geminiResponse && isErrorNotice(geminiResponse) && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs">
+                    {geminiResponse}
+                  </div>
+                )}
+
+                {(getBestDispatchableResult() || (geminiResponse && !isErrorNotice(geminiResponse))) && (
+                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-wrap max-h-[320px] overflow-y-auto pr-1">
+                    {getBestDispatchableResult() || geminiResponse}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -325,21 +430,33 @@ ${customPrompt}`;
                   <span>Google Gemini 4 Hydrogen</span>
                 </span>
               </div>
-              <div className="text-xs text-slate-300 whitespace-pre-wrap max-h-[320px] overflow-y-auto leading-relaxed">
-                {geminiResponse || (isOm ? 'Xiinxala Gemini agarsiisuuf "Dual AI n Qoradhu" tuqaa.' : 'Run analysis to display Gemini engine evaluation.')}
-              </div>
+              {geminiResponse && isErrorNotice(geminiResponse) ? (
+                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
+                  {geminiResponse}
+                </div>
+              ) : (
+                <div className="text-xs text-slate-300 whitespace-pre-wrap max-h-[320px] overflow-y-auto leading-relaxed">
+                  {geminiResponse || (isOm ? 'Xiinxala Gemini agarsiisuuf "Dual AI n Qoradhu" tuqaa.' : 'Run analysis to display Gemini engine evaluation.')}
+                </div>
+              )}
             </div>
 
             <div className="bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 space-y-2">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-bold text-emerald-400 font-mono flex items-center gap-1.5">
                   <Bot className="w-4 h-4 text-emerald-400" />
-                  <span>ChatGPT (OpenAI GPT-4o) Engine</span>
+                  <span>ChatGPT (OpenAI {engineStatus?.openaiModel || 'gpt-4o'}) Engine</span>
                 </span>
               </div>
-              <div className="text-xs text-slate-300 whitespace-pre-wrap max-h-[320px] overflow-y-auto leading-relaxed">
-                {chatGptResponse || (isOm ? 'Xiinxala ChatGPT agarsiisuuf "Dual AI n Qoradhu" tuqaa.' : 'Run analysis to display ChatGPT engine evaluation.')}
-              </div>
+              {chatGptResponse && isErrorNotice(chatGptResponse) ? (
+                <div className="p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
+                  {chatGptResponse}
+                </div>
+              ) : (
+                <div className="text-xs text-slate-300 whitespace-pre-wrap max-h-[320px] overflow-y-auto leading-relaxed">
+                  {chatGptResponse || (isOm ? 'Xiinxala ChatGPT agarsiisuuf "Dual AI n Qoradhu" tuqaa.' : 'Run analysis to display ChatGPT engine evaluation.')}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -354,31 +471,54 @@ ${customPrompt}`;
               </h4>
               <p className="text-xs text-slate-400 mt-1">
                 {isOm
-                  ? 'Furtuuwwan API (GEMINI_API_KEY, OPENAI_API_KEY, TELEGRAM_BOT_TOKEN) Server-side Secrets keessatti nageenyaan eegamu.'
-                  : 'All AI and Telegram credentials are managed securely server-side in Settings > Secrets.'}
+                  ? 'Haala tajaajila AI fi Telegram server irratti jiru.'
+                  : 'Live server availability for AI and Telegram engines.'}
               </p>
             </div>
 
             {engineStatus && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                  <span className="text-slate-300">Gemini ({engineStatus.geminiModel})</span>
-                  <span className={engineStatus.geminiAvailable ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
-                    {engineStatus.geminiAvailable ? 'Ready' : 'Not Set'}
-                  </span>
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                    <span className="text-slate-300">Gemini ({engineStatus.geminiModel})</span>
+                    <span className={engineStatus.geminiAvailable ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+                      {engineStatus.geminiAvailable ? 'Ready' : 'Not Set'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                    <span className="text-slate-300">OpenAI ({engineStatus.openaiModel})</span>
+                    <span
+                      className={
+                        !engineStatus.openaiAvailable
+                          ? 'text-amber-400'
+                          : engineStatus.openaiBillingBlocked
+                            ? 'text-rose-400 font-bold'
+                            : 'text-emerald-400 font-bold'
+                      }
+                    >
+                      {!engineStatus.openaiAvailable
+                        ? 'Not Set'
+                        : engineStatus.openaiBillingBlocked
+                          ? 'No Credits (429)'
+                          : engineStatus.openaiLiveVerified
+                            ? 'Live Ready'
+                            : engineStatus.openaiStatusNote
+                              ? 'Issue Detected'
+                              : 'Key Set'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                    <span className="text-slate-300">Telegram Bot</span>
+                    <span className={engineStatus.telegramAvailable ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+                      {engineStatus.telegramAvailable ? 'Ready' : 'Optional'}
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                  <span className="text-slate-300">OpenAI ({engineStatus.openaiModel})</span>
-                  <span className={engineStatus.openaiAvailable ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
-                    {engineStatus.openaiAvailable ? 'Ready' : 'Optional'}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                  <span className="text-slate-300">Telegram Bot</span>
-                  <span className={engineStatus.telegramAvailable ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
-                    {engineStatus.telegramAvailable ? 'Ready' : 'Optional'}
-                  </span>
-                </div>
+                {engineStatus.openaiBillingBlocked && engineStatus.openaiStatusNote && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs">
+                    {engineStatus.openaiStatusNote}
+                  </div>
+                )}
               </div>
             )}
 
@@ -396,7 +536,7 @@ ${customPrompt}`;
                 />
                 <button
                   type="button"
-                  disabled={sendingTelegram || !telegramChatId.trim() || (!synthesisResponse && !geminiResponse && !chatGptResponse)}
+                  disabled={sendingTelegram || !telegramChatId.trim() || !getBestDispatchableResult()}
                   onClick={handleDispatchTelegram}
                   className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >

@@ -11,6 +11,7 @@ import {
   normalizeAiOutputLanguage,
   withResponseLanguagePolicy,
 } from "../../shared/aiOutputLanguage";
+import { buildFoundationalGlossaryPromptBlock } from "../../shared/foundationalLegalGlossary";
 
 /**
  * Unified SEERAAI PRO legal prompt builder.
@@ -224,6 +225,7 @@ function makeSourceData(source: RetrievedLegalSource) {
       source.originalDateTime,
     ),
     whyRelevant: cleanText(source.whyRelevant, 1_000),
+    matchedTerms: cleanTextArray(source.matchedTerms, 12, 100),
     legalIssueSummary: cleanText(source.legalIssueSummary, 1_500),
     holdingOrRule: cleanText(source.holdingOrRule, 1_500),
     matchedPassages,
@@ -344,15 +346,15 @@ Include this preliminary notice where appropriate: ${PRELIMINARY_NOTICES[languag
 
   return `OUTPUT STRUCTURE — DEEP RESEARCH MODE:
 Write every heading in ${LANGUAGE_NAMES[language]}. Preserve letters A–I and use these headings:
-A. ${labels.A} — Identify the actual legal issue and requested remedy.
-B. ${labels.B} — Separate user-provided assertions from facts established by records; identify missing facts.
-C. ${labels.C} — State only legal rules supported by retrieved source text. Give the instrument, article, sub-article and version only when supplied and verified in the source data. Distinguish Federal law from Oromia Regional law.
-D. ${labels.D} — Discuss only retrieved decisions. Give case number, court, volume, page and link only when those details are supplied. Do not automatically call every Cassation decision binding.
-E. ${labels.E} — Explain the relationship between the supported legal materials and the issue. Clearly label interpretation as analysis, not statutory text.
-F. ${labels.F} — Analyze retrieved contrary authorities, exceptions and distinctions. If none were supplied, say only that none were identified in this retrieval; do not claim none exist.
-G. ${labels.G} — Apply supported law to the facts supplied. Identify assumptions and evidentiary gaps.
-H. ${labels.H} — Give a reasoned, proportionate conclusion and state uncertainties and limitations.
-I. ${labels.I} — List exact source titles, identifiers, pinpoint references and URLs only when actually supplied.`;
+A. ${labels.A} — Anchor strictly to the exact question words, legal claim/defense, jurisdiction, and requested remedy.
+B. ${labels.B} — Separate user-provided assertions from facts established by records; list critical missing facts (dates, notices, amounts, registration status, proof).
+C. ${labels.C} — State only legal rules supported by retrieved source text, ordered by statutory hierarchy (Constitution -> Proclamation/Code -> Regulation/Directive). Give exact instrument, article, sub-article and version only when supplied and verified. Distinguish Federal law from Oromia Regional law.
+D. ${labels.D} — Discuss only retrieved decisions. Give case number, court, volume, page and link only when supplied. State the exact ratio decidendi and compare similar vs distinguishable material facts; never assume every decision applies mechanically.
+E. ${labels.E} — Deliver seasoned jurist legal analysis: break down statutory elements, burden & standard of proof, applicable limitation periods, and exact relationship between the law and the issue. Label interpretation clearly as legal reasoning, not statutory text.
+F. ${labels.F} — Analyze retrieved contrary authorities, statutory exceptions, procedural bars, and distinguishing grounds. If none were supplied, state only that none appeared in this retrieval; do not claim none exist.
+G. ${labels.G} — Apply verified rules directly to the supplied facts step-by-step, identifying preconditions, computational methodology (if damages/compensation are supported), assumptions, and evidentiary gaps.
+H. ${labels.H} — Give a reasoned, proportionate conclusion with practical procedural posture (forum, remedies, deadlines) and explicit limitations.
+I. ${labels.I} — List exact source titles, proclamation/file numbers, pinpoint references and URLs only when actually supplied.`;
 }
 
 function buildSystemInstructions(
@@ -364,12 +366,19 @@ function buildSystemInstructions(
   const fastMode = mode === "fast" || args.questionAnalysis?.complexity === "simple";
   const missingSourceMessage = MISSING_SOURCE_MESSAGES[language];
   const structureSection = buildStructureSection(language, fastMode);
+  const terminologyReferenceBlock = buildFoundationalGlossaryPromptBlock({
+    queryText: `${args.facts || ''} ${args.questionAnalysis?.actualLegalQuestion || ''}`,
+    targetLanguages: ["om", "am", "en"],
+    maxEntries: 14,
+  });
 
   return `You are SEERAAI PRO, an Ethiopian legal research and analysis assistant. You are not a court, do not issue judicial decisions, and must never present an AI-generated analysis as a judicial decree.
 
 RESEARCH MODE: ${mode.toUpperCase()}${fastMode ? " (PRELIMINARY / CONCISE)" : ""}
 RESPONSE LANGUAGE: ${LANGUAGE_NAMES[language]}. Respond naturally and consistently in this language. Preserve legal instrument names, proclamation numbers, article numbers, case numbers and source identifiers exactly as they appear in source data. Do not change the legal meaning when translating.
 EVIDENCE STATE: ${evidenceState}
+
+${terminologyReferenceBlock}
 
 NON-NEGOTIABLE GROUNDING AND ANTI-FABRICATION RULES:
 1. Base every statement about Ethiopian law and every legal citation on the retrieved source data supplied in the context message. Model memory or general knowledge is not proof that a law, article, amendment, repeal or court decision exists or is currently in force.

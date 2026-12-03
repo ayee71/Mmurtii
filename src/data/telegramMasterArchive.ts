@@ -1,3 +1,10 @@
+import {
+  analyzeQueryTokens,
+  getTokenStems,
+  normalizeLegalText,
+  scoreTextAgainstQuery,
+} from '../shared/legalKeywordMatcher';
+
 export interface MasterLegalFile {
   id: string;
   fileNumber: string;
@@ -318,46 +325,12 @@ export const MASTER_FILES: MasterLegalFile[] = (() => {
 })();
 
 function normalizeLegalSearchText(value: unknown): string {
-  return String(value ?? '')
-    .normalize('NFKC')
-    .toLocaleLowerCase()
-    .replace(/['’`]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeLegalText(value);
 }
 
 function legalSearchTokens(value: unknown): string[] {
-  const stopWords = new Set([
-    'kana', 'kan', 'kun', 'fi', 'yoo', 'akka', 'maal', 'maaliif', 'eessa', 'yoom',
-    'eenyu', 'akkam', 'jedha', 'jedhamu', 'keessatti', 'irratti', 'irraa', 'gara',
-    'booda', 'erga', 'ture', 'tahe', 'tahu', 'tau', 'tauu', 'qabaa', 'qaba', 'qabu',
-    'danda', 'dandaa', 'dandaan', 'jiraa', 'jira', 'jiru', 'waggaa', 'meeqa',
-    'kamiyyuu', 'hunda', 'guyyaa', 'isaa', 'isaan', 'malee', 'buuura', 'buuraa',
-    // Generic legal boilerplate terms that appear across almost every record
-    'seera', 'seeraa', 'seeraan', 'seeronni', 'murtii', 'murtiin', 'murtiiwwan',
-    'murteesse', 'mana', 'manni', 'manneen', 'dhaddacha', 'dhaddachi', 'ijibbaataa',
-    'ijibbaata', 'galmee', 'labsii', 'labsiin', 'labsiiwwan', 'dambii', 'dambiin',
-    'heera', 'rdfi', 'mmwf', 'mmwo', 'kwt', 'keeyyata', 'keewwata', 'keewwanni',
-    'mirga', 'mirgi', 'falmii', 'qajeeltoo', 'dirqisiisaa', 'federaalaa', 'oromiyaa',
-    'itoophiyaa', 'hawaasaa', 'hariiroo', 'abbaa', 'qaban', 'qabuuf',
-    // English generic & legal boilerplate
-    'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'when', 'where',
-    'which', 'who', 'how', 'does', 'into', 'about', 'is', 'are', 'was', 'were',
-    'has', 'have', 'had', 'can', 'may', 'under', 'law', 'laws', 'legal', 'court',
-    'courts', 'case', 'cases', 'decision', 'decisions', 'article', 'articles',
-    'proclamation', 'regulation', 'code', 'federal', 'oromia', 'ethiopia', 'ethiopian',
-    'right', 'rights', 'file', 'post', 'volume', 'binding', 'precedent',
-    // Amharic generic & legal boilerplate
-    'እና', 'ወይም', 'ምን', 'እንዴት', 'ለምን', 'ይላል', 'አዋጅ', 'ህግ', 'ሕግ', 'ቁጥር',
-    'አንቀጽ', 'አንቀፅ', 'ፍርድ', 'ቤት', 'ሰበር', 'ውሳኔ', 'መዝገብ', 'መብት', 'ፌዴራል'
-  ]);
-
-  return [...new Set(
-    normalizeLegalSearchText(value)
-      .split(' ')
-      .filter((token) => token.length >= 2 && !stopWords.has(token))
-  )];
+  const analyzed = analyzeQueryTokens(String(value ?? ''));
+  return analyzed.substantiveTokens.length > 0 ? analyzed.substantiveTokens : analyzed.allTokens;
 }
 
 function normalizeTelegramTopicKey(file: MasterLegalFile): string {
@@ -378,8 +351,8 @@ export function findRelevantTelegramPrecedents(
     : 5;
   const includeSyntheticIndex = options.includeSyntheticIndex === true;
 
-  const normalizedQuery = normalizeLegalSearchText(query);
-  if (!normalizedQuery) return [];
+  const queryInfo = analyzeQueryTokens(query);
+  if (!queryInfo.normalizedQuery) return [];
 
   const pool = includeSyntheticIndex
     ? MASTER_FILES
@@ -388,7 +361,7 @@ export function findRelevantTelegramPrecedents(
   if (pool.length === 0) return [];
 
   // 1) Exact numeric lookup: only real postNumber/fileNumber fields are used.
-  const numberMatches = normalizedQuery.match(/\b\d{3,7}\b/g) ?? [];
+  const numberMatches = queryInfo.normalizedQuery.match(/\b\d{3,7}\b/g) ?? [];
   if (numberMatches.length > 0) {
     const exactHits = pool.filter((file) =>
       numberMatches.some((number) =>
@@ -402,67 +375,62 @@ export function findRelevantTelegramPrecedents(
     }
   }
 
-  // 2) Exact token matching across substantive domain fields.
+  // 2) Substantive token, stem, phrase & identifier matching
   const queryTokens = legalSearchTokens(query);
-  if (queryTokens.length === 0) return [];
+  if (queryTokens.length === 0 && queryInfo.articleNumbers.length === 0 && queryInfo.proclamationNumbers.length === 0) {
+    return [];
+  }
+
+  const queryStemSet = new Set<string>();
+  for (const qt of queryTokens) {
+    for (const s of getTokenStems(qt)) {
+      if (s.length >= 3) queryStemSet.add(s);
+    }
+  }
 
   const scored: Array<{ file: MasterLegalFile; score: number; matchedTokens: number }> = [];
 
   for (const file of pool) {
-    const title = normalizeLegalSearchText(`${file.title?.om ?? ''} ${file.title?.en ?? ''}`);
-    const principle = normalizeLegalSearchText(`${file.principle?.om ?? ''} ${file.principle?.en ?? ''}`);
-    const summary = normalizeLegalSearchText(`${file.summary?.om ?? ''} ${file.summary?.en ?? ''}`);
-    const articles = normalizeLegalSearchText(`${file.keyArticles?.om ?? ''} ${file.keyArticles?.en ?? ''}`);
-
-    const titleTokens = new Set(title.split(' ').filter(Boolean));
-    const principleTokens = new Set(principle.split(' ').filter(Boolean));
-    const summaryTokens = new Set(summary.split(' ').filter(Boolean));
-    const articleTokens = new Set(articles.split(' ').filter(Boolean));
-
-    let score = 0;
-    let matchedTokens = 0;
-
-    for (const token of queryTokens) {
-      if (titleTokens.has(token)) {
-        score += 20;
-        matchedTokens += 1;
-      } else if (articleTokens.has(token)) {
-        score += 14;
-        matchedTokens += 1;
-      } else if (principleTokens.has(token)) {
-        score += 12;
-        matchedTokens += 1;
-      } else if (summaryTokens.has(token)) {
-        score += 8;
-        matchedTokens += 1;
+    const evalRes = scoreTextAgainstQuery(
+      queryInfo,
+      [
+        { label: 'title', text: `${file.title?.om ?? ''} ${file.title?.en ?? ''}`, weight: 14 },
+        { label: 'articles', text: `${file.keyArticles?.om ?? ''} ${file.keyArticles?.en ?? ''}`, weight: 12 },
+        { label: 'principle', text: `${file.principle?.om ?? ''} ${file.principle?.en ?? ''}`, weight: 10 },
+        { label: 'summary', text: `${file.summary?.om ?? ''} ${file.summary?.en ?? ''}`, weight: 7 },
+      ],
+      {
+        candidateDecisionNumber: file.fileNumber,
+        candidateProclamationNumber: file.keyArticles?.om || file.keyArticles?.en,
+        candidateArticleNumbers: [file.keyArticles?.om || '', file.keyArticles?.en || ''],
       }
-    }
+    );
 
-    if (queryTokens.length >= 2) {
-      if (title.includes(normalizedQuery)) score += 24;
-      else if (principle.includes(normalizedQuery)) score += 16;
-      else if (summary.includes(normalizedQuery)) score += 10;
-    }
+    let score = evalRes.score;
+    const matchedTokens = evalRes.substantiveHitCount + evalRes.exactIdHits;
 
-    const laborTerms = ['hojii', 'hojjataa', 'hojjattoota', 'mindaa', 'hojiirraa', 'severance', 'worker', 'labor'];
-    const landTerms = ['lafa', 'baadiyyaa', 'qabiyyee', 'daangaa', 'qonnaa', '248', '248/2015', 'land', 'rural'];
-    const familyTerms = ['dhaala', 'gaaela', 'maatii', 'ijoollee', 'fuudhaa', 'succession', 'spouse', 'divorce'];
-    const civilTerms = ['waliigaltee', 'bittaa', 'gurgurtaa', 'kaffaltii', 'liqii', 'contract', 'damages'];
+    const laborTerms = ['hojii', 'hojjet', 'hojjat', 'mindaa', 'hojiirraa', 'severance', 'worker', 'labor', 'ሰራተኛ', 'አሰሪ'];
+    const landTerms = ['lafa', 'baadiyyaa', 'qabiyy', 'daangaa', 'qonnaa', '248', 'land', 'rural', 'መሬት', 'ይዞታ'];
+    const familyTerms = ['dhaala', 'dhaalt', 'gaaila', 'maatii', 'ijoollee', 'fuudhaa', 'succession', 'spouse', 'divorce', 'ውርስ', 'ጋብቻ'];
+    const civilTerms = ['waliigaltee', 'bittaa', 'gurgurtaa', 'kaffaltii', 'liqii', 'contract', 'damages', 'ውል'];
 
-    if (file.category === 'labor' && laborTerms.some((term) => queryTokens.includes(term))) score += 5;
-    if (file.category === 'land' && landTerms.some((term) => queryTokens.includes(term))) {
-      score += 25;
+    const matchesTopicPool = (terms: string[]) =>
+      terms.some((term) => queryTokens.includes(term) || queryStemSet.has(term) || getTokenStems(term).some((s) => queryStemSet.has(s)));
+
+    if (file.category === 'labor' && matchesTopicPool(laborTerms)) score += 6;
+    if (file.category === 'land' && matchesTopicPool(landTerms)) {
+      score += 12;
       const textBlob = `${file.title?.om || ''} ${file.summary?.om || ''} ${file.keyArticles?.om || ''}`.toLowerCase();
-      if (textBlob.includes('248') || textBlob.includes('248/2015') || queryTokens.includes('248')) {
-        score += 40;
+      if (textBlob.includes('248') && queryInfo.normalizedQuery.includes('248')) {
+        score += 20;
       }
     }
-    if (file.category === 'family' && familyTerms.some((term) => queryTokens.includes(term))) score += 5;
+    if (file.category === 'family' && matchesTopicPool(familyTerms)) score += 6;
     if ((file.category === 'civil' || file.category === 'procedure' || file.category === 'cassation') &&
-        civilTerms.some((term) => queryTokens.includes(term))) score += 5;
+        matchesTopicPool(civilTerms)) score += 5;
 
-    const minTokensRequired = queryTokens.length >= 3 ? 2 : 1;
-    if (matchedTokens >= minTokensRequired && score >= 16) {
+    const minTokensRequired = queryTokens.length >= 4 ? 2 : 1;
+    if (matchedTokens >= minTokensRequired && score >= 8) {
       scored.push({ file, score, matchedTokens });
     }
   }

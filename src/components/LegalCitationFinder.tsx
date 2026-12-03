@@ -463,11 +463,22 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
                       </span>
                     </div>
 
-                    {item.matchedKeyword && (
-                      <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                        🎯 {item.matchedKeyword}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1 flex-wrap justify-end">
+                      {item.matchedTerms && item.matchedTerms.length > 0 ? (
+                        item.matchedTerms.slice(0, 3).map((term, mIdx) => (
+                          <span
+                            key={`${item.id}-term-${mIdx}`}
+                            className="text-[10px] font-mono text-amber-300/90 bg-slate-950 px-2 py-0.5 rounded border border-amber-500/20"
+                          >
+                            🎯 {term}
+                          </span>
+                        ))
+                      ) : item.matchedKeyword ? (
+                        <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                          🎯 {item.matchedKeyword}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
 
                   {/* Title & Law */}

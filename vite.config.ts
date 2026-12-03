@@ -194,6 +194,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     hmr: false,
+    ws: false,
   },
   preview: {
     host: '0.0.0.0',

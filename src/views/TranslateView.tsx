@@ -28,6 +28,8 @@ import { exportToWord } from '../utils/docxExporter';
 import { PdfExportModal } from '../components/PdfExportModal';
 import { TranslationFeedbackWidget } from '../components/TranslationFeedbackWidget';
 import { analyticsService } from '../services/analytics';
+import { recordInteractionHistory } from '../services/interactionHistoryService';
+import { detectDocumentLanguage } from '../utils/languageDetect';
 
 interface TranslateViewProps {
   currentLang: Language;
@@ -238,7 +240,23 @@ export const TranslateView: React.FC<TranslateViewProps> = ({ currentLang }) => 
           : `Hiikkaa / ትርጉም: ${sourceLang.toUpperCase()} → ${targetLang.toUpperCase()}`,
       });
 
-      // Track in analytics
+      // Track in analytics and language-aware interaction history
+      const resolvedInputLang: Language =
+        sourceLang || resp.sourceLang || detectDocumentLanguage(sourceText).language;
+      const resolvedTargetLang: Language = resp.targetLang || targetLang;
+      recordInteractionHistory({
+        module: 'translate',
+        title: effectiveProofreadMode
+          ? `Gulaalloo / እርማት (${resolvedTargetLang.toUpperCase()})`
+          : `Hiikkaa / ትርጉም: ${resolvedInputLang.toUpperCase()} → ${resolvedTargetLang.toUpperCase()}`,
+        prompt: sourceText,
+        inputLanguage: resolvedInputLang,
+        selectedOutputLanguages: [resolvedTargetLang],
+        outputSelectionMode: 'single',
+        content: resp.translatedText,
+        tags: [effectiveProofreadMode ? 'Proofreading' : 'Translation', resolvedInputLang, resolvedTargetLang],
+        modelUsed: resp.model,
+      });
       analyticsService.trackTranslation(sourceLang, targetLang);
     } catch (e: any) {
       setError(

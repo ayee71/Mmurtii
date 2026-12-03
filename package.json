@@ -7,7 +7,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "tsx watch server.ts",
+    "dev": "tsx server.ts",
     "build": "vite build && node scripts/prepare-build.js",
     "start": "tsx server.ts",
     "lint": "tsc --noEmit",

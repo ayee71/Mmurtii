@@ -1,44 +1,65 @@
-# SEERAAI PRO — Release Readiness & Deployment Gate
+# SEERAAI PRO — Release Readiness Assessment
 
-## Final Release Status
-
-**BLOCKED — REQUIRED ACCESS OR TESTING UNAVAILABLE**
-
----
-
-## 1. Rationale for Status
-
-Code-level fake features, auth bypasses, silent `/125` URL fallbacks, fabricated catch-block outputs, blocking `alert()`/`window.open()` dialogs, print XSS sinks, unlocalized deterministic legal sections, and explicit proclamation false-matches have been removed or repaired, and all **7 executable unit/integration suites (65 assertions)** plus `tsc --noEmit` and Vite production compilation pass.
-
-However, live end-to-end verification in this environment remains **blocked** on external runtime dependencies that are unavailable here:
-1. **Firebase Emulator / Java JRE Unavailable:** `tests/firestore.rules.test.ts` and `tests/storage.rules.test.ts` fail with `ECONNREFUSED 127.0.0.1:9199` because Java is not installed (`NO_JAVA`). Live Firestore/Storage emulator rule evaluation could not run.
-2. **External AI Provider Quotas Exhausted:** OpenAI returned `429 You have no credits remaining`, and Gemini returned intermittent `429 RESOURCE_EXHAUSTED` quota errors during probes, preventing full load testing of neural translation, OCR, TTS, and dual-model comparison.
-3. **Optional Namecheap Registrar API Unconfigured:** `POST /api/namecheap/check-domain` returns `503` without production registrar secrets and a whitelisted server IP (`NAMECHEAP_CLIENT_IP`).
+**Assessment Date:** 2026-12-02  
+**Existing Firebase Project Preserved:** `leafy-rush-xvd6f` / DB `ai-studio-seeraaitrilingua-18431532-f42a-4a5a-b5b1-c3c0e6b05478` / Storage `leafy-rush-xvd6f.firebasestorage.app`  
+**No Production Rules Deployed / No User Data Deleted.**
 
 ---
 
-## 2. Outstanding Risks & Non-Blocking Improvements
+## Final Acceptance Status
 
-- **Production Rules Deployment Pending Review:** Untouched `firestore.rules` and `storage.rules` must be compared with hardened `firestore.rules.candidate` and `storage.rules.candidate` and verified under Firebase Emulators before deployment.
-- **Dependency Advisories:** `npm audit --json` reported `18` advisories (`0` critical, `5` high, `12` moderate, `1` low). Review and selectively upgrade flagged dependencies in a dedicated maintenance PR.
-- **Amharic Domain Heuristic Refinement:** `src/server/legal/questionUnderstanding.ts` classified `"የቅጥር ውል ማቋረጥ"` under `"Land and Property Law"` due to generic `"ውል"` token overlap even though retrieval returned accurate Labor Proclamation `1156/2019` citations. Refining Amharic labor/contract domain keywords is recommended.
-- **Remaining Destructive-Action `confirm()`/`prompt()` Dialogs:** Intentional confirmation dialogs remain in a few management views (e.g., `SettingsView.tsx`, `MyContentView.tsx`, `CassationLibraryView.tsx`) and can be migrated to custom React modals for embedded iframe consistency.
+**NOT READY — FUNCTIONALITY OR ACCURACY ISSUES REMAIN**
 
 ---
 
-## 3. Required Human Approvals & Pre-Deploy Checklist
+## Rationale & Outstanding Risks
 
-1. **Emulator Verification (With Java 17+ Installed):** Run `node scripts/run-rules-tests.mjs` against `firestore.rules.candidate` and `storage.rules.candidate` inside the Firebase Emulator Suite.
-2. **Production Rules Review & Deployment Approval:** Explicitly review and approve rules changes before deploying `firestore.rules` or `storage.rules` to project `leafy-rush-xvd6f`.
-3. **AI Billing / Quota Verification:** Confirm active Gemini and OpenAI API billing quotas in server secrets (`.env`) and smoke-test `/api/translate`, `/api/ocr-convert`, `/api/tts/generate`, and `/api/ai/dual-analyze`.
-4. **Interactive Browser QA:** Verify microphone recording, camera/file upload OCR, and print dialogs in an interactive desktop/mobile browser session.
-5. **Optional Registrar Env Vars:** Configure `NAMECHEAP_API_USER`, `NAMECHEAP_API_KEY`, and whitelisted `NAMECHEAP_CLIENT_IP` if live domain lookup is desired; otherwise the Local DNS Draft Planner remains safely active.
+While the **core Legal AI Q&A, Trilingual Streaming (`om`/`am`/`en` single + All 3), Query-Word Retrieval (`CASSATION_VOL_1_TO_25_DATA` + `BINDING_STATUTORY_INTERPRETATIONS_DB` + `COMPACT_PRECEDENTS_DATA`), Anti-Fabrication Guards, OCR File Upload Fix, and Fake Simulator/Trivia Removal** are all repaired and passing (`tsc --noEmit`, `vite build`, and 12 automated test suites), the platform as a whole requires the following items before production release approval:
+
+1. **Firebase Emulator Rules Verification Blocked in Sandbox (`BLOCKED`):**
+   - `npm test` (`tests/firestore.rules.test.ts` and `tests/storage.rules.test.ts`) exited with `ECONNREFUSED 127.0.0.1:9199`. Production `firestore.rules` and `storage.rules` were intentionally left untouched.
+   - **Action Required:** Start Firebase Emulators (`firebase emulators:start --only firestore,storage,auth`) and verify `npm test` passes prior to deploying candidate rules (`firestore.rules.candidate`, `storage.rules.candidate`).
+
+2. **Secondary Court-Practice Views Still Contain Sample Fallbacks (`REPAIR PENDING`):**
+   - Secondary modules outside the core Legal AI Q&A workflow — specifically `DigitalJusticeHubView.tsx` (`DEFAULT_DOCKETS` lines 91–170), `CourtAIDashboardView.tsx` (line 427 `CR-2026/...`), `courtCaseService.ts`, `WitnessSchedulingModule.tsx`, and `CourtroomAssistantView.tsx` — still contain static sample docket prefixes (`CR-2026/...`, `SNQ-2026-...`) for empty/fallback states.
+   - **Action Required:** Review with court domain owners whether to strip or isolate those sample records strictly to an explicit Practice/Training mode.
+
+3. **Live External AI Provider Quota & Multimodal OCR Verification (`BLOCKED / NOT TESTED`):**
+   - During automated tests, Gemini API calls fell into quota cooldown (`Gemini quota cooldown active; using deterministic legal engine`).
+   - **Action Required:** Verify live `GEMINI_API_KEY` and `OPENAI_API_KEY` billing/quotas in the deployment environment and smoke-test `/api/legal/stream`, `/api/ocr-convert` (with a real scanned PDF/image), and All-3-Languages streaming in a real browser.
 
 ---
 
-## 4. Workspace File Change Summary (Note: `.git` is not initialized in this environment)
+## Required Human Approvals Before Release
 
-- **Deleted Modules:** `src/views/AirtimeRechargeView.tsx`, `src/views/CourtroomControlView.tsx`, `src/views/CourtRecordAuditorView.tsx`.
-- **Modified Backend / Config:** `/.env.example`, `/server-app.ts`, `/src/server/legal/legalAnswerService.ts`, `/src/server/legal/legalSearch.ts`.
-- **Modified Frontend / Services:** `src/services/legalAudioExportService.ts`, `src/services/bookmarksPdfExport.ts`, `src/services/paymentService.ts`, `src/services/legalPrecedentCodec.ts`, `src/services/storageCapacityService.ts`, `src/services/seeraAiWorkflowService.ts`, `src/services/proclamationScanner.ts`, `src/hooks/usePremiumAccess.ts`, `src/components/CourtWorkflowAndCredentialsCard.tsx`, `src/components/TelegramArchiveSearch.tsx`, `src/components/VectorSearchStats.tsx`, `src/components/ExternalDatasetNoticeBanner.tsx`, `src/components/NamecheapDomainManager.tsx`, `src/components/SubscribeModal.tsx`, `src/components/AppealsAnalysisModule.tsx`, `src/components/LegalArgumentComparatorModal.tsx`, `src/components/DecisionIntegrityModal.tsx`, `src/components/ArchiveAssistantWidget.tsx`, `src/components/DocumentViewer.tsx`, `src/views/DigitalJusticeHubView.tsx`, `src/views/CourtroomAssistantView.tsx`, `src/views/CourtAIDashboardView.tsx`, `src/views/ControlDashboardView.tsx`, `src/views/LegalMeetingRoomView.tsx`, `src/views/SettingsView.tsx`, plus alert/popup remediation across UI components and modals.
-- **Audit Deliverables Added:** `/SEERAAI_FEATURE_AUDIT.md`, `/SEERAAI_FAKE_FEATURES_REMOVED.md`, `/SEERAAI_FUNCTIONALITY_REPAIR_REPORT.md`, `/SEERAAI_LEGAL_ACCURACY_AUDIT.md`, `/SEERAAI_TEST_REPORT.md`, `/SEERAAI_RELEASE_READINESS.md`, `/walkthrough.md`.
+1. Approve deployment of hardened Firestore/Storage rules (`firestore.rules.candidate` & `storage.rules.candidate`) only after running `npm test` against Firebase Emulators.
+2. Confirm handling of remaining sample dockets in secondary court-management modules (`DigitalJusticeHubView`, `CourtAIDashboardView`, `courtCaseService`).
+3. Confirm live `GEMINI_API_KEY` / `OPENAI_API_KEY` / Telegram webhook secrets in production environment variables (`.env` / Cloud Run config) and run manual trilingual browser acceptance tests.
+
+---
+
+## Summary of Modified & Created Files (No `.git` Repository in Workspace)
+
+### Modified Files
+- `src/server/legal/legalSearch.ts` — Indexed `CASSATION_VOL_1_TO_25_DATA` (742 cases), `BINDING_STATUTORY_INTERPRETATIONS_DB`, and `COMPACT_PRECEDENTS_DATA`.
+- `src/server/legal/questionUnderstanding.ts` — Fixed chained article extraction (`kwt 2146 fi 2147`) and expanded `tort_extra_contractual_liability` concept graph (`kanniisa`, `2071`, `2095`, `2146`, `2147`).
+- `src/shared/legalKeywordMatcher.ts` — Fixed chained trilingual article extraction in `analyzeQueryTokens()`.
+- `src/server/legal/legalPrompt.ts` — Upgraded Deep Research A–I veteran-jurist reasoning rules.
+- `server-app.ts` — Removed static SDFHH TOC & Galmee `249062` bias; added `STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION`, explicit `hasRetrievedEvidence` anti-fabrication directive, and full dataset grounding in `/api/legal/stream`.
+- `src/views/ExplainLawView.tsx` — Replaced broken binary `file.text()` upload with `/api/ocr-convert` extraction, removed `<VectorSearchUI />`, and persisted `seera_ai_output_selection_mode`.
+- `src/views/HomeView.tsx` — Added Single vs All-3 Languages toggle on Quick Legal AI Research bar synced with `localStorage`.
+- `src/components/StreamingLegalResponse.tsx` — Added interactive Trilingual View Tabs (`All 3` / `om` / `am` / `en`).
+- `src/components/Navbar.tsx` — Removed duplicate `<EyeComfortQuickControl />` & `<ThemeToggle />` controls and `mmurtii` vanity badge.
+- `src/components/PrintView.tsx` — Removed fake default Oromia Supreme Court phone/email, random `ETH-LAW` numbers, and hardcoded Ethiopian date.
+- `src/components/DocumentViewer.tsx` — Replaced random `ETH-LAW` ref number and static Ethiopian date in DOCX export.
+- `src/App.tsx` — Removed `PrecedentSimulatorView` and `WorldBizarreLawsView` routes and imports.
+- `tests/legal_citation_relevance.test.ts` — Refined Test #4 proclamation ID match to avoid substring collision with Cassation File No. `13002`.
+
+### Newly Created Files
+- `tests/veteran_legal_grounding_and_trilingual.test.ts`
+- `SEERAAI_FEATURE_AUDIT.md`
+- `SEERAAI_FAKE_FEATURES_REMOVED.md`
+- `SEERAAI_FUNCTIONALITY_REPAIR_REPORT.md`
+- `SEERAAI_LEGAL_ACCURACY_AUDIT.md`
+- `SEERAAI_TEST_REPORT.md`
+- `SEERAAI_RELEASE_READINESS.md`

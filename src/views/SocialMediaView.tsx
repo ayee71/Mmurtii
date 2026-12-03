@@ -5,6 +5,8 @@ import { DocumentViewer } from '../components/DocumentViewer';
 import { getStoredAiOutputLanguage, getUserSettings } from '../services/storage';
 import { AiOutputLanguage } from '../shared/aiOutputLanguage';
 import { AiOutputLanguageSelector } from '../components/AiOutputLanguageSelector';
+import { recordInteractionHistory } from '../services/interactionHistoryService';
+import { detectDocumentLanguage } from '../utils/languageDetect';
 
 interface SocialMediaViewProps {
   currentLang: Language;
@@ -17,6 +19,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({ currentLang, o
   const [platform, setPlatform] = useState<'facebook' | 'telegram'>('facebook');
   const [topic, setTopic] = useState('');
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() => getStoredAiOutputLanguage());
+  const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>('single');
   const [cardTemplate, setCardTemplate] = useState<'modern' | 'classic' | 'alert'>('modern');
   const [showBranding] = useState(getUserSettings().showShareBranding ?? true);
 
@@ -50,10 +53,24 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({ currentLang, o
       const resp = await generateLegalContent({
         prompt: topic,
         taskType,
-        outputLanguage,
-        outputLanguages: [outputLanguage],
+        ...(outputSelectionMode === 'all_3'
+          ? { outputLanguages: 'all' as const }
+          : { outputLanguage, outputLanguages: [outputLanguage] }),
       });
       setResult(resp);
+      const detectedInput = resp.detectedInputLang || detectDocumentLanguage(topic).language;
+      recordInteractionHistory({
+        module: 'social_media',
+        title: `Social Post (${platform.toUpperCase()}): ${topic.slice(0, 60)}`,
+        prompt: topic,
+        inputLanguage: detectedInput,
+        selectedOutputLanguages:
+          outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : (resp.outputLanguages || [outputLanguage]),
+        outputSelectionMode,
+        content: resp.content,
+        separatedVersions: resp.separatedVersions,
+        tags: [taskType],
+      });
     } catch (e: any) {
       setError(e.message || 'Social post generation failed');
     } finally {
@@ -155,6 +172,12 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({ currentLang, o
                 variant="compact"
                 value={outputLanguage}
                 onChange={setOutputLanguage}
+                allowAllThree={true}
+                outputSelectionMode={outputSelectionMode}
+                onOutputSelectionChange={(sel) => {
+                  setOutputLanguage(sel.primaryLang);
+                  setOutputSelectionMode(sel.mode);
+                }}
               />
 
               <div className="mt-3 text-[11px] text-slate-400 bg-slate-950 p-2.5 rounded-lg border border-slate-800">
@@ -298,7 +321,11 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({ currentLang, o
               currentLang={currentLang}
               content={result.content}
               separatedVersions={result.separatedVersions}
-              outputLanguages={result.outputLanguages}
+              outputLanguages={
+                outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : result.outputLanguages
+              }
+              inputLanguage={result.detectedInputLang || detectDocumentLanguage(topic).language}
+              outputSelectionMode={outputSelectionMode}
               title={`Social Media Post (${platform.toUpperCase()})`}
               taskType={platform === 'facebook' ? 'social_facebook' : 'social_telegram'}
               promptUsed={topic}

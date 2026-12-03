@@ -13,15 +13,17 @@ import {
   AlertCircle,
   Loader2,
   ExternalLink,
-  History
+  History,
+  Radio
 } from 'lucide-react';
-import { Language, translations } from '../i18n/translations';
+import { Language } from '../i18n/translations';
 import { 
   LegalLanguage, 
   LegalJurisdiction, 
   LegalSourceType, 
   RetrievedLegalSource,
-  LegalSearchRequest 
+  LegalSearchRequest,
+  LiveGroundingWebSource
 } from '../types/legalAnswer';
 import { searchSEERAAILegalSources } from '../services/legalAnswerClient';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -29,20 +31,29 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface AdvancedLegalSearchProps {
   currentLang: Language;
   initialQuery?: string;
+  initialLiveGrounding?: boolean;
   onSelectResult?: (result: RetrievedLegalSource) => void;
 }
 
 export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
   currentLang,
   initialQuery = '',
+  initialLiveGrounding = false,
   onSelectResult
 }) => {
-  const t = translations[currentLang];
   const [query, setQuery] = useState(initialQuery);
   const [isSearching, setIsLoading] = useState(false);
   const [results, setResults] = useState<RetrievedLegalSource[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Live Google Search Grounding state
+  const [liveGrounding, setLiveGrounding] = useState<boolean>(initialLiveGrounding);
+  const [liveGroundingUsed, setLiveGroundingUsed] = useState<boolean>(false);
+  const [liveGroundingError, setLiveGroundingError] = useState<string | null>(null);
+  const [liveGroundingSources, setLiveGroundingSources] = useState<LiveGroundingWebSource[]>([]);
+  const [liveSearchQueries, setLiveSearchQueries] = useState<string[]>([]);
+  const [liveAmendmentSummary, setLiveAmendmentSummary] = useState<string | null>(null);
 
   // Filter States
   const [selectedLangs, setSelectedLangs] = useState<LegalLanguage[]>(['om', 'am', 'en']);
@@ -64,17 +75,24 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
     );
   };
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!query.trim() && selectedTopics.length === 0) return;
+  const executeSearch = async (searchText: string, forceLiveGrounding: boolean) => {
+    if (!searchText.trim() && selectedTopics.length === 0) return;
 
     setIsLoading(true);
     setError(null);
+    setLiveGroundingError(null);
+    if (!forceLiveGrounding) {
+      setLiveGroundingUsed(false);
+      setLiveGroundingSources([]);
+      setLiveSearchQueries([]);
+      setLiveAmendmentSummary(null);
+    }
 
     try {
       const request: LegalSearchRequest = {
-        query,
+        query: searchText,
         languages: selectedLangs,
+        outputLanguage: currentLang,
         jurisdiction: selectedJurisdiction,
         sourceTypes: selectedTypes.length > 0 ? selectedTypes : undefined,
         topics: selectedTopics.length > 0 ? selectedTopics : undefined,
@@ -82,12 +100,18 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
           start: dateStart || undefined,
           end: dateEnd || undefined
         } : undefined,
+        liveGrounding: forceLiveGrounding,
         maxResults: 25
       };
 
       const response = await searchSEERAAILegalSources(request);
       if (response.ok) {
         setResults(response.results);
+        setLiveGroundingUsed(Boolean(response.liveGroundingUsed));
+        setLiveGroundingError(response.liveGroundingError || null);
+        setLiveGroundingSources(response.liveGroundingSources || []);
+        setLiveSearchQueries(response.liveSearchQueries || []);
+        setLiveAmendmentSummary(response.liveAmendmentSummary || null);
       } else {
         setError('Search failed. Please try again.');
       }
@@ -99,18 +123,37 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
     }
   };
 
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await executeSearch(query, liveGrounding);
+  };
+
+  const handleToggleLiveGrounding = () => {
+    const next = !liveGrounding;
+    setLiveGrounding(next);
+    if (query.trim() || selectedTopics.length > 0) {
+      void executeSearch(query, next);
+    }
+  };
+
+  useEffect(() => {
+    if (initialLiveGrounding) {
+      setLiveGrounding(true);
+    }
+  }, [initialLiveGrounding]);
+
   useEffect(() => {
     if (initialQuery) {
       setQuery(initialQuery);
-      handleSearch();
+      void executeSearch(initialQuery, initialLiveGrounding || liveGrounding);
     }
   }, [initialQuery]);
 
   const sourceLabels: Record<LegalSourceType, string> = {
-    proclamation: currentLang === 'om' ? 'Labsii' : 'አዋጅ',
-    regulation: currentLang === 'om' ? 'Dambii' : 'ደንብ',
-    directive: currentLang === 'om' ? 'Qajeelfama' : 'መመሪያ',
-    cassation_decision: currentLang === 'om' ? 'Murtii Ijibbaataa' : 'የሰበር ውሳኔ',
+    proclamation: currentLang === 'om' ? 'Labsii' : currentLang === 'am' ? 'አዋጅ' : 'Proclamation',
+    regulation: currentLang === 'om' ? 'Dambii' : currentLang === 'am' ? 'ደንብ' : 'Regulation',
+    directive: currentLang === 'om' ? 'Qajeelfama' : currentLang === 'am' ? 'መመሪያ' : 'Directive',
+    cassation_decision: currentLang === 'om' ? 'Murtii Ijibbaataa' : currentLang === 'am' ? 'የሰበር ውሳኔ' : 'Cassation Decision',
     civil_code: 'Civil Code',
     criminal_code: 'Criminal Code',
     court_decision: 'Court Decision',
@@ -129,13 +172,25 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={currentLang === 'om' ? 'Labsii, murtii ykn qabiyyee seeraa barbaadi...' : 'Search laws, decisions, or legal content...'}
-              className="w-full bg-slate-950 border-2 border-slate-800 rounded-2xl pl-12 pr-4 py-4 text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/50 transition-all text-lg shadow-inner font-medium"
+              placeholder={
+                liveGrounding
+                  ? (currentLang === 'om'
+                      ? 'Fooyya\'insa labsii haaraa Google Search Grounding tiin barbaadi (fkn: "Labor Proclamation 1156/2019 amendment")...'
+                      : currentLang === 'am'
+                      ? 'የአዋጅ ማሻሻያዎችን በGoogle Search Grounding ይፈልጉ...'
+                      : 'Search latest proclamation amendments via Google Search Grounding (e.g. "Labor Proclamation 1156/2019 amendment")...')
+                  : (currentLang === 'om'
+                      ? 'Labsii, murtii ykn qabiyyee seeraa barbaadi...'
+                      : currentLang === 'am'
+                      ? 'አዋጆችን፣ ውሳኔዎችን ወይም የሕግ ይዘቶችን ይፈልጉ...'
+                      : 'Search laws, decisions, or legal content...')
+              }
+              className="w-full bg-slate-950 border-2 border-slate-800 rounded-2xl pl-12 pr-32 py-4 text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/50 transition-all text-lg shadow-inner font-medium"
             />
             <button
               type="submit"
               disabled={isSearching}
-              className="absolute right-3 top-1/2 -translate-y-1/2 px-6 py-2 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 text-slate-950 font-bold rounded-xl transition-all shadow-lg active:scale-95 flex items-center gap-2"
+              className="absolute right-3 top-1/2 -translate-y-1/2 px-6 py-2 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 text-slate-950 font-bold rounded-xl transition-all shadow-lg active:scale-95 flex items-center gap-2 cursor-pointer"
             >
               {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               <span className="hidden sm:inline">Search</span>
@@ -143,11 +198,11 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 px-2">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-sm font-bold ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-sm font-bold cursor-pointer ${
                   showFilters ? 'bg-amber-500/10 border-amber-500/50 text-amber-400' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -164,9 +219,53 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Fast Results:</span>
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-[10px] font-bold border border-emerald-500/20">Source-Grounded</span>
+            {/* Live Grounding Toggle */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={liveGrounding}
+                aria-label="Live Grounding"
+                data-testid="live-grounding-toggle"
+                onClick={handleToggleLiveGrounding}
+                disabled={isSearching}
+                title={
+                  currentLang === 'om'
+                    ? 'Google Search Grounding fayyadamuun fooyya\'insa labsiilee haaraa kallattiin barbaadi'
+                    : currentLang === 'am'
+                    ? 'አዳዲስ የአዋጅ ማሻሻያዎችን ለማግኘት Google Search Grounding ያስገድዱ'
+                    : 'Force Google Search Grounding to fetch the most recent amendments to proclamations'
+                }
+                className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all text-xs font-bold cursor-pointer ${
+                  liveGrounding
+                    ? 'bg-cyan-500/15 border-cyan-400/60 text-cyan-200 shadow-lg shadow-cyan-500/10'
+                    : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+                }`}
+              >
+                <Radio className={`w-3.5 h-3.5 ${liveGrounding ? 'text-cyan-400 animate-pulse' : 'text-slate-500'}`} />
+                <span>Live Grounding</span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    liveGrounding ? 'bg-cyan-500' : 'bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      liveGrounding ? 'translate-x-4.5' : 'translate-x-1'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              <span className={`hidden lg:inline-flex px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                liveGrounding
+                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+              }`}>
+                {liveGrounding
+                  ? (currentLang === 'om' ? 'Google Search: Fooyya\'insa Haaraa' : currentLang === 'am' ? 'Google Search፡ አዳዲስ ማሻሻያዎች' : 'Google Search: Latest Amendments')
+                  : 'Repository Grounded'}
+              </span>
             </div>
           </div>
         </form>
@@ -190,9 +289,10 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                   <div className="flex flex-wrap gap-2">
                     {(['om', 'am', 'en'] as LegalLanguage[]).map(lang => (
                       <button
+                        type="button"
                         key={lang}
                         onClick={() => toggleLang(lang)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
                           selectedLangs.includes(lang) 
                             ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md' 
                             : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
@@ -252,9 +352,10 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                   <div className="flex flex-wrap gap-1.5">
                     {(['proclamation', 'regulation', 'cassation_decision', 'official_guideline'] as LegalSourceType[]).map(type => (
                       <button
+                        type="button"
                         key={type}
                         onClick={() => toggleType(type)}
-                        className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all border ${
+                        className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all border cursor-pointer ${
                           selectedTypes.includes(type) 
                             ? 'bg-blue-500 text-white border-blue-400' 
                             : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'
@@ -279,6 +380,80 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
         </div>
       )}
 
+      {/* Honest Live Grounding Error/Unavailable Notice */}
+      {liveGroundingError && (
+        <div
+          data-testid="live-grounding-error"
+          className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-3 text-amber-200 text-xs sm:text-sm"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0 text-amber-400 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold text-amber-300">
+              {currentLang === 'om'
+                ? 'Google Search Grounding amma hojjechuu hin dandeenye (Bu\'aa Kuusaa Keessaa Qofatu Argama)'
+                : currentLang === 'am'
+                ? 'Google Search Grounding በአሁኑ ጊዜ መጠቀም አልተቻለም (የማከማቻ ውጤቶች ብቻ ቀርበዋል)'
+                : 'Google Search Grounding could not complete (showing repository results only)'}
+            </p>
+            <p className="text-xs text-amber-200/80">{liveGroundingError}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Live Google Search Grounding Banner & Web Sources */}
+      {liveGroundingUsed && (
+        <div
+          data-testid="live-grounding-panel"
+          className="bg-cyan-950/30 border border-cyan-500/40 rounded-2xl p-5 space-y-3 shadow-lg"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Radio className="w-4 h-4 text-cyan-400" />
+              <h5 className="text-xs sm:text-sm font-black uppercase tracking-wider text-cyan-300">
+                {currentLang === 'om'
+                  ? 'Live Google Search Grounding — Fooyya\'insa Labsiilee Haaraa'
+                  : currentLang === 'am'
+                  ? 'Live Google Search Grounding — የቅርብ ጊዜ የአዋጅ ማሻሻያዎች'
+                  : 'Live Google Search Grounding — Latest Proclamation Amendments'}
+              </h5>
+            </div>
+            <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-500/30 px-2.5 py-0.5 rounded-full">
+              {liveGroundingSources.length} Web {liveGroundingSources.length === 1 ? 'Source' : 'Sources'}
+            </span>
+          </div>
+
+          {liveAmendmentSummary && (
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              {liveAmendmentSummary}
+            </p>
+          )}
+
+          {liveGroundingSources.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {liveGroundingSources.map((src, idx) => (
+                <a
+                  key={`${src.url}_${idx}`}
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-cyan-500/30 hover:border-cyan-400 text-[11px] text-cyan-300 hover:text-cyan-200 transition-colors"
+                >
+                  <Globe className="w-3 h-3 shrink-0" />
+                  <span className="truncate max-w-[240px]">{src.title}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
+                </a>
+              ))}
+            </div>
+          )}
+
+          {liveSearchQueries.length > 0 && (
+            <div className="text-[10px] font-mono text-slate-400 pt-1">
+              Search queries: {liveSearchQueries.join(' • ')}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Results Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between px-2">
@@ -288,8 +463,15 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
           </h4>
           {results.length > 0 && (
             <button 
-              onClick={() => setResults([])}
-              className="text-[10px] font-bold text-slate-500 hover:text-rose-400 flex items-center gap-1 transition-colors"
+              type="button"
+              onClick={() => {
+                setResults([]);
+                setLiveGroundingUsed(false);
+                setLiveGroundingSources([]);
+                setLiveSearchQueries([]);
+                setLiveAmendmentSummary(null);
+              }}
+              className="text-[10px] font-bold text-slate-500 hover:text-rose-400 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <X className="w-3 h-3" />
               Clear Results
@@ -319,16 +501,30 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={{ y: -4, borderColor: 'rgba(245, 158, 11, 0.3)' }}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 group transition-all cursor-pointer shadow-lg hover:shadow-amber-500/5"
+                className={`bg-slate-900 border rounded-2xl p-5 flex flex-col justify-between gap-4 group transition-all cursor-pointer shadow-lg hover:shadow-amber-500/5 ${
+                  res.isLiveGrounded ? 'border-cyan-500/40' : 'border-slate-800'
+                }`}
                 onClick={() => onSelectResult?.(res)}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${
-                      res.jurisdiction === 'federal' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                    }`}>
-                      {res.jurisdiction}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${
+                        res.jurisdiction === 'federal' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                      }`}>
+                        {res.jurisdiction}
+                      </span>
+                      {res.isLiveGrounded && (
+                        <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          LIVE GROUNDING
+                        </span>
+                      )}
+                      {res.amendmentStatus && (
+                        <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          {res.amendmentStatus}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[10px] font-mono text-slate-500">{res.proclamationNumber || res.decisionNumber || ''}</span>
                   </div>
                   
@@ -341,7 +537,7 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-800/50 flex items-center justify-between">
+                <div className="pt-4 border-t border-slate-800/50 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[9px] font-bold">
                       {sourceLabels[res.sourceType] || res.sourceType}
@@ -352,9 +548,22 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                       </span>
                     )}
                   </div>
-                  <button className="p-1.5 rounded-lg bg-slate-950 text-slate-500 group-hover:text-amber-400 hover:bg-slate-800 transition-all">
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
+                  {res.officialSourceUrl ? (
+                    <a
+                      href={res.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      title={res.officialSourceName || res.officialSourceUrl}
+                      className="p-1.5 rounded-lg bg-slate-950 text-cyan-400 hover:text-cyan-300 hover:bg-slate-800 transition-all"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <button type="button" className="p-1.5 rounded-lg bg-slate-950 text-slate-500 group-hover:text-amber-400 hover:bg-slate-800 transition-all">
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </motion.div>
             ))
@@ -387,3 +596,4 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
     </div>
   );
 };
+

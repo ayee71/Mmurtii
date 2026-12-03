@@ -21,6 +21,7 @@ export interface SeeraAIWorkflowClientRequest {
   context?: string;
   mode?: AIProviderMode;
   outputLanguage?: AiOutputLanguage;
+  outputLanguages?: AiOutputLanguage[] | 'all';
   telegramChatId?: string | number;
   saveToFirebase?: boolean;
 }
@@ -28,6 +29,15 @@ export interface SeeraAIWorkflowClientRequest {
 export interface SeeraAIWorkflowEngineStatus {
   geminiAvailable: boolean;
   openaiAvailable: boolean;
+  openaiBillingBlocked?: boolean;
+  openaiStatusNote?: string;
+  openaiErrorDetail?: {
+    httpStatus?: number;
+    code?: string;
+    type?: string;
+    message: string;
+  };
+  openaiLiveVerified?: boolean;
   telegramAvailable: boolean;
   geminiModel: string;
   openaiModel: string;
@@ -39,9 +49,12 @@ export interface SeeraAIWorkflowClientResult {
   firebaseNotice?: string;
   mode: AIProviderMode;
   prompt: string;
+  outputLanguage?: AiOutputLanguage;
+  outputLanguages?: AiOutputLanguage[];
   openaiResponse: string;
   geminiResponse: string;
   synthesis: string;
+  sourceCount?: number;
   telegramDispatched: boolean;
   telegramError?: string;
   providers: SeeraAIWorkflowEngineStatus;
@@ -68,8 +81,17 @@ function generateValidAnalysisId(): string {
   return `seera_${ts}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
 }
 
-export async function getSeeraAIWorkflowStatus(): Promise<SeeraAIWorkflowEngineStatus> {
-  const res = await fetch('/api/seeraai/workflow/status', {
+export async function getSeeraAIWorkflowStatus(options?: {
+  live?: boolean;
+  lang?: AiOutputLanguage;
+  refresh?: boolean;
+}): Promise<SeeraAIWorkflowEngineStatus> {
+  const params = new URLSearchParams();
+  if (options?.live) params.set('live', 'true');
+  if (options?.lang) params.set('lang', options.lang);
+  if (options?.refresh) params.set('refresh', 'true');
+  const qs = params.toString();
+  const res = await fetch(`/api/seeraai/workflow/status${qs ? `?${qs}` : ''}`, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -186,21 +208,37 @@ export async function runSeeraAIWorkflow(
   payload: SeeraAIWorkflowClientRequest
 ): Promise<SeeraAIWorkflowClientResult> {
   const headers = await getApiHeaders();
+  const isAllThree =
+    payload.outputLanguages === 'all' ||
+    (Array.isArray(payload.outputLanguages) && payload.outputLanguages.length > 1);
+  const explicitFromArray = Array.isArray(payload.outputLanguages)
+    ? payload.outputLanguages[0]
+    : payload.outputLanguages;
   const resolvedLang = normalizeAiOutputLanguage(
-    payload.outputLanguage,
+    payload.outputLanguage ?? (explicitFromArray === 'all' ? undefined : explicitFromArray),
     getStoredAiOutputLanguage()
   ).language;
+
+  const requestBody: Record<string, any> = {
+    prompt: payload.prompt,
+    context: payload.context,
+    mode: payload.mode || 'dual',
+    outputLanguages: isAllThree
+      ? payload.outputLanguages === 'all'
+        ? 'all'
+        : payload.outputLanguages
+      : [resolvedLang],
+    telegramChatId: payload.telegramChatId,
+  };
+  if (!isAllThree) {
+    requestBody.outputLanguage = resolvedLang;
+    requestBody.language = resolvedLang;
+  }
+
   const res = await fetch('/api/seeraai/workflow', {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      prompt: payload.prompt,
-      context: payload.context,
-      mode: payload.mode || 'dual',
-      outputLanguage: resolvedLang,
-      language: resolvedLang,
-      telegramChatId: payload.telegramChatId,
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   const json = await res.json().catch(() => null);

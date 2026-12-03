@@ -61,10 +61,17 @@ export async function searchSEERAAILegalSources(
   input: LegalSearchRequest
 ): Promise<LegalSearchResponse> {
   const headers = await getOptionalAuthHeaders();
+  const resolvedLang = normalizeAiOutputLanguage(
+    input.outputLanguage ?? input.languages?.[0],
+    getStoredAiOutputLanguage()
+  ).language;
   const response = await fetch("/api/legal/search", {
     method: "POST",
     headers,
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      outputLanguage: resolvedLang,
+    }),
   });
 
   const data = await response.json().catch(() => null);

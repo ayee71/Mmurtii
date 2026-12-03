@@ -100,9 +100,12 @@ import { BatchDocumentUploadPanel } from '../components/BatchDocumentUploadPanel
 import { runSDFHHComplianceAudit, ComplianceAuditResult } from '../utils/complianceEngine';
 import { AuditComplianceDashboard } from '../components/AuditComplianceDashboard';
 import { ChatGPTLegalCollaboratorModal } from '../components/ChatGPTLegalCollaboratorModal';
+import { getSeeraAIWorkflowStatus, SeeraAIWorkflowEngineStatus } from '../services/seeraAiWorkflowClient';
 import { AiOutputLanguageSelector } from '../components/AiOutputLanguageSelector';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
 import { getStoredAiOutputLanguage } from '../services/storage';
+import { recordInteractionHistory } from '../services/interactionHistoryService';
+import { detectDocumentLanguage } from '../utils/languageDetect';
 
 // Re-export the legal terminology highlight function for DocumentAnalysisView
 export { highlightKeyLegalTerminology, wrapKeyLegalTermsHtml };
@@ -147,13 +150,34 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
 
   const [modelTier, setModelTier] = useState<GeminiModelChoice>('gemini-4-hydrogen');
   const [aiModelProvider, setAiModelProvider] = useState<'gemini' | 'openai' | 'hybrid'>('gemini');
+  const [openAiEngineStatus, setOpenAiEngineStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
   const [showChatGPTModal, setShowChatGPTModal] = useState<boolean>(false);
+  const isOpenAiReady = Boolean(
+    openAiEngineStatus?.openaiAvailable &&
+      openAiEngineStatus?.openaiLiveVerified &&
+      !openAiEngineStatus?.openaiBillingBlocked
+  );
+
+  useEffect(() => {
+    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
+      .then((s) => {
+        setOpenAiEngineStatus(s);
+        if (!(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked)) {
+          setAiModelProvider('gemini');
+          setShowChatGPTModal(false);
+        }
+      })
+      .catch(() => {
+        setAiModelProvider('gemini');
+      });
+  }, [currentLang]);
   const [analysisType, setAnalysisType] = useState<
     'risk_analysis' | 'compliance' | 'plain_explanation' | 'translate_document' | 'summarize' | 'extract_text' | 'court_case_analysis_v2'
   >('risk_analysis');
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() =>
     normalizeAiOutputLanguage(defaultOutputLang, getStoredAiOutputLanguage()).language
   );
+  const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>('single');
   const [discoveredPrecedents, setDiscoveredPrecedents] = useState<any[]>([]);
 
   const extractPrecedentsFromText = (text: string) => {
@@ -972,10 +996,12 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
         fileText: pastedText,
         fileName: file?.name || filesList[0]?.name || 'Sanada Seeraa',
         analysisType: typeToRun,
-        outputLanguage,
-        outputLanguages: [outputLanguage],
+        ...(outputSelectionMode === 'all_3'
+          ? { outputLanguages: 'all' as const }
+          : { outputLanguage, outputLanguages: [outputLanguage] }),
         customInstructions: augmentedInstructions,
         modelTier,
+        modelProvider: aiModelProvider === 'openai' ? 'openai' : 'gemini',
       });
 
       setResult(data);
@@ -1002,9 +1028,29 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
         setShowAudioReviewPlayer(true);
       }
       setActiveOutputTab('content');
+
+      const resolvedInputLang: Language =
+        data.detectedInputLang ||
+        detectDocumentLanguage(pastedText || customQuery || data.analysis || '').language;
+      recordInteractionHistory({
+        module: 'document_analysis',
+        title: `${typeToRun.replace(/_/g, ' ')}: ${data.fileName || file?.name || 'Legal Document'}`,
+        prompt: customQuery || pastedText.slice(0, 1500) || `Document Analysis (${typeToRun}): ${data.fileName}`,
+        inputLanguage: resolvedInputLang,
+        selectedOutputLanguages:
+          outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : (data.outputLanguages || [outputLanguage]),
+        outputSelectionMode,
+        content: data.analysis,
+        separatedVersions: data.separatedVersions,
+        tags: ['document_analysis', typeToRun],
+        modelUsed: data.modelUsed,
+      });
       
       // Track analytics
-      analyticsService.trackDocumentCreation(typeToRun, outputLanguage);
+      analyticsService.trackDocumentCreation(
+        typeToRun,
+        outputSelectionMode === 'all_3' ? 'all' : outputLanguage
+      );
     } catch (e: any) {
       setError(e.message || 'Xiinxalli sanadaa hin milkoofne. Maaloo irra deebi\'aa yaalaa.');
     } finally {
@@ -1725,55 +1771,84 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
         {/* Left Input Column (Hidden in Reading Mode when viewing analysis result) */}
         {!(isReadingMode && result) && (
         <div className={`${isReadingMode ? 'lg:col-span-12' : 'lg:col-span-6'} space-y-6`}>
-          {/* Gemini AI Engine Selector */}
+          {/* AI Provider & Engine Selector */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
                 <Brain className="w-4 h-4 text-amber-400" />
-                <span>Moodeela Gemini AI Filadhaa (Engine):</span>
+                <span>Moodeela AI Filadhaa (Engine):</span>
               </label>
-              <span className="text-[11px] text-slate-400 font-mono">
-                {modelTier === 'deep_thinking' ? '🧠 Deep Thinking (Active)' : modelTier === 'gemini-3.1-flash-lite' ? '⚖️ 3.1 Flash Lite (Active)' : '⚡ Gemini 4 Hydrogen (Active)'}
-              </span>
+              {isOpenAiReady && (
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setAiModelProvider('gemini')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    aiModelProvider !== 'openai'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Google Gemini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiModelProvider('openai')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    aiModelProvider === 'openai'
+                      ? 'bg-sky-500 text-slate-950'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  OpenAI ChatGPT
+                </button>
+              </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {geminiModels.map((m) => {
-                const IconComponent = m.icon;
-                const isSelected = modelTier === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setModelTier(m.id)}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      isSelected
-                        ? 'bg-amber-500/15 border-amber-500/70 shadow-sm text-amber-200 ring-1 ring-amber-500/50'
-                        : 'bg-slate-950/50 border-slate-800/80 hover:border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <div className="flex items-center gap-2">
-                        <IconComponent className={`w-4 h-4 ${isSelected ? 'text-amber-400' : 'text-slate-400'}`} />
-                        <span className="text-xs font-bold line-clamp-1">{m.name}</span>
+            {isOpenAiReady && aiModelProvider === 'openai' ? (
+              <div className="p-3 rounded-xl bg-sky-950/40 border border-sky-500/40 text-xs text-sky-200">
+                OpenAI ChatGPT ({openAiEngineStatus?.openaiModel || 'gpt-4o'}) active for document &amp; image analysis (OCR text required for PDFs/Office docs). Use <span className="font-bold">CHATGPT COLLAB</span> below for side-by-side Dual AI review.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {geminiModels.map((m) => {
+                  const IconComponent = m.icon;
+                  const isSelected = modelTier === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setModelTier(m.id)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        isSelected
+                          ? 'bg-amber-500/15 border-amber-500/70 shadow-sm text-amber-200 ring-1 ring-amber-500/50'
+                          : 'bg-slate-950/50 border-slate-800/80 hover:border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <div className="flex items-center gap-2">
+                          <IconComponent className={`w-4 h-4 ${isSelected ? 'text-amber-400' : 'text-slate-400'}`} />
+                          <span className="text-xs font-bold line-clamp-1">{m.name}</span>
+                        </div>
+                        <span
+                          className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                            isSelected
+                              ? 'bg-amber-500/30 text-amber-200 border border-amber-500/40'
+                              : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {m.badge}
+                        </span>
                       </div>
-                      <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                          isSelected
-                            ? 'bg-amber-500/30 text-amber-200 border border-amber-500/40'
-                            : 'bg-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {m.badge}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 line-clamp-2 leading-tight">
-                      {m.tagline}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+                      <p className="text-[10px] text-slate-400 line-clamp-2 leading-tight">
+                        {m.tagline}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Quick Test Sample Presets */}
@@ -2640,6 +2715,12 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
               currentLang={currentLang}
               value={outputLanguage}
               onChange={setOutputLanguage}
+              allowAllThree={true}
+              outputSelectionMode={outputSelectionMode}
+              onOutputSelectionChange={(sel) => {
+                setOutputLanguage(sel.primaryLang);
+                setOutputSelectionMode(sel.mode);
+              }}
               variant="compact"
             />
           </div>
@@ -2813,16 +2894,18 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                 <span className="text-base">⏱️</span>
               </button>
 
-              {/* CHATGPT LEGAL COLLABORATOR BUTTON */}
+              {/* CHATGPT LEGAL COLLABORATOR BUTTON (Shown only when OpenAI is live verified) */}
+              {isOpenAiReady && (
               <button
                 type="button"
                 onClick={() => setShowChatGPTModal(true)}
                 className="flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs tracking-wide shadow-lg shadow-teal-950/40 transition-all hover:scale-[1.01] cursor-pointer min-h-[50px]"
-                title="Collaborative Legal Analysis with ChatGPT (GPT-4o Engine)"
+                title="Collaborative Legal Analysis with ChatGPT"
               >
                 <span className="text-base">💬</span>
                 <span>CHATGPT COLLAB</span>
               </button>
+              )}
             </div>
             </div>
 
@@ -3115,7 +3198,14 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                         </h4>
                         <span className="text-[11px] text-amber-300 font-mono flex items-center gap-1.5 mt-0.5">
                           <Brain className="w-3.5 h-3.5" />
-                          <span>Engine: {result.modelUsed || modelTier} (Deep Thinking)</span>
+                          <span>
+                            Engine: {result.modelUsed || modelTier}
+                            {!(result.modelUsed || '').toLowerCase().includes('openai') &&
+                            !(result.modelUsed || '').toLowerCase().includes('chatgpt') &&
+                            modelTier === 'deep_thinking'
+                              ? ' (Deep Thinking)'
+                              : ''}
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -3440,7 +3530,14 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                       currentLang={currentLang}
                       content={result.analysis}
                       separatedVersions={result.separatedVersions}
-                      outputLanguages={result.outputLanguages}
+                      outputLanguages={
+                        outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : result.outputLanguages
+                      }
+                      inputLanguage={
+                        result.detectedInputLang ||
+                        detectDocumentLanguage(pastedText || customQuery || result.analysis || '').language
+                      }
+                      outputSelectionMode={outputSelectionMode}
                       title={`${result.analysisType === 'summarize' ? 'Cuunfaa' : 'Xiinxala'}: ${result.fileName}`}
                       taskType="general"
                       showQAPanel={true}

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Language, translations } from '../i18n/translations';
 import { LEGAL_GLOSSARY_DATA } from '../data/legalGlossary';
+import { FOUNDATIONAL_ETHIOPIAN_LEGAL_GLOSSARY } from '../shared/foundationalLegalGlossary';
 import { lookupLegalTerm, DictionaryResponse } from '../services/api';
 import { RecentSearches } from '../components/RecentSearches';
 import { saveRecentSearch } from '../services/storage';
@@ -457,6 +458,48 @@ export const GlossaryView: React.FC<GlossaryViewProps> = ({
       {/* TAB 1: TRILINGUAL VERIFIED LEGAL GLOSSARY */}
       {activeTab === 'dictionary' && (
         <div className="space-y-6">
+          {/* Foundational Ethiopian Trilingual Reference Base Banner */}
+          <div className="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  {currentLang === 'om'
+                    ? 'Bu\'uura Jechoota Seeraa Afaan Sadanii (Foundational Reference Base)'
+                    : currentLang === 'am'
+                      ? 'መሠረታዊ የሦስት ቋንቋ የሕግ ቃላት ማጣቀሻ መዝገብ'
+                      : 'Foundational Ethiopian Trilingual Legal Reference Base'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold">
+                  {FOUNDATIONAL_ETHIOPIAN_LEGAL_GLOSSARY.length} Core Official Terms Active in AI Prompts
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                {currentLang === 'om'
+                  ? 'Moggaasni seeraa mirkanaa\'e kun Afaan Oromoo, አማርኛ fi English keessatti qophii sanadootaa fi deebii AI hundaaf walfakkaataan hojiirra oola.'
+                  : currentLang === 'am'
+                    ? 'እነዚህ የተረጋገጡ የአፋን ኦሮሞ፣ አማርኛ እና እንግሊዝኛ የሕግ ቃላት በሁሉም የAI ትንተናዎችና ትርጉሞች በተመሳሳይ ጥቅም ላይ ይውላሉ።'
+                    : 'Officially recognized Afaan Oromoo, Amharic, and English equivalents enforced across all AI drafting, analysis, and legal translation prompts.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {['Proclamation', 'Article', 'Court', 'Defendant', 'Plaintiff'].map((termLabel) => (
+                <button
+                  key={termLabel}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(termLabel);
+                    setPage(1);
+                    if (onQueryChange) onQueryChange(termLabel);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-amber-500/20 border border-slate-800 hover:border-amber-500/40 text-[11px] font-semibold text-slate-200 hover:text-amber-300 transition-all cursor-pointer"
+                >
+                  {termLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Action & Auth Governance Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs">
             <div className="flex flex-wrap items-center gap-2">
@@ -634,6 +677,50 @@ export const GlossaryView: React.FC<GlossaryViewProps> = ({
                   </>
                 )}
               </button>
+            </div>
+
+            {/* Quick Category Filter Pills (Proclamations, Court Procedures, Rights, etc.) */}
+            <div className="flex flex-wrap items-center gap-1.5" data-testid="glossary-category-pills">
+              <span className="text-[11px] font-bold text-slate-400 mr-1">
+                {currentLang === 'om' ? 'Gosoota (Categories):' : currentLang === 'am' ? 'ምድቦች (Categories):' : 'Categories:'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDomain('all');
+                  setPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  selectedDomain === 'all'
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                    : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+                }`}
+              >
+                {t.glossaryView.categoryAll}
+              </button>
+              {GLOSSARY_DOMAINS.filter((d) =>
+                ['proclamations', 'court_procedures', 'rights', 'constitutional', 'evidence', 'labour', 'commercial'].includes(d.id)
+              ).map((d) => {
+                const active = selectedDomain === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    data-testid={`glossary-category-pill-${d.id}`}
+                    onClick={() => {
+                      setSelectedDomain(d.id);
+                      setPage(1);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-amber-500/40 hover:text-amber-300'
+                    }`}
+                  >
+                    {d.labels[currentLang] || d.labels.en}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Domain, Jurisdiction & Status Filter Bar */}

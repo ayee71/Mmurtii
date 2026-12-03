@@ -30,7 +30,6 @@ import { KioskQuickAccessModal } from './KioskQuickAccessModal';
 import { QRScannerModal } from './QRScannerModal';
 import { ConfidentialityShieldModal } from './ConfidentialityShieldModal';
 import { isPrivacyShieldActive } from '../services/confidentialityService';
-import { MMurtiiShortLinkModal } from './MMurtiiShortLinkModal';
 import { useOfflineMode } from '../hooks/useOfflineMode';
 import { useReadingMode } from '../context/ReadingModeContext';
 
@@ -69,7 +68,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [showKioskModal, setShowKioskModal] = useState<boolean>(false);
   const [showQrScanner, setShowQrScanner] = useState<boolean>(false);
   const [showConfidentialityModal, setShowConfidentialityModal] = useState<boolean>(false);
-  const [showShortLinkModal, setShowShortLinkModal] = useState<boolean>(false);
   const [isGitHubSyncModalOpen, setIsGitHubSyncModalOpen] = useState<boolean>(false);
   const [isShieldActiveState, setIsShieldActiveState] = useState<boolean>(isPrivacyShieldActive());
 
@@ -853,9 +851,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               )}
 
-              {/* Quick Eye Comfort & Brightness Control */}
-              <EyeComfortQuickControl currentLang={currentLang} />
-              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => setShowTtsModal(true)}
@@ -865,23 +860,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Volume2 className="w-4 h-4 text-amber-400" />
                 <span className="hidden xl:inline">Voice</span>
               </button>
-
-              {/* MMurtii Court Short Link & Alias Quick Access */}
-              <button
-                type="button"
-                onClick={() => setShowShortLinkModal(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-sky-500/20 to-amber-500/20 hover:from-amber-500/30 hover:to-sky-500/30 border border-amber-500/50 text-amber-300 text-xs font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
-                title="Linkii Gabaabaa: mmurtii (Short Link & QR)"
-              >
-                <span className="text-amber-400">🔗</span>
-                <span className="font-mono text-amber-200">mmurtii</span>
-              </button>
-
-              <MMurtiiShortLinkModal
-                isOpen={showShortLinkModal}
-                onClose={() => setShowShortLinkModal(false)}
-                currentLang={currentLang}
-              />
 
               {/* Copy Shareable Link Button */}
               <ShareButton

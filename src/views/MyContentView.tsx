@@ -96,6 +96,17 @@ import { SyncStatusIndicator } from '../components/SyncStatusIndicator';
 import { SavedCitationsModal } from '../components/SavedCitationsModal';
 import { DownloadBookmarksButton } from '../components/DownloadBookmarksButton';
 import { getLocalSavedCitations } from '../services/citationLibraryService';
+import { TrilingualLanguageContentView } from '../components/TrilingualLanguageContentView';
+import { hasMultipleLanguageVersions } from '../shared/trilingualParser';
+import {
+  clearInteractionHistory,
+  deleteInteractionHistoryEntry,
+  getInteractionHistory,
+  InteractionModule,
+  LegalInteractionHistoryEntry,
+  loadInteractionHistoryAsync,
+  subscribeInteractionHistory,
+} from '../services/interactionHistoryService';
 
 function renderHighlightedSnippet(text: string, query: string): React.ReactNode {
   const cleanQuery = query.trim();
@@ -140,7 +151,14 @@ export const MyContentView: React.FC<MyContentViewProps> = ({ currentLang, onOpe
   const [folders, setFolders] = useState<LegalFolder[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string>('all'); // 'all' | 'bookmarked' | folderId
   const [offlineTranslations, setOfflineTranslations] = useState<CachedTranslation[]>([]);
-  const [activeSubTab, setActiveSubTab] = useState<'documents' | 'translations' | 'citations' | 'discussion'>('documents');
+  const [interactionHistory, setInteractionHistory] = useState<LegalInteractionHistoryEntry[]>(() =>
+    getInteractionHistory()
+  );
+  const [historyModuleFilter, setHistoryModuleFilter] = useState<InteractionModule | 'all'>('all');
+  const [historyInputLangFilter, setHistoryInputLangFilter] = useState<Language | 'all'>('all');
+  const [historyOutputModeFilter, setHistoryOutputModeFilter] = useState<'all' | 'all_3' | 'single'>('all');
+  const [historySearch, setHistorySearch] = useState('');
+  const [activeSubTab, setActiveSubTab] = useState<'documents' | 'history' | 'translations' | 'citations' | 'discussion'>('documents');
   const [search, setSearch] = useState('');
   const [selectedTask, setSelectedTask] = useState<string>('all');
   const [selectedLegalCategory, setSelectedLegalCategory] = useState<'all' | 'Civil' | 'Criminal' | 'Cassation'>('all');
@@ -273,6 +291,8 @@ export const MyContentView: React.FC<MyContentViewProps> = ({ currentLang, onOpe
     setFolders(loadedFolders);
     const loadedTrans = await getOfflineTranslationsFromDB();
     setOfflineTranslations(loadedTrans);
+    const loadedHistory = await loadInteractionHistoryAsync();
+    setInteractionHistory(loadedHistory);
   };
 
   useEffect(() => {
@@ -286,6 +306,11 @@ export const MyContentView: React.FC<MyContentViewProps> = ({ currentLang, onOpe
     // Subscribe to offline edit queue changes
     const unsubscribeQueue = backgroundSyncManager.subscribeQueue((queue) => {
       setQueuedEdits(queue);
+    });
+
+    // Subscribe to language-aware interaction history updates
+    const unsubscribeHistory = subscribeInteractionHistory(() => {
+      setInteractionHistory(getInteractionHistory());
     });
 
     const handleSyncComplete = (e: Event) => {
@@ -312,6 +337,7 @@ export const MyContentView: React.FC<MyContentViewProps> = ({ currentLang, onOpe
     return () => {
       unsubscribeDocs();
       unsubscribeQueue();
+      unsubscribeHistory();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('seera_queued_edits_synced', handleSyncComplete);
@@ -1230,7 +1256,7 @@ END:VCALENDAR`;
         onSyncComplete={() => loadData()}
       />
 
-      {/* Sub-Tabs: Documents vs Translations */}
+      {/* Sub-Tabs: Documents vs Interaction History vs Translations vs Citations vs Discussion */}
       <div className="flex items-center gap-2 border-b border-slate-800 pb-3 flex-wrap">
         <button
           onClick={() => setActiveSubTab('documents')}
@@ -1241,6 +1267,25 @@ END:VCALENDAR`;
           }`}
         >
           Saved Legal Documents ({docs.length})
+        </button>
+        <button
+          type="button"
+          data-testid="my-content-subtab-history"
+          onClick={() => setActiveSubTab('history')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+            activeSubTab === 'history'
+              ? 'bg-amber-500 text-slate-950 shadow'
+              : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+          }`}
+        >
+          <History className="w-3.5 h-3.5" />
+          <span>
+            {currentLang === 'om'
+              ? `Seenaa Hojii AI (${interactionHistory.length})`
+              : currentLang === 'am'
+                ? `የAI መስተጋብር ታሪክ (${interactionHistory.length})`
+                : `Interaction History (${interactionHistory.length})`}
+          </span>
         </button>
         <button
           onClick={() => setActiveSubTab('translations')}
@@ -1275,6 +1320,239 @@ END:VCALENDAR`;
           <span>Collaboration Discussion</span>
         </button>
       </div>
+
+      {activeSubTab === 'history' && (() => {
+        const q = historySearch.trim().toLowerCase();
+        const filteredHistory = interactionHistory.filter((entry) => {
+          if (historyModuleFilter !== 'all' && entry.module !== historyModuleFilter) return false;
+          if (historyInputLangFilter !== 'all' && entry.inputLanguage !== historyInputLangFilter) return false;
+          if (historyOutputModeFilter !== 'all' && entry.outputSelectionMode !== historyOutputModeFilter) return false;
+          if (q) {
+            const hay = `${entry.title}\n${entry.prompt}\n${entry.content}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const MODULE_LABELS: Record<InteractionModule, string> = {
+          create: 'Draft / Create',
+          explain_law: 'Explain Law',
+          translate: 'Translate',
+          social_media: 'Social Post',
+          document_analysis: 'Doc Analysis',
+          legal_qa: 'Legal Q&A',
+        };
+
+        return (
+          <div className="space-y-4" data-testid="interaction-history-panel">
+            {/* History Filters */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                    <History className="w-4 h-4 text-amber-400" />
+                    <span>
+                      {currentLang === 'om'
+                        ? 'Seenaa Hojii AI Afaan Galchuu fi Deebii Waliin'
+                        : currentLang === 'am'
+                          ? 'በግብዓትና በውጤት ቋንቋ የተመዘገበ የAI ታሪክ'
+                          : 'Language-Aware AI Interaction History'}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Tracks each request’s exact input language and selected output language(s). Entries generated in “All 3” languages display tabbed/collapsible OM, AM, and EN views.
+                  </p>
+                </div>
+
+                {interactionHistory.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearInteractionHistory();
+                      setInteractionHistory([]);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold cursor-pointer"
+                  >
+                    Clear Local History
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Search prompts or answers..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <select
+                  value={historyModuleFilter}
+                  onChange={(e) => setHistoryModuleFilter(e.target.value as InteractionModule | 'all')}
+                  aria-label="Filter by module"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100"
+                >
+                  <option value="all">All Modules</option>
+                  <option value="create">Draft / Create</option>
+                  <option value="explain_law">Explain Law</option>
+                  <option value="translate">Translate</option>
+                  <option value="social_media">Social Post</option>
+                  <option value="document_analysis">Doc Analysis</option>
+                  <option value="legal_qa">Legal Q&A</option>
+                </select>
+
+                <select
+                  value={historyInputLangFilter}
+                  onChange={(e) => setHistoryInputLangFilter(e.target.value as Language | 'all')}
+                  aria-label="Filter by input language"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100"
+                >
+                  <option value="all">Any Input Language</option>
+                  <option value="om">Input: Afaan Oromoo (om)</option>
+                  <option value="am">Input: አማርኛ (am)</option>
+                  <option value="en">Input: English (en)</option>
+                </select>
+
+                <select
+                  value={historyOutputModeFilter}
+                  onChange={(e) => setHistoryOutputModeFilter(e.target.value as 'all' | 'all_3' | 'single')}
+                  aria-label="Filter by output language mode"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100"
+                >
+                  <option value="all">Any Output Mode</option>
+                  <option value="all_3">All 3 Languages (OM / AM / EN)</option>
+                  <option value="single">Single Output Language</option>
+                </select>
+              </div>
+            </div>
+
+            {filteredHistory.length === 0 ? (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
+                No recorded interactions match the current filters yet. Generate, explain, analyze, or translate legal content to record language-tracked history here.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredHistory.map((entry) => {
+                  const isAllThree =
+                    entry.outputSelectionMode === 'all_3' ||
+                    hasMultipleLanguageVersions(entry.separatedVersions, entry.selectedOutputLanguages);
+                  return (
+                    <div
+                      key={entry.id}
+                      data-testid={`history-entry-${entry.id}`}
+                      className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
+                              {MODULE_LABELS[entry.module] || entry.module}
+                            </span>
+                            <h4 className="font-bold text-slate-100 text-sm">{entry.title}</h4>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span
+                              data-testid="history-input-lang-badge"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-sky-300 font-semibold"
+                            >
+                              Input: {getLanguageDisplayName(entry.inputLanguage, 'bilingual')} ({entry.inputLanguage.toUpperCase()})
+                            </span>
+                            <span
+                              data-testid="history-output-lang-badge"
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold ${
+                                isAllThree
+                                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                                  : 'bg-slate-950 border-slate-700 text-amber-300'
+                              }`}
+                            >
+                              {isAllThree
+                                ? 'Output: All 3 (OM · AM · EN)'
+                                : `Output: ${entry.selectedOutputLanguages.map((l) => l.toUpperCase()).join(', ')}`}
+                            </span>
+                            <span className="text-slate-500">
+                              {new Date(entry.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(entry.content);
+                                setCopiedId(entry.id);
+                                setTimeout(() => setCopiedId(null), 1800);
+                              } catch {}
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1 cursor-pointer"
+                          >
+                            {copiedId === entry.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                <span className="text-emerald-300">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Delete interaction history entry"
+                            onClick={() => {
+                              deleteInteractionHistoryEntry(entry.id);
+                              setInteractionHistory((prev) => prev.filter((item) => item.id !== entry.id));
+                            }}
+                            className="p-1.5 rounded-lg bg-slate-950 hover:bg-rose-500/20 border border-slate-800 text-slate-400 hover:text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {entry.prompt && (
+                        <div className="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3.5 py-2 text-xs text-slate-300">
+                          <span className="font-bold text-slate-400 mr-1.5">Prompt:</span>
+                          <span>{entry.prompt.length > 260 ? `${entry.prompt.slice(0, 260)}…` : entry.prompt}</span>
+                        </div>
+                      )}
+
+                      {isAllThree ? (
+                        <TrilingualLanguageContentView
+                          content={entry.content}
+                          separatedVersions={entry.separatedVersions}
+                          selectedOutputLanguages={entry.selectedOutputLanguages}
+                          outputSelectionMode={entry.outputSelectionMode}
+                          currentLang={currentLang}
+                          searchTerm={historySearch.trim()}
+                          defaultViewStyle="tabs"
+                          compact={true}
+                        />
+                      ) : (
+                        <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-4 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto">
+                          <LegalCitationHighlighter
+                            text={entry.content}
+                            currentLang={entry.selectedOutputLanguages[0] || currentLang}
+                            searchTerm={historySearch.trim()}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {activeSubTab === 'citations' && (
         <SavedCitationsModal
@@ -2548,6 +2826,17 @@ END:VCALENDAR`;
                       <Globe className="w-3 h-3" />
                       <span>{getLanguageDisplayName(getDocumentOriginalLanguage(selectedDoc), 'bilingual')}</span>
                     </span>
+                    {selectedDoc.inputLanguage && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold">
+                        Input: {selectedDoc.inputLanguage.toUpperCase()}
+                      </span>
+                    )}
+                    {(selectedDoc.outputSelectionMode === 'all_3' ||
+                      hasMultipleLanguageVersions(selectedDoc.separatedVersions, selectedDoc.outputLanguages)) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                        Output: All 3 (OM · AM · EN)
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -2677,11 +2966,24 @@ END:VCALENDAR`;
             </div>
 
             <div className="p-6 overflow-y-auto max-h-[58vh] text-sm text-slate-200 leading-relaxed whitespace-pre-wrap selection:bg-amber-500/20">
-              <LegalCitationHighlighter
-                text={selectedDoc.content}
-                currentLang={currentLang}
-                searchTerm={docSearchQuery.trim()}
-              />
+              {selectedDoc.outputSelectionMode === 'all_3' ||
+              hasMultipleLanguageVersions(selectedDoc.separatedVersions, selectedDoc.outputLanguages) ? (
+                <TrilingualLanguageContentView
+                  content={selectedDoc.content}
+                  separatedVersions={selectedDoc.separatedVersions}
+                  selectedOutputLanguages={selectedDoc.outputLanguages}
+                  outputSelectionMode={selectedDoc.outputSelectionMode}
+                  currentLang={currentLang}
+                  searchTerm={docSearchQuery.trim()}
+                  defaultViewStyle="tabs"
+                />
+              ) : (
+                <LegalCitationHighlighter
+                  text={selectedDoc.content}
+                  currentLang={currentLang}
+                  searchTerm={docSearchQuery.trim()}
+                />
+              )}
             </div>
 
             <div className="p-4 border-t border-slate-800 bg-slate-950 flex flex-wrap items-center justify-between gap-2">

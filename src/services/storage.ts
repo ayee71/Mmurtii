@@ -11,6 +11,7 @@ import { doc, setDoc, collection } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { isWriteLocked, trackInFlightWrite } from './signOutSafetyService';
 import { detectDocumentLanguage, parseTagInput, normalizeSearchText } from '../utils/languageDetect';
+import { extractTrilingualSeparatedVersions } from '../shared/trilingualParser';
 /**
  * Logs a secure audit action to Firestore
  */
@@ -235,6 +236,8 @@ export interface SavedLegalDocument {
   taskType: 'contract' | 'explain_law' | 'social_facebook' | 'social_telegram' | 'translate' | 'general';
   prompt: string;
   outputLanguages: Language[];
+  inputLanguage?: Language;
+  outputSelectionMode?: 'single' | 'all_3';
   content: string;
   separatedVersions?: {
     om?: string;
@@ -706,12 +709,18 @@ export function saveDocument(doc: Omit<SavedLegalDocument, 'id' | 'createdAt'>):
       ? doc.outputLanguages
       : [resolvedOriginalLanguage];
 
+  const resolvedSeparated = extractTrilingualSeparatedVersions(doc.content || '', doc.separatedVersions);
+  const resolvedSelectionMode: 'single' | 'all_3' =
+    doc.outputSelectionMode || (preservedOutputLanguages.length === 3 ? 'all_3' : 'single');
+
   const normalizedTags = parseTagInput((doc.tags || []).join(','));
 
   const newDoc: SavedLegalDocument = {
     ...doc,
     originalLanguage: resolvedOriginalLanguage,
     outputLanguages: preservedOutputLanguages,
+    outputSelectionMode: resolvedSelectionMode,
+    ...(Object.keys(resolvedSeparated).length > 0 ? { separatedVersions: resolvedSeparated } : {}),
     tags: normalizedTags,
     id: `doc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     userId: userKey,

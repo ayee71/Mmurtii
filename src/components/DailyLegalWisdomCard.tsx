@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Language } from '../i18n/translations';
+import { getAppBaseUrl } from '../services/shareUrl';
 import {
   Sparkles,
   Copy,
@@ -12,7 +13,14 @@ import {
   Volume2,
   Square,
   History,
+  Globe,
+  ExternalLink,
 } from 'lucide-react';
+
+export interface LegalWisdomGroundingSource {
+  title: string;
+  url: string;
+}
 
 export interface LegalWisdom {
   topicOm: string;
@@ -26,6 +34,9 @@ export interface LegalWisdom {
   explanationEn: string;
   sourceCitation: string;
   category: string;
+  liveGroundingUsed?: boolean;
+  liveGroundingSources?: LegalWisdomGroundingSource[];
+  liveGroundingQueries?: string[];
 }
 
 export interface DailyLegalWisdomCardProps {
@@ -33,7 +44,11 @@ export interface DailyLegalWisdomCardProps {
   wisdom?: LegalWisdom | null;
   loading?: boolean;
   error?: string | null;
-  onRefresh?: (forceRefresh?: boolean, excludeProverbs?: string[]) => void;
+  onRefresh?: (
+    forceRefresh?: boolean,
+    excludeProverbs?: string[],
+    options?: { liveGrounding?: boolean; focusProverb?: string },
+  ) => void;
   onAskAi?: (query: string) => void;
 }
 
@@ -58,6 +73,18 @@ export function appendWisdomToHistory(
 
   const existingIdx = prevHistory.findIndex((item) => getWisdomKey(item) === incomingKey);
   if (existingIdx !== -1) {
+    const existing = prevHistory[existingIdx];
+    const shouldRefreshEntry =
+      Boolean(incoming.liveGroundingUsed && !existing.liveGroundingUsed) ||
+      incoming.explanationEn !== existing.explanationEn ||
+      incoming.explanationOm !== existing.explanationOm ||
+      incoming.explanationAm !== existing.explanationAm;
+
+    if (shouldRefreshEntry) {
+      const updated = [...prevHistory];
+      updated[existingIdx] = incoming;
+      return { nextHistory: updated, nextIndex: existingIdx };
+    }
     return { nextHistory: prevHistory, nextIndex: existingIdx };
   }
 
@@ -66,6 +93,244 @@ export function appendWisdomToHistory(
     nextHistory,
     nextIndex: nextHistory.length - 1,
   };
+}
+
+function encodeBase64UrlUtf8(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64UrlUtf8(encoded: string): string {
+  let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  while (base64.length % 4 !== 0) {
+    base64 += '=';
+  }
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodeLegalWisdomForDeepLink(wisdom: LegalWisdom): string {
+  try {
+    const buildPayload = (maxExplanationLen?: number) => ({
+      to: (wisdom.topicOm || '').trim(),
+      ta: (wisdom.topicAm || '').trim(),
+      te: (wisdom.topicEn || '').trim(),
+      po: (wisdom.proverbOm || '').trim(),
+      pa: (wisdom.proverbAm || '').trim(),
+      pe: (wisdom.proverbEn || '').trim(),
+      eo: maxExplanationLen
+        ? (wisdom.explanationOm || '').trim().slice(0, maxExplanationLen)
+        : (wisdom.explanationOm || '').trim(),
+      ea: maxExplanationLen
+        ? (wisdom.explanationAm || '').trim().slice(0, maxExplanationLen)
+        : (wisdom.explanationAm || '').trim(),
+      ee: maxExplanationLen
+        ? (wisdom.explanationEn || '').trim().slice(0, maxExplanationLen)
+        : (wisdom.explanationEn || '').trim(),
+      sc: (wisdom.sourceCitation || '').trim(),
+      ca: (wisdom.category || '').trim(),
+    });
+
+    const fullEncoded = encodeBase64UrlUtf8(JSON.stringify(buildPayload()));
+    if (fullEncoded.length <= 1600) {
+      return fullEncoded;
+    }
+    return encodeBase64UrlUtf8(JSON.stringify(buildPayload(180)));
+  } catch {
+    return '';
+  }
+}
+
+export function decodeLegalWisdomFromUrl(searchString?: string): LegalWisdom | null {
+  try {
+    const rawSearch =
+      typeof searchString === 'string'
+        ? searchString
+        : typeof window !== 'undefined'
+          ? window.location.search
+          : '';
+    if (!rawSearch) return null;
+
+    const queryPart = rawSearch.startsWith('?') ? rawSearch.slice(1) : rawSearch;
+    const params = new URLSearchParams(queryPart);
+    const encoded = params.get('wisdom');
+    if (!encoded) return null;
+
+    const parsed = JSON.parse(decodeBase64UrlUtf8(encoded));
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    const proverbOm = String(parsed.po ?? parsed.proverbOm ?? '').trim();
+    const proverbAm = String(parsed.pa ?? parsed.proverbAm ?? '').trim();
+    const proverbEn = String(parsed.pe ?? parsed.proverbEn ?? '').trim();
+    if (!proverbOm && !proverbAm && !proverbEn) return null;
+
+    return {
+      topicOm: String(parsed.to ?? parsed.topicOm ?? 'Ogummaa Seeraa').trim(),
+      topicAm: String(parsed.ta ?? parsed.topicAm ?? 'የሕግ ጥበብ').trim(),
+      topicEn: String(parsed.te ?? parsed.topicEn ?? 'Legal Wisdom').trim(),
+      proverbOm: proverbOm || proverbEn || proverbAm,
+      proverbAm: proverbAm || proverbEn || proverbOm,
+      proverbEn: proverbEn || proverbOm || proverbAm,
+      explanationOm: String(parsed.eo ?? parsed.explanationOm ?? '').trim(),
+      explanationAm: String(parsed.ea ?? parsed.explanationAm ?? '').trim(),
+      explanationEn: String(parsed.ee ?? parsed.explanationEn ?? '').trim(),
+      sourceCitation: String(parsed.sc ?? parsed.sourceCitation ?? 'Ethiopian Legal Tradition').trim(),
+      category: String(parsed.ca ?? parsed.category ?? 'Legal Wisdom').trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildLegalWisdomDeepLink(wisdom: LegalWisdom, lang: Language = 'om'): string {
+  const base = getAppBaseUrl().replace(/\/+$/, '');
+  const params = new URLSearchParams();
+  params.set('tab', 'home');
+  params.set('lang', lang);
+  const encoded = encodeLegalWisdomForDeepLink(wisdom);
+  if (encoded) {
+    params.set('wisdom', encoded);
+  }
+  return `${base}/?${params.toString()}`;
+}
+
+export function buildLegalWisdomTelegramShareUrl(
+  wisdom: LegalWisdom,
+  lang: Language = 'om',
+): string {
+  const deepLink = buildLegalWisdomDeepLink(wisdom, lang);
+  const localizedTopic =
+    lang === 'am' ? wisdom.topicAm : lang === 'en' ? wisdom.topicEn : wisdom.topicOm;
+  const localizedProverb =
+    lang === 'am' ? wisdom.proverbAm : lang === 'en' ? wisdom.proverbEn : wisdom.proverbOm;
+  const localizedExplanation =
+    lang === 'am'
+      ? wisdom.explanationAm
+      : lang === 'en'
+        ? wisdom.explanationEn
+        : wisdom.explanationOm;
+
+  const textParts = [
+    `⚖️ SEERAAI PRO • ${localizedTopic || 'Daily Legal Wisdom'}`,
+    `"${localizedProverb}"`,
+    localizedExplanation ? localizedExplanation.slice(0, 220) : '',
+    `📚 ${wisdom.sourceCitation}`,
+  ].filter(Boolean);
+
+  return `https://t.me/share/url?url=${encodeURIComponent(deepLink)}&text=${encodeURIComponent(textParts.join('\n\n'))}`;
+}
+
+export function formatLegalWisdomForClipboard(
+  wisdom: LegalWisdom,
+  currentLang: Language = 'om',
+  displayMode: 'trilingual' | 'current' = 'trilingual',
+): string {
+  const sourceLine = `📚 Source: ${wisdom.sourceCitation || 'Ethiopian Legal Tradition'}`;
+
+  if (displayMode === 'current') {
+    const topic =
+      currentLang === 'am'
+        ? wisdom.topicAm
+        : currentLang === 'en'
+          ? wisdom.topicEn
+          : wisdom.topicOm;
+    const proverb =
+      currentLang === 'am'
+        ? wisdom.proverbAm
+        : currentLang === 'en'
+          ? wisdom.proverbEn
+          : wisdom.proverbOm;
+    const explanation =
+      currentLang === 'am'
+        ? wisdom.explanationAm
+        : currentLang === 'en'
+          ? wisdom.explanationEn
+          : wisdom.explanationOm;
+
+    return [
+      `⚖️ SEERAAI PRO — ${topic || 'Daily Legal Proverb'}`,
+      `"${proverb}"`,
+      explanation ? `Explanation: ${explanation}` : '',
+      sourceLine,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  const sections = [
+    `⚖️ SEERAAI PRO — Daily Legal Proverb`,
+    [
+      '[Afaan Oromoo]',
+      `"${wisdom.proverbOm}"`,
+      wisdom.explanationOm ? `Ibsa: ${wisdom.explanationOm}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    [
+      '[አማርኛ]',
+      `"${wisdom.proverbAm}"`,
+      wisdom.explanationAm ? `ማብራሪያ: ${wisdom.explanationAm}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    [
+      '[English]',
+      `"${wisdom.proverbEn}"`,
+      wisdom.explanationEn ? `Explanation: ${wisdom.explanationEn}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    sourceLine,
+  ];
+
+  return sections.join('\n\n');
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function openExternalShareSafe(url: string): void {
+  if (typeof document === 'undefined') return;
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
 }
 
 function readStoredHistory(): { items: LegalWisdom[]; index: number } {
@@ -136,18 +401,24 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
     initialStoredRef.current = readStoredHistory();
   }
 
+  const initialSharedWisdomRef = useRef<LegalWisdom | null | undefined>(undefined);
+  if (initialSharedWisdomRef.current === undefined) {
+    initialSharedWisdomRef.current = decodeLegalWisdomFromUrl();
+  }
+  const initialPrimaryWisdom = initialSharedWisdomRef.current || externalWisdom || null;
+
   const [history, setHistory] = useState<LegalWisdom[]>(() => {
     const base = initialStoredRef.current?.items || [];
-    if (externalWisdom) {
-      return appendWisdomToHistory(base, externalWisdom).nextHistory;
+    if (initialPrimaryWisdom) {
+      return appendWisdomToHistory(base, initialPrimaryWisdom).nextHistory;
     }
     return base;
   });
 
   const [historyIndex, setHistoryIndex] = useState<number>(() => {
     const base = initialStoredRef.current?.items || [];
-    if (externalWisdom) {
-      return appendWisdomToHistory(base, externalWisdom).nextIndex;
+    if (initialPrimaryWisdom) {
+      return appendWisdomToHistory(base, initialPrimaryWisdom).nextIndex;
     }
     return initialStoredRef.current?.index || 0;
   });
@@ -166,24 +437,39 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
     null;
 
   const [copied, setCopied] = useState(false);
-  const [sharedStatus, setSharedStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
+  const [sharedStatus, setSharedStatus] = useState<'idle' | 'shared'>('idle');
+  const [sharedDeepLink, setSharedDeepLink] = useState<string | null>(null);
+  const [copiedDeepLink, setCopiedDeepLink] = useState(false);
   const [displayMode, setDisplayMode] = useState<'trilingual' | 'current'>('trilingual');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [liveGrounding, setLiveGrounding] = useState<boolean>(
+    Boolean(initialPrimaryWisdom?.liveGroundingUsed),
+  );
   const lastSyncedExternalKeyRef = useRef<string>(getWisdomKey(externalWisdom));
+  const lastSyncedGroundedRef = useRef<boolean>(Boolean(externalWisdom?.liveGroundingUsed));
+  const historyRef = useRef<LegalWisdom[]>(history);
+  historyRef.current = history;
 
   // Sync incoming external wisdom updates into the 5-item local history
   useEffect(() => {
     if (!externalWisdom) return;
     const extKey = getWisdomKey(externalWisdom);
-    if (!extKey) return;
+    const extGrounded = Boolean(externalWisdom.liveGroundingUsed);
+    if (
+      !extKey ||
+      (extKey === lastSyncedExternalKeyRef.current &&
+        extGrounded === lastSyncedGroundedRef.current)
+    ) {
+      return;
+    }
 
-    setHistory((prev) => {
-      const { nextHistory, nextIndex } = appendWisdomToHistory(prev, externalWisdom);
-      setHistoryIndex(nextIndex);
-      persistStoredHistory(nextHistory, nextIndex);
-      return nextHistory;
-    });
+    const { nextHistory, nextIndex } = appendWisdomToHistory(historyRef.current, externalWisdom);
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+    setHistoryIndex(nextIndex);
+    persistStoredHistory(nextHistory, nextIndex);
     lastSyncedExternalKeyRef.current = extKey;
+    lastSyncedGroundedRef.current = extGrounded;
   }, [externalWisdom]);
 
   // Persist index changes when navigating history
@@ -203,14 +489,25 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
   }, []);
 
   const fetchWisdom = useCallback(
-    async (forceRefresh = false) => {
-      const excludeProverbs = history
+    async (
+      forceRefresh = false,
+      options?: { liveGroundingOverride?: boolean; focusProverb?: string },
+    ) => {
+      const useLiveGrounding =
+        options?.liveGroundingOverride !== undefined
+          ? options.liveGroundingOverride
+          : liveGrounding;
+
+      const excludeProverbs = historyRef.current
         .map((item) => item.proverbEn || item.proverbOm)
         .filter(Boolean)
         .slice(-MAX_WISDOM_HISTORY);
 
       if (externalOnRefresh) {
-        externalOnRefresh(forceRefresh, excludeProverbs);
+        externalOnRefresh(forceRefresh, excludeProverbs, {
+          liveGrounding: useLiveGrounding,
+          focusProverb: options?.focusProverb,
+        });
         return;
       }
 
@@ -219,7 +516,11 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
       try {
         const params = new URLSearchParams();
         if (forceRefresh) params.set('refresh', 'true');
-        if (excludeProverbs.length > 0) params.set('exclude', excludeProverbs.join('||'));
+        if (useLiveGrounding) params.set('liveGrounding', 'true');
+        if (options?.focusProverb) params.set('focusProverb', options.focusProverb.slice(0, 320));
+        if (excludeProverbs.length > 0 && !options?.focusProverb) {
+          params.set('exclude', excludeProverbs.join('||'));
+        }
         const qs = params.toString();
         const url = qs ? `/api/legal-wisdom?${qs}` : '/api/legal-wisdom';
 
@@ -230,12 +531,11 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
         }
 
         const fetched: LegalWisdom = data.wisdom;
-        setHistory((prev) => {
-          const { nextHistory, nextIndex } = appendWisdomToHistory(prev, fetched);
-          setHistoryIndex(nextIndex);
-          persistStoredHistory(nextHistory, nextIndex);
-          return nextHistory;
-        });
+        const { nextHistory, nextIndex } = appendWisdomToHistory(historyRef.current, fetched);
+        historyRef.current = nextHistory;
+        setHistory(nextHistory);
+        setHistoryIndex(nextIndex);
+        persistStoredHistory(nextHistory, nextIndex);
       } catch (err: any) {
         console.warn('Failed to load daily wisdom:', err);
         setInternalError(err?.message || 'Unable to load daily legal wisdom.');
@@ -243,8 +543,22 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
         setInternalLoading(false);
       }
     },
-    [externalOnRefresh, history],
+    [externalOnRefresh, liveGrounding],
   );
+
+  const handleToggleLiveGrounding = () => {
+    const nextEnabled = !liveGrounding;
+    setLiveGrounding(nextEnabled);
+    if (nextEnabled) {
+      const currentProverbFocus = activeWisdom
+        ? activeWisdom.proverbEn || activeWisdom.proverbOm || activeWisdom.proverbAm
+        : undefined;
+      void fetchWisdom(true, {
+        liveGroundingOverride: true,
+        focusProverb: currentProverbFocus,
+      });
+    }
+  };
 
   useEffect(() => {
     if (!isControlled && history.length === 0) {
@@ -264,46 +578,33 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!activeWisdom) return;
-    const text = `⚖️ SEERAAI PRO — Daily Legal Wisdom\n\n[Oromoo]: ${activeWisdom.proverbOm}\n[Amharic]: ${activeWisdom.proverbAm}\n[English]: ${activeWisdom.proverbEn}\n\nSource: ${activeWisdom.sourceCitation}`;
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2200);
+    const text = formatLegalWisdomForClipboard(activeWisdom, currentLang, displayMode);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    }
   };
 
-  const handleShare = async () => {
-    if (!activeWisdom) return;
-    const localizedProverb =
-      currentLang === 'am'
-        ? activeWisdom.proverbAm
-        : currentLang === 'en'
-          ? activeWisdom.proverbEn
-          : activeWisdom.proverbOm;
-    const shareText = `⚖️ SEERAAI PRO — Daily Legal Wisdom\n\n"${localizedProverb}"\n\n📚 ${activeWisdom.sourceCitation}`;
+  const wisdomDeepLink = activeWisdom
+    ? buildLegalWisdomDeepLink(activeWisdom, currentLang)
+    : '';
 
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: 'SEERAAI PRO • Legal Wisdom',
-          text: shareText,
-          url: window.location.href,
-        });
-        setSharedStatus('shared');
-        setTimeout(() => setSharedStatus('idle'), 2200);
-        return;
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
-      }
-    }
+  const telegramShareUrl = activeWisdom
+    ? buildLegalWisdomTelegramShareUrl(activeWisdom, currentLang)
+    : '';
 
-    try {
-      await navigator.clipboard?.writeText(shareText);
-      setSharedStatus('copied');
-      setTimeout(() => setSharedStatus('idle'), 2200);
-    } catch {
-      // Ignore clipboard failure
-    }
+  const handleShare = () => {
+    if (!activeWisdom || !telegramShareUrl) return;
+    openExternalShareSafe(telegramShareUrl);
+    setSharedStatus('shared');
+    setSharedDeepLink(wisdomDeepLink);
+    setTimeout(() => {
+      setSharedStatus('idle');
+      setSharedDeepLink(null);
+    }, 6000);
   };
 
   const handleToggleSpeech = () => {
@@ -391,7 +692,6 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
 
   return (
     <div
-      key={wisdomKey}
       aria-busy={loading}
       className="legal-wisdom-card animate-in fade-in duration-700 ease-out transition-all bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 border border-amber-500/40 rounded-[2.5rem] p-6 sm:p-8 shadow-2xl relative overflow-hidden group"
     >
@@ -446,6 +746,7 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
                 type="button"
                 onClick={handlePrevHistory}
                 disabled={!canGoPrev || loading}
+                data-testid="wisdom-prev-btn"
                 aria-label="Previous proverb"
                 title={currentLang === 'om' ? 'Mamassa duraa' : currentLang === 'am' ? 'ቀዳሚ ምሳሌ' : 'Previous proverb'}
                 className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
@@ -454,6 +755,7 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
               </button>
 
               <span
+                data-testid="wisdom-history-counter"
                 className="px-2 font-mono text-[10px] font-bold text-amber-300 flex items-center gap-1 select-none"
                 title={
                   currentLang === 'om'
@@ -471,6 +773,7 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
                 type="button"
                 onClick={handleNextHistory}
                 disabled={!canGoNext || loading}
+                data-testid="wisdom-next-btn"
                 aria-label="Next proverb"
                 title={currentLang === 'om' ? 'Mamassa itti aanu' : currentLang === 'am' ? 'ቀጣይ ምሳሌ' : 'Next proverb'}
                 className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
@@ -479,6 +782,37 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={liveGrounding}
+            aria-label="Live Grounding"
+            data-testid="wisdom-live-grounding-toggle"
+            onClick={handleToggleLiveGrounding}
+            disabled={loading}
+            title={
+              currentLang === 'om'
+                ? "Google Search Grounding banuun ibsa mamassaa odeeffannoo seeraa haaraa madda oduu Itoophiyaa irraa cimsa"
+                : currentLang === 'am'
+                  ? 'Google Search Grounding በመጠቀም የሕግ ምሳሌውን ማብራሪያ ከኢትዮጵያ ኦፊሴላዊ የዜና ምንጮች ወቅታዊ መረጃ ጋር ያገናኛል'
+                  : 'Enable Google Search Grounding to enrich the proverb explanation with the latest Ethiopian official news context'
+            }
+            className={`live-grounding-toggle px-3 py-1.5 sm:py-2 rounded-xl border text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              liveGrounding
+                ? 'bg-emerald-950/80 border-emerald-400/60 text-emerald-300 shadow-sm shadow-emerald-500/20'
+                : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-emerald-500/40'
+            }`}
+          >
+            <Globe className={`w-3.5 h-3.5 ${liveGrounding ? 'text-emerald-400 animate-pulse' : ''}`} />
+            <span>Live Grounding</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                liveGrounding ? 'bg-emerald-400' : 'bg-slate-600'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
           <button
             type="button"
@@ -510,6 +844,7 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
             type="button"
             onClick={() => void fetchWisdom(true)}
             disabled={loading}
+            data-testid="wisdom-refresh-icon-btn"
             aria-label="Refresh legal proverb"
             title={
               loading
@@ -518,20 +853,11 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
                   ? 'Mamassa haaraa fidi'
                   : currentLang === 'am'
                     ? 'አዲስ ምሳሌ አምጣ'
-                    : 'Refresh legal proverb'
+                    : 'Fetch new legal proverb'
             }
-            className="refresh-wisdom-btn p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-900 border border-amber-500/30 text-amber-300 hover:text-white hover:bg-amber-500/10 active:scale-95 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            className="refresh-wisdom-btn p-2 rounded-xl bg-slate-900 border border-amber-500/30 text-amber-300 hover:text-white hover:bg-amber-500/10 active:scale-95 transition flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
-            <span className="text-[11px] font-bold hidden sm:inline">
-              {loading
-                ? 'Loading...'
-                : currentLang === 'om'
-                  ? 'Haaromsi'
-                  : currentLang === 'am'
-                    ? 'አድስ'
-                    : 'Refresh'}
-            </span>
           </button>
         </div>
       </div>
@@ -587,7 +913,8 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
         )}
 
         <div
-          className={`space-y-4 transition-opacity duration-300 ${
+          key={wisdomKey}
+          className={`space-y-4 animate-in fade-in duration-300 transition-opacity ${
             loading ? 'opacity-40 pointer-events-none' : 'opacity-100'
           }`}
         >
@@ -646,8 +973,92 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
               </p>
             </div>
           )}
+
+          {activeWisdom.liveGroundingUsed && (
+            <div
+              data-testid="wisdom-live-grounding-sources"
+              className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300">
+                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>
+                    {currentLang === 'om'
+                      ? 'Google Search Grounding • Madda Oduu Seeraa Itoophiyaa'
+                      : currentLang === 'am'
+                        ? 'Google Search Grounding • የኢትዮጵያ ኦፊሴላዊ የሕግና ዜና ምንጮች'
+                        : 'Google Search Grounding • Ethiopian Official Legal & News Sources'}
+                  </span>
+                </span>
+              </div>
+              {Array.isArray(activeWisdom.liveGroundingSources) &&
+              activeWisdom.liveGroundingSources.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {activeWisdom.liveGroundingSources.map((src) => (
+                    <a
+                      key={src.url}
+                      href={src.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-emerald-500/30 text-[11px] text-emerald-200 hover:text-white hover:border-emerald-400 transition"
+                    >
+                      <span className="truncate max-w-[220px]">{src.title || src.url}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0 text-emerald-400" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-400">
+                  {currentLang === 'om'
+                    ? 'Qorannoon Google Search Grounding xumurameera; maddi linkii dabalataa hin argamne.'
+                    : currentLang === 'am'
+                      ? 'የGoogle Search Grounding ማጣሪያ ተካሂዷል፤ ተጨማሪ የድረ-ገጽ አድራሻ አልተመለሰም።'
+                      : 'Google Search Grounding ran; no external source links were attached by the search index.'}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {sharedDeepLink && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="wisdom-share-toast"
+          className="mb-4 rounded-2xl border border-sky-500/40 bg-sky-950/60 p-3.5 text-xs text-sky-200 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 relative z-10 animate-in fade-in slide-in-from-top-2 duration-300"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+              <Share2 className="w-3.5 h-3.5 animate-pulse" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-bold text-sky-100">
+                {currentLang === 'am'
+                  ? 'የቴሌግራም ጥልቅ ሊንክ (Telegram Deep Link) ተፈጥሯል!'
+                  : currentLang === 'om'
+                    ? 'Liinkiin Telegram Deep Link milkaa\'inaan qophaa\'eera!'
+                    : 'Telegram Deep Link generated & opening share flow!'}
+              </div>
+              <div className="font-mono text-[10px] text-sky-300/80 truncate max-w-md">
+                {sharedDeepLink}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await copyTextToClipboard(sharedDeepLink);
+              setCopiedDeepLink(true);
+              setTimeout(() => setCopiedDeepLink(false), 2000);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[10px] uppercase tracking-wider shrink-0 transition flex items-center gap-1 cursor-pointer"
+          >
+            {copiedDeepLink ? <Check className="w-3 h-3 text-slate-950" /> : <Copy className="w-3 h-3" />}
+            <span>{copiedDeepLink ? 'Copied!' : 'Copy Link'}</span>
+          </button>
+        </div>
+      )}
 
       {error && (
         <div
@@ -686,60 +1097,58 @@ export const DailyLegalWisdomCard: React.FC<DailyLegalWisdomCardProps> = ({
 
           <button
             type="button"
-            onClick={() => void handleShare()}
-            disabled={loading}
-            className="p-2 sm:px-3 sm:py-2 rounded-xl border border-indigo-500/30 bg-slate-900 text-indigo-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            aria-label="Share legal proverb"
+            onClick={handleShare}
+            disabled={loading || !telegramShareUrl}
+            data-testid="wisdom-telegram-share-btn"
+            data-wisdom-deep-link={wisdomDeepLink}
+            data-telegram-share-url={telegramShareUrl}
+            title={
+              currentLang === 'am'
+                ? 'በቴሌግራም አጋራ (Share to Telegram)'
+                : currentLang === 'om'
+                  ? 'Telegram irratti qoodi (Share to Telegram)'
+                  : 'Share legal proverb to Telegram'
+            }
+            className="share-wisdom-btn p-2 sm:px-3 sm:py-2 rounded-xl border border-sky-500/40 bg-sky-950/50 text-sky-300 hover:bg-sky-900/60 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            aria-label="Share"
           >
-            {sharedStatus !== 'idle' ? (
+            {sharedStatus === 'shared' ? (
               <Check className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
               <Share2 className="w-3.5 h-3.5" />
             )}
             <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">
               {sharedStatus === 'shared'
-                ? 'Shared'
-                : sharedStatus === 'copied'
-                  ? 'Copied'
-                  : currentLang === 'am'
-                    ? 'አጋራ'
-                    : currentLang === 'om'
-                      ? 'Qoodi'
-                      : 'Share'}
+                ? 'Telegram'
+                : currentLang === 'am'
+                  ? 'አጋራ'
+                  : currentLang === 'om'
+                    ? 'Qoodi'
+                    : 'Share'}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => void fetchWisdom(true)}
+            onClick={() => void handleCopy()}
             disabled={loading}
-            aria-label="Refresh legal proverb"
-            title={loading ? 'Loading...' : 'Refresh legal proverb'}
-            className="p-2 sm:px-3 sm:py-2 rounded-xl border border-amber-500/30 bg-slate-900 text-amber-300 hover:text-white hover:bg-amber-500/10 transition active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
-            <span className="text-[11px] font-bold hidden sm:inline">
-              {loading
-                ? 'Loading...'
-                : currentLang === 'om'
-                  ? 'Haaromsi'
-                  : currentLang === 'am'
-                    ? 'አድስ'
-                    : 'Refresh'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl font-bold uppercase text-[10px] tracking-widest transition shadow-lg flex items-center gap-2 active:scale-95 cursor-pointer"
+            data-testid="copy-proverb-btn"
+            aria-label="Copy Proverb"
+            title={
+              currentLang === 'om'
+                ? 'Mamassa + Ibsa + Madda waraabi'
+                : currentLang === 'am'
+                  ? 'ምሳሌ + ማብራሪያ + ምንጭ ቅዳ'
+                  : 'Copy Proverb, Explanation, and Source to clipboard'
+            }
+            className="copy-proverb-btn bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl font-bold uppercase text-[10px] tracking-widest transition shadow-lg flex items-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
           >
             {copied ? (
               <Check className="w-3.5 h-3.5 text-slate-950" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
-            <span>{copied ? 'Copied to Clipboard!' : 'Copy Wisdom'}</span>
+            <span>{copied ? 'Copied to Clipboard!' : 'Copy Proverb'}</span>
           </button>
         </div>
       </div>

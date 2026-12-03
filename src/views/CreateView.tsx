@@ -42,6 +42,8 @@ import { analyticsService } from '../services/analytics';
 import { getStoredAiOutputLanguage, getUserScopedKey, getUserSettings } from '../services/storage';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
 import { AiOutputLanguageSelector } from '../components/AiOutputLanguageSelector';
+import { recordInteractionHistory } from '../services/interactionHistoryService';
+import { detectDocumentLanguage } from '../utils/languageDetect';
 import { useAuth } from '../context/AuthContext';
 import { useReadingMode } from '../context/ReadingModeContext';
 import { CourtFeeCalculator } from '../components/CourtFeeCalculator';
@@ -78,6 +80,7 @@ export const CreateView: React.FC<CreateViewProps> = ({ currentLang, defaultOutp
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() =>
     normalizeAiOutputLanguage(defaultOutputLang, getStoredAiOutputLanguage()).language
   );
+  const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>('single');
   
   // Auto-detected input language
   const [detectedInputLang, setDetectedInputLang] = useState<Language | null>(null);
@@ -417,12 +420,32 @@ export const CreateView: React.FC<CreateViewProps> = ({ currentLang, defaultOutp
         prompt,
         context: enrichedContext,
         taskType: creationCategory,
-        outputLanguage,
-        outputLanguages: [outputLanguage],
+        ...(outputSelectionMode === 'all_3'
+          ? { outputLanguages: 'all' as const }
+          : { outputLanguage, outputLanguages: [outputLanguage] }),
         modelTier: modelTier as any,
       });
       setResult(response);
-      analyticsService.trackDocumentCreation(creationCategory, outputLanguage);
+      const resolvedInputLang: Language =
+        detectedInputLang ||
+        response.detectedInputLang ||
+        detectDocumentLanguage(prompt).language;
+      recordInteractionHistory({
+        module: 'create',
+        title: prompt.slice(0, 80) || 'Legal Document Draft',
+        prompt,
+        inputLanguage: resolvedInputLang,
+        selectedOutputLanguages:
+          outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : (response.outputLanguages || [outputLanguage]),
+        outputSelectionMode,
+        content: response.content,
+        separatedVersions: response.separatedVersions,
+        tags: [creationCategory, selectedTemplate],
+      });
+      analyticsService.trackDocumentCreation(
+        creationCategory,
+        outputSelectionMode === 'all_3' ? 'all' : outputLanguage
+      );
     } catch (e: any) {
       setError(e.message || 'Generation failed');
     } finally {
@@ -552,6 +575,12 @@ export const CreateView: React.FC<CreateViewProps> = ({ currentLang, defaultOutp
               currentLang={currentLang}
               value={outputLanguage}
               onChange={setOutputLanguage}
+              allowAllThree={true}
+              outputSelectionMode={outputSelectionMode}
+              onOutputSelectionChange={(sel) => {
+                setOutputLanguage(sel.primaryLang);
+                setOutputSelectionMode(sel.mode);
+              }}
               variant="compact"
             />
           </div>
@@ -841,7 +870,13 @@ export const CreateView: React.FC<CreateViewProps> = ({ currentLang, defaultOutp
                 currentLang={currentLang}
                 content={result.content}
                 separatedVersions={result.separatedVersions}
-                outputLanguages={result.outputLanguages || [outputLanguage]}
+                outputLanguages={
+                  outputSelectionMode === 'all_3'
+                    ? ['om', 'am', 'en']
+                    : (result.outputLanguages || [outputLanguage])
+                }
+                inputLanguage={detectedInputLang || result.detectedInputLang || detectDocumentLanguage(prompt).language}
+                outputSelectionMode={outputSelectionMode}
                 title={prompt.slice(0, 50) || 'Sanada Seeraa'}
                 taskType={creationCategory}
                 promptUsed={prompt}

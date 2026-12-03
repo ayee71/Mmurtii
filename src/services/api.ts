@@ -1,6 +1,7 @@
 import { Language } from '../i18n/translations';
 import { getStoredAiOutputLanguage, getUserSettings } from './storage';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
+import { extractTrilingualSeparatedVersions } from '../shared/trilingualParser';
 import { auth } from './firebase';
 
 export interface GenerateRequest {
@@ -103,7 +104,10 @@ async function safeParseResponse(res: Response, fallbackMessage: string): Promis
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 429) {
-      throw new Error('Quota exceeded. Please try again later or check your billing plan. / Quota darbeera jira. Maaloo yeroo biraa yaalaa ykn plan keessan ilaalaa.');
+      throw new Error(
+        data?.error ||
+          'Quota exceeded. Please try again later or check your billing plan. / Quota darbeera jira. Maaloo yeroo biraa yaalaa ykn plan keessan ilaalaa.'
+      );
     }
     throw new Error(data?.error || fallbackMessage);
   }
@@ -136,17 +140,26 @@ export function cleanTextFormatting(text: string): string {
 export async function generateLegalContent(req: GenerateRequest, retries = 2): Promise<GenerateResponse> {
   const settings = getUserSettings();
   const storedLang = getStoredAiOutputLanguage();
+  const isAllThree =
+    req.outputLanguages === 'all' ||
+    (Array.isArray(req.outputLanguages) && req.outputLanguages.length > 1);
   const explicitFromArray = Array.isArray(req.outputLanguages) ? req.outputLanguages[0] : req.outputLanguages;
   const resolvedLang = normalizeAiOutputLanguage(
     req.outputLanguage ?? (explicitFromArray === 'all' ? undefined : explicitFromArray),
     storedLang
   ).language;
-  const payload = {
+  const payload: Record<string, any> = {
     ...req,
-    outputLanguage: resolvedLang,
-    outputLanguages: req.outputLanguages === 'all' ? 'all' : [resolvedLang],
+    outputLanguages: isAllThree
+      ? (req.outputLanguages === 'all' ? 'all' : req.outputLanguages)
+      : [resolvedLang],
     modelTier: req.modelTier || settings.aiModelTier || 'deep_thinking',
   };
+  if (isAllThree) {
+    delete payload.outputLanguage;
+  } else {
+    payload.outputLanguage = resolvedLang;
+  }
   try {
     const res = await fetch('/api/generate', {
       method: 'POST',
@@ -162,6 +175,7 @@ export async function generateLegalContent(req: GenerateRequest, retries = 2): P
         if (data.separatedVersions.am) data.separatedVersions.am = cleanTextFormatting(data.separatedVersions.am);
         if (data.separatedVersions.en) data.separatedVersions.en = cleanTextFormatting(data.separatedVersions.en);
       }
+      data.separatedVersions = extractTrilingualSeparatedVersions(data.content || '', data.separatedVersions);
     }
     return data;
   } catch (err: any) {
@@ -206,6 +220,7 @@ export interface AnalyzeDocumentRequest {
   outputLanguages?: Language[] | 'all';
   customInstructions?: string;
   modelTier?: string; // Flexible model tier
+  modelProvider?: 'gemini' | 'openai';
 }
 
 export interface AnalyzeDocumentResponse {
@@ -226,17 +241,26 @@ export interface AnalyzeDocumentResponse {
 export async function analyzeLegalDocument(req: AnalyzeDocumentRequest): Promise<AnalyzeDocumentResponse> {
   const settings = getUserSettings();
   const storedLang = getStoredAiOutputLanguage();
+  const isAllThree =
+    req.outputLanguages === 'all' ||
+    (Array.isArray(req.outputLanguages) && req.outputLanguages.length > 1);
   const explicitFromArray = Array.isArray(req.outputLanguages) ? req.outputLanguages[0] : req.outputLanguages;
   const resolvedLang = normalizeAiOutputLanguage(
     req.outputLanguage ?? (explicitFromArray === 'all' ? undefined : explicitFromArray),
     storedLang
   ).language;
-  const payload = {
+  const payload: Record<string, any> = {
     ...req,
-    outputLanguage: resolvedLang,
-    outputLanguages: req.outputLanguages === 'all' ? 'all' : [resolvedLang],
+    outputLanguages: isAllThree
+      ? (req.outputLanguages === 'all' ? 'all' : req.outputLanguages)
+      : [resolvedLang],
     modelTier: req.modelTier || settings.aiModelTier || 'gemini-4-hydrogen',
   };
+  if (isAllThree) {
+    delete payload.outputLanguage;
+  } else {
+    payload.outputLanguage = resolvedLang;
+  }
 
   const res = await fetch('/api/analyze-document', {
     method: 'POST',
@@ -263,6 +287,7 @@ export async function analyzeLegalDocument(req: AnalyzeDocumentRequest): Promise
         data.separatedVersions.en = preserveRaw ? data.separatedVersions.en.trim() : cleanTextFormatting(data.separatedVersions.en);
       }
     }
+    data.separatedVersions = extractTrilingualSeparatedVersions(data.analysis || '', data.separatedVersions);
   }
   return data;
 }
@@ -511,6 +536,7 @@ export interface LegalCitationSuggestion {
   insertText: string;
   cassationRef?: string;
   matchedKeyword?: string;
+  matchedTerms?: string[];
   relevanceScore?: number;
 }
 

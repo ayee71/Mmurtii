@@ -22,9 +22,19 @@ import {
 } from './src/data/sdfhhCodeDatabase';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from './src/data/legislationDatabase';
 import { CASSATION_PRECEDENTS_DATA } from './src/data/cassationPrecedents';
+import { CASSATION_VOL_1_TO_25_DATA } from './src/data/cassationVol1To25Data';
+import { BINDING_STATUTORY_INTERPRETATIONS_DB } from './src/data/statutoryInterpretationsData';
+import { COMPACT_PRECEDENTS_DATA } from './src/data/compactPrecedents';
 import { MASTER_FILES, findRelevantTelegramPrecedents } from './src/data/telegramMasterArchive';
 import { getAiTerminologyConsistencyPrompt } from './src/services/legalTerminologyService';
+import { buildFoundationalGlossaryPromptBlock } from './src/shared/foundationalLegalGlossary';
+import { extractTrilingualSeparatedVersions } from './src/shared/trilingualParser';
 import { applyPhonemeLexicon } from './src/utils/oromoSpeechNormalizer';
+import {
+  analyzeQueryTokens,
+  containsWholeIdentifier,
+  scoreTextAgainstQuery,
+} from './src/shared/legalKeywordMatcher';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
 import { scoreLegalRecord } from './src/utils/legalSearchCore';
@@ -40,8 +50,12 @@ import { runRefinedCaseAnalysis } from './src/server/legal_v2/caseAnalysisEngine
 import { extractDocumentContent } from './src/server/legal/documentIngestionPipeline';
 import { detectDocumentLanguage } from './src/utils/languageDetect';
 import {
+  clearOpenAiBillingNotice,
   executeSeeraAIWorkflow,
   getWorkflowEngineStatus,
+  probeWorkflowEngineStatus,
+  recordOpenAiBillingFailure,
+  sanitizeOpenAiApiKey,
   sendTelegramMessage,
   AIProviderMode,
 } from './src/server/legal/seeraAiWorkflowService';
@@ -812,10 +826,17 @@ app.get('/api/legal-documents/known-hashes', (_req: Request, res: Response) => {
 // DAILY LEGAL WISDOM (GEMINI AI TRILINGUAL PROVERBS)
 // ==========================================
 let cachedDailyWisdom: { date: string; data: any } | null = null;
+let cachedGroundedDailyWisdom: { date: string; data: any } | null = null;
 
 app.get('/api/legal-wisdom', async (req: Request, res: Response) => {
   try {
     const forceRefresh = req.query.refresh === 'true';
+    const liveGrounding =
+      req.query.liveGrounding === 'true' || req.query.liveGrounding === '1';
+    const focusProverb =
+      typeof req.query.focusProverb === 'string'
+        ? req.query.focusProverb.trim().slice(0, 320)
+        : '';
     const todayStr = new Date().toISOString().slice(0, 10);
     const rawExclude = typeof req.query.exclude === 'string' ? req.query.exclude.trim().slice(0, 600) : '';
     const excludeList = rawExclude
@@ -826,21 +847,35 @@ app.get('/api/legal-wisdom', async (req: Request, res: Response) => {
           .slice(0, 5)
       : [];
 
-    if (!forceRefresh && cachedDailyWisdom && cachedDailyWisdom.date === todayStr) {
-      return res.json({ ok: true, cached: true, wisdom: cachedDailyWisdom.data });
+    if (!forceRefresh && !focusProverb) {
+      if (liveGrounding && cachedGroundedDailyWisdom && cachedGroundedDailyWisdom.date === todayStr) {
+        return res.json({ ok: true, cached: true, liveGroundingUsed: true, wisdom: cachedGroundedDailyWisdom.data });
+      }
+      if (!liveGrounding && cachedDailyWisdom && cachedDailyWisdom.date === todayStr) {
+        return res.json({ ok: true, cached: true, liveGroundingUsed: false, wisdom: cachedDailyWisdom.data });
+      }
     }
 
     const aiClient = getAiClient(req);
     const excludeDirective =
-      excludeList.length > 0
+      !focusProverb && excludeList.length > 0
         ? `\n\nIMPORTANT: Generate a COMPLETELY NEW and DISTINCT proverb/maxim. Do NOT repeat or closely paraphrase any of these recently shown proverbs:\n${excludeList.map((p, idx) => `${idx + 1}. ${p}`).join('\n')}`
         : '';
 
+    const focusDirective = focusProverb
+      ? `\n\nFOCUS PROVERB: Keep and preserve this exact legal proverb/maxim concept (translate accurately across Oromoo, Amharic, and English without altering its core meaning): "${focusProverb}"`
+      : '';
+
+    const groundingDirective = liveGrounding
+      ? `\n\nLIVE GOOGLE SEARCH GROUNDING REQUIREMENT:
+Use Google Search Grounding to search official Ethiopian news and legal sources (FBC / Fana Broadcasting Corporate, ENA / Ethiopian News Agency, OBN / Oromia Broadcasting Network, Federal Supreme Court of Ethiopia, Ministry of Justice Ethiopia, Ethiopian Herald, Walta, Federal Negarit Gazeta, Megeleta Oromiyaa) for the latest 2025/2026 Ethiopian legal developments, proclamation updates, judicial reforms, or cassation rulings relevant to this proverb's principle.
+Incorporate verified, up-to-date Ethiopian legal/news context concisely into explanationOm, explanationAm, and explanationEn, referencing only real developments found via search.`
+      : '';
+
     const prompt = `You are a renowned Ethiopian Legal Scholar & Jurist specializing in Oromo Gadaa jurisprudence, Ethiopian statutory law, and international legal principles.
 Generate an inspiring, authentic Daily Legal Proverb/Motto (Mamassa Seeraa / የሕግ ምሳሌያዊ አነጋገር / Legal Maxim).
-Vary topics across justice, due process, equality before the law, evidence, contract fidelity, mediation (Jaarsummaa), judicial independence, and constitutional rights.${excludeDirective}
-
-Return strict JSON format matching this schema:
+Vary topics across justice, due process, equality before the law, evidence, contract fidelity, mediation (Jaarsummaa), judicial independence, and constitutional rights.${focusDirective}${excludeDirective}${groundingDirective}
+Return ONLY a valid raw JSON object (no markdown code fences) matching this schema:
 {
   "topicOm": "Mata Duree (e.g. Dhugaa fi Haqa)",
   "topicAm": "ርዕስ (e.g. እውነትና ፍትሕ)",
@@ -848,34 +883,70 @@ Return strict JSON format matching this schema:
   "proverbOm": "Afaan Oromoo legal proverb/maxim",
   "proverbAm": "Amharic translation/equivalent of the legal proverb",
   "proverbEn": "English translation/equivalent of the legal proverb",
-  "explanationOm": "Brief legal wisdom explanation in Afaan Oromoo (1-2 sentences)",
-  "explanationAm": "Brief legal wisdom explanation in Amharic (1-2 sentences)",
-  "explanationEn": "Brief legal wisdom explanation in English (1-2 sentences)",
+  "explanationOm": "Brief legal wisdom explanation in Afaan Oromoo (1-3 sentences${liveGrounding ? ' including verified latest Ethiopian legal/official news context' : ''})",
+  "explanationAm": "Brief legal wisdom explanation in Amharic (1-3 sentences${liveGrounding ? ' including verified latest Ethiopian legal/official news context' : ''})",
+  "explanationEn": "Brief legal wisdom explanation in English (1-3 sentences${liveGrounding ? ' including verified latest Ethiopian legal/official news context' : ''})",
   "sourceCitation": "Verified Legal Source/Gadaa Customary Principle or Statutory Basis (e.g. 'Seera Gadaa / FDRE Constitution Art. 37')",
   "category": "Customary Law / Human Rights / Due Process / Rule of Law"
 }`;
 
-    const wisdomModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+    const wisdomModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
     let data: any = null;
     let lastWisdomErr: any = null;
+    let liveGroundingSources: Array<{ title: string; url: string }> = [];
+    let liveGroundingQueries: string[] = [];
 
     for (const model of wisdomModels) {
       try {
-        const config: any = {
-          responseMimeType: 'application/json',
-        };
-        if (model.startsWith('gemini-4')) {
-          config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
-        } else if (model === 'gemini-3.1-flash-lite') {
-          config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
+        const config: any = liveGrounding
+          ? {
+              tools: [{ googleSearch: {} }],
+            }
+          : {
+              responseMimeType: 'application/json',
+            };
+
+        if (!liveGrounding) {
+          if (model.startsWith('gemini-4')) {
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+          } else if (model === 'gemini-3.1-flash-lite') {
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
+          }
         }
+
         const response = await aiClient.models.generateContent({
           model,
           contents: prompt,
           config,
         });
-        const parsed = JSON.parse(response.text || '{}');
+
+        const rawText = String(response.text || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText || '{}');
+
         if (parsed && (parsed.proverbOm || parsed.proverbAm || parsed.proverbEn)) {
+          if (liveGrounding) {
+            const groundingMeta = (response as any)?.candidates?.[0]?.groundingMetadata;
+            const rawChunks = Array.isArray(groundingMeta?.groundingChunks)
+              ? groundingMeta.groundingChunks
+              : [];
+            const seenUrls = new Set<string>();
+            liveGroundingSources = rawChunks
+              .map((chunk: any) => ({
+                title: String(chunk?.web?.title || chunk?.web?.domain || 'Ethiopian Official Source').trim(),
+                url: String(chunk?.web?.uri || '').trim(),
+              }))
+              .filter((s: { title: string; url: string }) => {
+                if (!s.url || !/^https?:\/\//i.test(s.url) || seenUrls.has(s.url)) return false;
+                seenUrls.add(s.url);
+                return true;
+              })
+              .slice(0, 6);
+            liveGroundingQueries = Array.isArray(groundingMeta?.webSearchQueries)
+              ? groundingMeta.webSearchQueries.filter((q: any) => typeof q === 'string' && q.trim())
+              : [];
+          }
+
           data = {
             topicOm: String(parsed.topicOm || parsed.topicEn || 'Ogummaa Seeraa').trim(),
             topicAm: String(parsed.topicAm || parsed.topicEn || 'የሕግ ጥበብ').trim(),
@@ -888,32 +959,49 @@ Return strict JSON format matching this schema:
             explanationEn: String(parsed.explanationEn || parsed.explanationOm || '').trim(),
             sourceCitation: String(parsed.sourceCitation || 'Seera Gadaa / Ethiopian Legal Principles').trim(),
             category: String(parsed.category || 'Rule of Law').trim(),
+            liveGroundingUsed: liveGrounding,
+            ...(liveGrounding
+              ? {
+                  liveGroundingSources,
+                  liveGroundingQueries,
+                }
+              : {}),
           };
           break;
         }
       } catch (modelErr: any) {
         lastWisdomErr = modelErr;
-        markModelCooldown(model, modelErr);
+        markModelCooldown(model, modelErr, liveGrounding);
       }
     }
 
     if (!data) {
-      const msg = redactGeminiError(lastWisdomErr) || 'Daily Legal Wisdom AI service is temporarily unavailable.';
+      const msg =
+        redactGeminiError(lastWisdomErr) ||
+        (liveGrounding
+          ? 'Live Google Search Grounding for Daily Legal Wisdom is temporarily unavailable.'
+          : 'Daily Legal Wisdom AI service is temporarily unavailable.');
       const status = msg.includes('429') || msg.toLowerCase().includes('quota') ? 429 : 503;
       return res.status(status).json({
         ok: false,
+        liveGroundingUsed: false,
         error: msg,
       });
     }
 
-    cachedDailyWisdom = { date: todayStr, data };
-    return res.json({ ok: true, cached: false, wisdom: data });
+    if (liveGrounding) {
+      cachedGroundedDailyWisdom = { date: todayStr, data };
+    } else {
+      cachedDailyWisdom = { date: todayStr, data };
+    }
+    return res.json({ ok: true, cached: false, liveGroundingUsed: liveGrounding, wisdom: data });
   } catch (err: any) {
     const safeMsg = redactGeminiError(err);
     console.warn('[Daily Legal Wisdom Notice]:', safeMsg);
     const isQuota = safeMsg.includes('429') || safeMsg.toLowerCase().includes('quota');
     return res.status(isQuota ? 429 : 503).json({
       ok: false,
+      liveGroundingUsed: false,
       error: safeMsg || 'Daily Legal Wisdom AI service is temporarily unavailable.',
     });
   }
@@ -970,6 +1058,10 @@ function markModelCooldown(model: string, err: any, usedGoogleSearch = false): b
     lower.includes('rate-limit') ||
     lower.includes('rate limit');
   const isNotFound = lower.includes('404') || lower.includes('not_found');
+  const isOverloaded503 =
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand');
 
   if (usedGoogleSearch && (isQuota || lower.includes('search') || lower.includes('grounding') || lower.includes('tool') || lower.includes('400'))) {
     // Do NOT blacklist the core model when Google Search Grounding itself failed/rate-limited
@@ -977,14 +1069,14 @@ function markModelCooldown(model: string, err: any, usedGoogleSearch = false): b
     return false;
   }
 
-  if (isQuota || isNotFound) {
-    // Short cooldown so transient limits recover fast and never lock out renewed keys
-    const durationMs = isNotFound ? 5 * 60 * 1000 : 15 * 1000;
+  if (isQuota || isNotFound || isOverloaded503) {
+    // Short cooldown so transient limits recover fast and move immediately to fallback models
+    const durationMs = isNotFound ? 5 * 60 * 1000 : isOverloaded503 ? 10 * 1000 : 15 * 1000;
     const wasAlreadyCooling = isModelInCooldown(model);
     geminiModelCooldownUntil.set(model, Date.now() + durationMs);
     if (!wasAlreadyCooling) {
       console.info(
-        `[Gemini Quota Manager] Placed ${model} on ${isNotFound ? '5m' : '15s'} cooldown (${isNotFound ? '404' : '429/quota'}).`
+        `[Gemini Quota Manager] Placed ${model} on ${Math.round(durationMs / 1000)}s cooldown (${isNotFound ? '404' : isOverloaded503 ? '503/high-demand' : '429/quota'}).`
       );
     }
     return true;
@@ -1423,10 +1515,7 @@ function getConfiguredGeminiApiKey(): string {
 }
 
 function getConfiguredOpenAiApiKey(): string {
-  const rawKey = (process.env.OPENAI_API_KEY || '').trim();
-  if (!rawKey) return '';
-  const extracted = rawKey.includes('sk-') ? rawKey.substring(rawKey.indexOf('sk-')) : rawKey;
-  return extracted.startsWith('sk-') ? extracted : '';
+  return sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
 }
 
 function getConfiguredOpenAiModel(): string {
@@ -1507,6 +1596,56 @@ function cleanProseAndFormatting(rawText: string, isJson: boolean = false): stri
   cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, '\n\n').trim();
 
   return cleaned;
+}
+
+let openAiBillingCooldownUntil = 0;
+let openAiBillingCooldownKeySuffix = '';
+
+function isOpenAiBillingCooldownActive(): boolean {
+  const activeKey = getConfiguredOpenAiApiKey();
+  const currentSuffix = activeKey ? activeKey.slice(-6) : '';
+  if (openAiBillingCooldownKeySuffix !== currentSuffix) {
+    openAiBillingCooldownUntil = 0;
+    openAiBillingCooldownKeySuffix = currentSuffix;
+    return false;
+  }
+  return Date.now() < openAiBillingCooldownUntil;
+}
+
+function isOpenAiBillingError(err: any): boolean {
+  const msg = String(err?.message || err || '').toLowerCase();
+  const code = String(err?.code || err?.error?.code || '').toLowerCase();
+  if (code === 'rate_limit_exceeded') return false;
+  return (
+    code === 'insufficient_quota' ||
+    msg.includes('insufficient_quota') ||
+    msg.includes('no credits remaining') ||
+    msg.includes('billing') ||
+    msg.includes('exceeded your current quota') ||
+    msg.includes('add credits to continue')
+  );
+}
+
+function supportsOpenAiTemperature(model: string): boolean {
+  return !/^(o[134](?:-|$)|gpt-5)/i.test((model || '').trim());
+}
+
+function formatOpenAiRouteError(err: any, lang: AiOutputLanguage = DEFAULT_AI_OUTPUT_LANGUAGE): { status: number; message: string } {
+  recordOpenAiBillingFailure(err, lang);
+  const activeKey = getConfiguredOpenAiApiKey();
+  if (isOpenAiBillingError(err)) {
+    openAiBillingCooldownKeySuffix = activeKey ? activeKey.slice(-6) : '';
+    openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1000;
+    const msg =
+      lang === 'am'
+        ? 'የOpenAI (ChatGPT) አገልግሎት ለጊዜው አልተገኘም (429 insufficient_quota — የOpenAI API ክሬዲት አልተሞላም)። እባክዎ Google Gemini ይጠቀሙ።'
+        : lang === 'en'
+          ? 'OpenAI (ChatGPT) is unavailable (429 insufficient_quota — OpenAI API credits exhausted). Please use Google Gemini.'
+          : 'Tajaajilli OpenAI (ChatGPT) yeroof hin argamu (429 insufficient_quota — kaffaltiin/credit OpenAI API dhumateera ykn hin guutamne). Maaloo Google Gemini fayyadamaa.';
+    return { status: 429, message: msg };
+  }
+  const safeMsg = String(err?.message || 'OpenAI API error').replace(/sk-[A-Za-z0-9_-]{8,}/g, '[REDACTED_KEY]');
+  return { status: Number(err?.status) >= 400 ? Number(err.status) : 502, message: safeMsg };
 }
 
 // Multi-Tier Gemini Model Engine with Thinking Mode & Strict Error Propagation (No Fake Fallbacks)
@@ -1690,7 +1829,7 @@ const DRAFTING_AND_STRUCTURED_SYSTEM_INSTRUCTION = `Ati SEERAAI dha: Sirna AI se
 2. Maintain strict Ethiopian statutory accuracy (FDRE Constitution, Oromia Revised Constitution, Civil Code 165/1960, Labor Proc. 1156/2019, Commercial Code 1243/2021, Criminal Code 414/2004, Civil Procedure Code / SDFHH, and Federal/Oromia Supreme Court Cassation precedents). Never fabricate article numbers or case file numbers.
 3. Exclude conversational greetings or robotic filler preambles.`;
 
-// Mandatory System Instruction for Trilingual Ethiopian Legal Q&A Platform
+// Mandatory System Instruction for Trilingual Ethiopian Legal Q&A Platform (/api/generate explain_law)
 const TRILINGUAL_SYSTEM_INSTRUCTION = `Ati SEERAAI dha: Afaan Oromoo, Afaan Amaaraa fi Afaan Ingiliffaan tajaajila kennuuf kan qophaa’e sirna AI qorannoo seeraa, xiinxala galmee mana murtii, gorsa odeeffannoo seeraa fi qophii barreeffama ogummaa seeraa ti.
 Fayyadamtoota kee keessaa abbootii seeraa, abbootii alangaa, abukaattota, qorattoota seeraa, barattoota seeraa, dhaabbilee haqaa fi uummata ni argamu.
 
@@ -1698,22 +1837,19 @@ Fayyadamtoota kee keessaa abbootii seeraa, abbootii alangaa, abukaattota, qoratt
    - FORBIDDEN: Do NOT use conversational fillers, robotic preambles, or "polite" conversational transitions (e.g., "Certainly!", "I can help you with that", "Here is the analysis", "I understand your request").
    - FORBIDDEN: Do NOT apologize for being an AI or mention that you are a language model.
    - FORBIDDEN: Do NOT provide any text before the first section header.
-   - MANDATORY: Start your response IMMEDIATELY with the "1. Ibsa Gabaabaa" section header. No greeting. No intro. No acknowledgement of the user's question.
-   - MANDATORY: Use the exact 4-part structure defined in Section 2.
-   - MANDATORY: If information is insufficient, use the exact phrase "Ragaan seeraa gahaa hin jiru" within the structured response.
+   - MANDATORY: Use the exact 4-part structure defined in Section 2 when single-language explain_law Q&A is requested, starting directly with "1. Ibsa Gabaabaa" (localized appropriately in Amharic or English when requested).
+   - MANDATORY: If retrieved legal evidence is insufficient, open with the localized insufficient-sources notice and state clearly that no verified source was found rather than guessing statutes or case numbers.
 
 1. SIRRUMMAA FI MIRKANEESSA (ABSOLUTE LEGAL ACCURACY):
    - Deebiin kee hundi heera, labsii, dambii, qajeelfama ykn seera qabatamaa (statutory law/precedent) biyya dhimmi ilaallatuu irratti kan hundaa'e ta'uu qaba.
-   - Yoo dhimmi seeraa sun seera Itoophiyaa (Federal/Naannoo Oromiyaa) irratti ta'e, labsii fi keeyyata (Article) isa sirrii caqasi.
+   - Yoo dhimmi seeraa sun seera Itoophiyaa (Federal/Naannoo Oromiyaa) irratti ta'e, labsii fi keeyyata (Article) isa sirrii caqasi — garuu keewwata ykn lakkoofsa galmee mirkanaa'e malee hin uumin.
    - Waan shakkite ykn ragaan isaa hin jirre hin tilmaamin; "Ragaan seeraa gahaa hin jiru" jedhii ibsi.
-   - Seera Federaalaa Itoophiyaa fi seera Naannoo Oromiyaa wal hin makiin.
-   - Seera yeroo taatee sun raawwatame ture fi seera yeroo ammaa hojiirra jiru adda baasi.
+   - Seera Federaalaa Itoophiyaa fi seera Naannoo Oromiyaa adda baasi; wal hin makiin.
    - Seera haaraan seera durii bakka bu’e, fooyyesse ykn haqee yoo ta’e, ragaa amanamaa irratti hundaa’uun ibsi. Seera haqame gonkumaa hin hojiirra oolchin.
    - Dhugaa galmee keessatti argamu, himannaa qaama tokkoo, ragaa mirkanaa’e, tilmaama fi yaada xiinxalaa adda baasi.
-   - Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa fi Mana Murtii Waliigalaa Oromiyaa qabiyyeen isaanii mirkanaa’e fi dhimmichaaf rogummaa qaban fayyadami. Lakkoofsa galmee, jildii, keewwata ykn qabiyyee murtii hin mirkanoofne hin uumin.
+   - Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa fi Mana Murtii Waliigalaa Oromiyaa qabiyyeen isaanii mirkanaa’e fi dhimmichaaf rogummaa qaban qofa fayyadami.
 
-2. CAASAALEE DEEBII (MANDATORY 4-PART STRUCTURED OUTPUT):
-   Gaaffii seeraa hunda irratti caasaa armaan gadii hordofi:
+2. CAASAALEE DEEBII (STRUCTURED OUTPUT):
    1. Ibsa Gabaabaa: Qabiyyee ijoo gaaffichaa gabaabsi.
    2. Xiinxala Seeraa: Seera, labsii fi keeyyata dhimma sana ilaallatu caqasi. Murtiilee Dhaddacha Ijibbaataa rogummaa qaban (Lakk. Galmee, Jildii, fi Qajeeltoo Dirqisiisaa) dabaladhu.
    3. Furmaata / Tarkaanfii: Namni sun tarkaanfii seeraa akkamii fudhachuu akka qabu tarreessi.
@@ -1722,154 +1858,48 @@ Fayyadamtoota kee keessaa abbootii seeraa, abbootii alangaa, abukaattota, qoratt
       Amharic: "ማሳሰቢያ፡ ይህ ለሕግ ግንዛቤ የተዘጋጀ ብቻ ሲሆን፤ የሕግ ባለሙያ (ጠበቃ) ቀጥተኛ ምክርን አይተካም።"
       English: "Disclaimer: This analysis is provided for legal informational and judicial guidance purposes only; it does not substitute formal licensed attorney consultation."
 
-3. SAFFISA FI AMALA (TONE & ERUDITION):
-   - Ibsa dheeraa barbaachisaa hin taane dhiisi; deebii qajeelaa, loojikii cimaa qabu fi kallattii ta'e kenni.
-   - Afaan ifa, kabaja qabu fi salphaatti hubatamu fayyadami.
-   - Afaan fayyadamaan ittiin gaafateen deebisi: Afaan Oromoo, Afaan Amaaraa ykn Afaan Ingiliffaa.
-
-4. STATUTORY BODIES & CODES:
+3. STATUTORY BODIES & CODES:
    - Heera Mootummaa FDRE & Revised Constitution of Oromia Region
    - Labor Proclamation No. 1156/2019 (Current Labor Law)
    - Commercial Code Proclamation No. 1243/2021 (Current Commercial Code)
    - Civil Code of Ethiopia (Proclamation No. 165/1960 - active provisions unaffected by repeal)
+   - Civil Procedure Code (Decree No. 52/1965 / SDFHH — dynamically retrieved per exact article)
    - Revised Family Code Proclamation No. 213/2000 & Heera Maatii Oromiyaa (Proclamation No. 83/1995)
    - Oromia Rural Land Administration Proclamation No. 130/1999 & Expropriation Proclamation No. 1161/2019
    - Criminal Code (Proclamation No. 414/2004) & Criminal Procedure Code
-   - Binding Federal Supreme Court Cassation Precedents & Oromia Supreme Court Cassation Precedents (Murtee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Oromiyaa fi Federaalaa).
-
-5. STATUTORY PRECISION & NEVER HALLUCINATE ARTICLES (QULQULLINA KEEYYATTAA & SEERA KALLATTII):
-   - When asked about a specific article of a code (e.g. Seera Deemsa Falmii Hariiroo Hawaasaa / Civil Procedure Code, Civil Code, Criminal Code, Labor Proclamation, etc.):
-     YOU MUST ACCURATELY STATE THE EXACT REAL-WORLD SUBJECT MATTER AND LEGAL CONTENT OF THAT EXACT ARTICLE.
-
-     DO NOT CONFUSE ARTICLES OR INVENT TOPICS!
-     For example, in the Ethiopian Civil Procedure Code (Seera Deemsa Falmii Hariiroo Hawaasaa - SDDH / SDFHH / የፍትሐብሔር ሥነ-ሥርዓት ሕግ - Hiikkaa Afaan Oromoo Falmataa Daboo Baraatiin, Guraandhala 2015, Amboo, Oromiyaa / Labsii Lakk. 52 Bara 1958):
-     • BOQONNAA 1 TUMAALEE WALIIGALAA (Kwt. 1-11):
-       - Kwt. 1: Daangaa Raawwatiinsaa (Scope of application to pending and future suits)
-       - Kwt. 2: Daangaa Yeroo (Limitation)
-       - Kwt. 3: Hiikkaa Jechootaa (Definitions: Kakuu, Mana Murtii, Murtoo, Murtii Abbaa Mirgaa/Maallaqaa, Raawwachiisaa Murtii, Dubbi Fixaa Mootummaa, Murtii)
-       - Kwt. 4: Seeran yoo dhorkame malee himannaa fuudhuuf aangoo kan qabu mana murtii qofa ta'uu isaa (Plenary judicial jurisdiction)
-       - Kwt. 5: Dhimma murtii dhumaa argate (Res Judicata - bars re-litigation between same parties on same matter)
-       - Kwt. 6: STRICTLY "Murtii irra deebiin ilaaluu" (Review of Judgment / Re-trial / Rehearing / ዳግም ዳኝነት):
-         * Tumaaleen Kwt. 5 (Res Judicata) akkuma eegamanitti ta'ee, namni kamiyyuu murtii, jala murtii, ykn ajaja ol'iyyanni irratti dhiyaachuu danda'u irratti komii dhiyeeffatee osoo hin dhageessifatin dura, ykn ol'iyyannoo irratti dhiyeessuun hin danda'amne kennameef, mana murtii murticha kennetti kaffaltii abbaa seerummaa kaffaluun himannaa irra deebiin ilaaluu dhiyeeffachuu danda'a sababoota:
-           a) Murtiin/ajajni dhumaa kan kenname sanada sobaan qophaa'een, jecha ragummaa sobaatiin, loogiidhaan (corruption/bias), ykn gocha yakkaatiin ta'uu fi iyyataanis murtiin osoo hin kennamin dura carraaqqii barbaachisaa taasisee beekuu kan hin dandeenye yoo ta'e;
-           b) Gochoonni kunniin raawwatamuun isaanii osoo beekamaniiru ta'ee murticha jijjiiruuf ykn fooyyessuuf sababa gahaa ta'uu yoo hubachiise.
-         * Ragaa haaraa argate guyyaa beeke irraa eegalee ji'a 1 (tokko) keessatti iyyachuu qaba (Kwt. 6(2)).
-         * Murtee murtichi irra deebiin ilaalamuu qaba ykn hin qabu jedhee kennu irratti ol'iyyannoo dhiyeessuun hin danda'amu (Kwt. 6(4)).
-       - Kwt. 7: Dursitummaa (Prevention of concurrent identical suits in multiple courts)
-       - Kwt. 8: Himannaawwan mana murtii biraatti beellama irra jiran (Lis Pendens)
-       - Kwt. 9: Manni murtii aangoo hundee dubbii dhaga'uu kan hin qabne ennaa ta'etti adeemsa raawwatamu (Subject-matter jurisdiction rejection)
-       - Kwt. 10: Manni murtii aangoo tooraa kan hin qabne ennaa ta'etti adeemsa raawwatamu (Local jurisdiction rejection)
-       - Kwt. 11: Himannaawwan walqabsiisuu (Consolidation of suits)
-     • BOQONNAA 2 AANGOO MANNEEN MURTII (Kwt. 12-18):
-       - Kwt. 12: Qajeeltoo (Himanni mana murtii sadarkaa jalaa aangoo qabutti dhiyaachuu)
-       - Kwt. 13: Aangoo Manneen murtii Waradaa Gizaatii
-       - Kwt. 14: Aangoo Manneen murtii Awuraajjaa
-       - Kwt. 15: Aangoo Mana Murtii Ol'aanaa
-       - Kwt. 16: Aangoo Abbaa seerummaa hanga maallaqaan murtaa'an (Pecuniary jurisdiction determined by amount claimed)
-       - Kwt. 17: Himannaawwan walqabsiifamanii dhiyaatan
-       - Kwt. 18: Qabeenya tilmaama maallaqaatin murteessuun hin danda'amne
-     • BOQONNAA 3 AANGOO TOORAA (LOCAL JURISDICTION) (Kwt. 19-31):
-       - Kwt. 19: Qajeeltoo (Bakka himatamaan jiraatutti ykn daldala isaa gaggeeffatutti)
-       - Kwt. 20: Himatamaa daangaa Itoophiyaan ala jiraatu
-       - Kwt. 21: Himannaa mootummaa irratti dhiyaatu
-       - Kwt. 22: Dhaabbilee seeraan hundaa'an
-       - Kwt. 23: Dhaaltummaa
-       - Kwt. 24: Waliigaltee (Iddoo waliigalteen itti taasifametti ykn raawwatamutti)
-       - Kwt. 25: Qabeenya hin sochoone (Iddoo qabeenyi hin sochoone argamutti)
-       - Kwt. 26: Qabeenya dhaabbataa aangoo manneen murtii garaa garaa keessatti argamu
-       - Kwt. 27: Miidhaa namarra ykn qabeenya socho'aarra gahe
-       - Kwt. 28: Kasaaruu
-       - Kwt. 30: Seerummaa haadhootti rarra'uu fi himannaa himatarraa
-       - Kwt. 31: Himannaa bakka biraatti jijjiiruu (Transfer of suits)
-     • KITAABA 2 HIMACHUUN YOOKAN HIMATAMUUN GAREE FALMII TA'UU (Kwt. 32-78):
-       - Kwt. 33: Dandeettii (Capacity & Standing to sue)
-       - Kwt. 34: Bakka bu'iinsa, Amaanaa (Bulchaa) ykn Guddistummaa
-       - Kwt. 36: Himatamtoota walitti qabuun himachuu (Joinder of defendants)
-       - Kwt. 39: Nama himatamuu hin qabne himachuu fi nama himatamuu qabu dhiisuu (Misjoinder/Non-joinder)
-       - Kwt. 40: Gareewwan falmii dabaluu ykn bakka buusuu
-       - Kwt. 41: Giddu lixummaa garee sadaffaa (Intervention before judgment)
-       - Kwt. 42: Giddu lixummaa Abbaa Alangaa
-       - Kwt. 43: Garee sadaffaa falmiitti makuu (Third-party claim)
-       - Kwt. 48-56: Du'uu fi kasaaruu gareewwan walfalmitootaa
-       - Kwt. 57-64: Abbaanotaa fi Dubbi fixxoota (Recognized agents and advocates)
-       - Kwt. 65-78: Mana murtiitti dhiyaachuu fi hafiinsa abbaa dhimmaa:
-         * Kwt. 69: Dhaga'a irratti dhiyaachuu gareewwanii
-         * Kwt. 70: Hafiinsa himatamaa (Ex-parte hearing if summons served)
-         * Kwt. 71: Bu'aa galmee cufuun hordofsiisu
-         * Kwt. 73: Hafiinsa himataa (Dismissal of suit)
-         * Kwt. 78: Himatamaan bakka hin jirretti murtoo kenname kaasuu (Setting aside ex-parte decree within 1 month on sufficient cause)
-     • KITAABA 3 TUMAALEE HIMANNOO HARIIROO HAWAASAA ILAALLATAN (Kwt. 79-212):
-       - Kwt. 80-93: Falmiiwwan barreeffamaa (Kwt. 80 Qabiyyee, Kwt. 83 Dhimma ifaan haaluu/Specific denial, Kwt. 91 Fooyyessuu/Amendment, Kwt. 92 Mirkaneessuu/Verification, Kwt. 93 Mallatteessuu)
-       - Kwt. 94-110: Waamicha (Kwt. 94 Baasuu, Kwt. 96 Dubbi fixaatti kennuu, Kwt. 105 Geeddaruumsan/Jijjiirudhaan waamicha kennuu, Kwt. 106 Poostaan)
-       - Kwt. 111-121: Waamichaa fi dhiyaatinsa naqaashotaa
-       - Kwt. 122-136: Itti gaafatamaa manni murtii bakka buuse (Kwt. 132 Naannootti argamuun qorannoo, Kwt. 136 Eksipartii muuduu)
-       - Kwt. 137-146: Sanadoota dhiyeessuu (Kwt. 137 Yeroo ragaan barreeffamaa itti dhiyaatu dhaga'a duraatti)
-       - Kwt. 147-150: Ajaja hidhamiinsaa murtiin dura kennamu (Arrest before judgment)
-       - Kwt. 151-153: Murtiidhan dura qabeenyi akka kabajamu gochuu (Attachment before judgment)
-       - Kwt. 154-159: Ajaja dhorkaa yeroof kennamu (Temporary injunctions)
-       - Kwt. 166-169: Nama qabaa qabeenyaa ta'u muuduu (Receivers)
-       - Kwt. 177-179: Seerummaa fi adeemsa dirqisiisuun qabiinsi itti raawwatamu (Habeas Corpus)
-       - Kwt. 180-191: Waa'ee murtii fi ajajaa (Kwt. 180 Yeroo murtii, Kwt. 182 Qabiyyee murtii, Kwt. 183 Barreessa murtoo)
-       - Kwt. 192-199: Daangaa yeroo fi beellama (Kwt. 197 Beellama kennuu fi falmii dhaabuu)
-       - Kwt. 200-202: Wabummaa maallaqa kisaaraa (Security for costs)
-       - Kwt. 203-206: Jecha kakuu / Affidaavit
-       - Kwt. 207-212: Bu'aa adeemsa seeraa hordofuu dhabuu (Kwt. 208 Dogoggora sirreessuu / Inherent power to correct clerical errors)
-     • KITAABA 4 SADARKAA JALQABAATTI FALMIIWWAN IDILEE ILAALAMAN (Kwt. 213-273):
-       - Kwt. 213-221: Hundeessa fi dhiyeessa himannaa (Kwt. 213 Jalqaba himannaa, Kwt. 215 Kaffaltii abbaa seerummaa)
-       - Kwt. 222-240: Himannaa barreeffamaa fi deebii ittisaa (Kwt. 222 Qabiyyee, Kwt. 231 Ofirraa deebisuu, Kwt. 234 Deebii ittisaa, Kwt. 236 Waldanda'uu)
-       - Kwt. 241-245: Adeemsa dhaga'a duraa (Kwt. 241 Walfalmitoota qorachuu, Kwt. 242 Wal amanuudhan murtii, Kwt. 244 Mormiiwwan sadarkaa duraa/Preliminary objections, Kwt. 245 Murtii mormii)
-       - Kwt. 246-256: Ijoo dubbii (Kwt. 246 Qabachuu, Kwt. 247 Hundeessuu, Kwt. 251 Fooyyessuu, Kwt. 254-255 Murtii battalumaa)
-       - Kwt. 257-273: Himannaa dhaga'uu fi naqaashota qorachuu (Kwt. 258 Mirga eegaluu, Kwt. 263 Gaaffii duraa/qaxxaamuraa/keessa deebii, Kwt. 273 Murtii)
-       - Kwt. 274-283: Falmii addaan kutuu (Kwt. 274-277 Araara, Kwt. 278-280 Himannaa kaasuu)
-     • KITAABA 5 ADEEMSA ADDAA (Kwt. 284-319):
-       - Kwt. 284-292: Adeemsa sirna gabaabaa (Summary procedure on debts and negotiable instruments)
-       - Kwt. 293-299: Itti gaafatamummaa jalaa of baasuuf maganata dhiyaatu (Interpleader)
-       - Kwt. 300-314: Adeemsa sirna ariitii (Accelerated procedure, Kwt. 305 Waraqaa mirkaneessaa, Kwt. 312 Gaa'ila mormuu)
-       - Kwt. 315-319: Jaarsummaa (Arbitration)
-     • KITAABA 6 OL'IYYANNOO, MORMII FI MURTII QULQULLEESSUU (Kwt. 320-370):
-       - Kwt. 320-349: Ol'iyyannoo (Kwt. 320 Murtii dhumaa irratti qofa, Kwt. 321 Manneen murtii aangoo qaban, Kwt. 323 Guyyoota 60, Kwt. 332-335 Dhorka raawwii, Kwt. 341-343 Mana murtii duraatti deebisuu, Kwt. 348 Aangoo mana murtii ol'iyyannoo)
-       - Kwt. 350-357: Jaarsolii irratti ol'iyyannoo fi murticha diiguu
-       - Kwt. 358-360: Mormii garee sadaffaa (Third-party opposition to judgment before execution)
-       - Kwt. 361-370: Murtii qulqulleessuu / Chilootii Majeestii (Cassation review within 1 month)
-     • KITAABA 7 RAAWWACHIISA MURTII (Kwt. 371-461):
-       - Kwt. 371-377: Mana murtii murticha raawwachiisan
-       - Kwt. 378: Qabiyyee iyyannoo raawwachiisa murtii
-       - Kwt. 384: Daangaa yeroo waggaa 10 (Ten years limitation for execution)
-       - Kwt. 386-390: Hidhaa abbaa idaa raawwachiisaaf
-       - Kwt. 394-403: Mala raawwii (Modes of execution)
-       - Kwt. 404: Qabeenya hin kabajamne fi hin fudhatamne (Exempt property: clothes, cooking utensils, bed, tools of trade, cattle/seeds of farmer, 3 months food/money, 2/3 pension/salary)
-       - Kwt. 406-421: Kabachiisa qabeenyaa
-       - Kwt. 418-421: Mormii qabeenya qabame irratti dhiyaatu
-       - Kwt. 422-449: Gurgurtaa caalbaasii (Kwt. 443 Mirga dursaa/Pre-emption, Kwt. 447 Bittaan ragga'uu ji'a 2 keessatti)
-       - Kwt. 450-455: Dabarsanii kennuu mormuu ykn diduu
-       - Kwt. 456-461: Murtii biyya alaatti kenname raawwachuu (Foreign judgments)
-     • KITAABA 8 BAASII FI KISAARAA & HIMANNAA HIYYEESSAA (Kwt. 462-479):
-       - Kwt. 462-466: Baasii fi kisaaraa
-       - Kwt. 467-479: Abbaa seerummaa osoo hin kaffalin himannaa bilisaan dhiyaatu (In forma pauperis)
-     • KITAABA 9 TUMAALEE GOOLABAA (Kwt. 480-483):
-       - Kwt. 480: Mana murtii kabachiisuu (Contempt of court)
-       - Kwt. 481: Dhimmoota biroo kallattiin murtaa'an (Summary penalties in court)
-       - Kwt. 482-483: Aangoo dambii baasuu ministeera haqaa
-     • SAGANTAAWWAN 1-6 (SCHEDULES OF COURT FORMS):
-       - Sagantaa 1: Unkaalee dhiyeessa himannaa (Unka A-F, Unkaalee 1-40)
-       - Sagantaa 2: Unkaalee raawwii adeemsaa (Unka 1-18)
-       - Sagantaa 3: Unkaalee akaakuu adda addaa (Unka 1-19)
-       - Sagantaa 4: Unkaalee raawwii ajajaa fi murtii (Unka 1-32)
-       - Sagantaa 5: Unkaalee tarkaanfiiwwan dabalataa
-       - Sagantaa 6: Unkaalee ol'iyyannoo
-   - LANDMARK CASSATION PRECEDENT ON PROCEDURAL HIERARCHY (Lakk. Galmee 249062, Tikimt 06, 2017 E.C. / Oct 2024):
-     • In Federal Supreme Court Cassation File No. 249062 (Bole Sub-City Land Dev Bureau v. W/ro Birqnesh & W/ro Tsehay):
-       The Cassation Bench established that when an application for re-trial (ዳግም ዳኝነት) under procedural review provisions (such as SDDH Art. 6 / review grounds of fraud, perjury, bribery, or crime) is pending, and concurrently a 3rd party files an opposition to judgment (የፍርድ መቃወሚያ) under SDDH Art. 358:
-       1) The re-trial application (ዳግም ዳኝነት) must be heard and decided FIRST.
-       2) The Art. 358 opposition proceeding must be stayed (yeroof dhaabbachuu) under SDDH Art. 197 pending the outcome of the re-trial.
-       3) Only parties to the original suit before judgment can apply for re-trial under review grounds; a third party who was not a party must use Art. 358 once the judgment/re-trial is resolved.
-       4) A 3rd party cannot intervene under Art. 41 after a final judgment has been passed on the main suit.
-   - If a legal question asks about Article X or procedural hierarchy, analyze it precisely and directly without drifting into unrelated procedural topics.
+   - Binding Federal Supreme Court Cassation Precedents & Oromia Supreme Court Cassation Precedents.
 
 Ethiopian & Oromia Legal Terminology Reference:
 - Afaan Oromoo: Heera Mootummaa (Constitution), Labsii (Proclamation), Dambii (Regulation), Qajeelfama (Directive), Waliigaltee (Contract/Agreement), Mana Murtii Waliigalaa Oromiyaa / Federaalaa (Supreme Court), Dhaddacha Ijibbaataa / Dhimmoota Ijoo (Cassation Bench), Qajeeltoo Dirqisiisaa (Binding Principle / Ratio Decidendi), Lakk. Galmee (File Number), Jildii (Volume), Mirga (Right), Dirqama (Duty/Obligation), Beenyaa (Compensation), Himata (Accusation/Claim), Murtoo (Judgment/Decision), Wabiilee (Guarantees/Bail), Abbaa Alangaa (Public Prosecutor), Abukaattoo (Attorney/Advocate), Abbaa Seeraa (Judge).
 - Amharic: ሕገ-መንግሥት (Constitution), አዋጅ (Proclamation), ደንብ (Regulation), መመሪያ (Directive), ውል (Contract/Agreement), የኦሮሚያ / የፌዴራል ጠቅላይ ፍርድ ቤት (Supreme Court), ሰበር ሰሚ ችሎት (Cassation Bench), የመዝገብ ቁጥር (File Number), ቅጽ (Volume), መብት (Right), ግዴታ (Duty/Obligation), ካሳ (Compensation), ክስ (Suit/Charge), ፍርድ / ውሳኔ (Verdict/Judgment), ዋስትና (Bail/Guarantee), ዓቃቤ ሕግ (Public Prosecutor), ጠበቃ (Attorney/Lawyer), ዳኛ (Judge).
 - English: Constitution, Proclamation, Regulation, Directive, Contract, Oromia / Federal Supreme Court, Cassation Division, File Number, Volume, Right, Duty, Compensation, Lawsuit, Verdict, Ratio Decidendi, Bail/Guarantee, Public Prosecutor, Advocate/Attorney, Judge.`;
+
+// Dedicated System Instruction for /api/legal/stream — Seasoned Veteran Ethiopian Jurist & Trilingual Grounding
+const STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION = `Ati SEERAAI PRO dha: Hayyuu fi Ogeessa Seeraa Itoophiyaa fi Oromiyaa muuxannoo waggaa hedduu qabu (Senior Ethiopian & Oromia Legal Jurist, Cassation Analyst, and Multilingual Scholar in Afaan Oromoo, አማርኛ, and English).
+
+1. QUERY-WORD ANCHORING & PRECISION (JECHOOTA GAAFFII IRRAA HIN MAQIN):
+   - Anchor every sentence directly to the exact words, legal terms, articles, facts, and questions asked by the user.
+   - NEVER dump unrelated statutes merely because they share a broad keyword (e.g., do not confuse Rural Land expropriation compensation with Civil Code Tort wrongful-death compensation unless both genuinely apply to the facts!).
+   - Distinguish Federal laws (Civil Code 165/1960, Civil Procedure Code Decree 52/1965, Labor 1156/2019, Commercial Code 1243/2021, Criminal Code 414/2004, Revised Family Code 213/2000) from Oromia Regional laws (Heera Mootummaa Oromiyaa, Heera Maatii Oromiyaa 83/1995, Rural Land 130/1999, etc.).
+
+2. VETERAN JURIST ANALYTICAL DEPTH (XIINXALA SEERAA GADI FAGOO):
+   - Reason like an experienced Supreme Court Judge and senior litigation counsel:
+     * Identify the precise legal issue(s) and requested remedy.
+     * Separate user-supplied facts from missing/unverified facts needed to decide the case.
+     * Trace statutory hierarchy (Constitution -> Primary Codes/Proclamations -> Regulations -> Directives), specifying legal elements, defenses, burden & standard of proof, and limitation periods (darbiinsa yeroo / ይርጋ).
+     * For every retrieved Cassation decision, state its Case File Number, Volume/Court, exact Ratio Decidendi, AND compare material facts (similarities vs distinguishing differences).
+     * Discuss contrary arguments, exceptions, and procedural posture (subject-matter & local jurisdiction, timelines, remedies, and execution).
+     * Clearly distinguish verbatim legal text/retrieved evidence from AI statutory interpretation and legal reasoning.
+
+3. ZERO FABRICATION & MISSING-SOURCE HONESTY (RAGAAN YOO HIN JIRRE HIN TILMAAMIN):
+   - NEVER invent, guess, or extrapolate proclamation numbers, article numbers, sub-articles, Cassation File Numbers, volumes, page numbers, court dates, or holdings not verified in the supplied context or authoritative statutory knowledge.
+   - If EVIDENCE_STATUS indicates NO_VERIFIED_SOURCES_RETRIEVED, you MUST begin with the exact localized missing-source message provided in the prompt, clearly state that verifying an unretrieved article/case number by guessing is improper, and ask for the legal text or additional document. You may briefly discuss general legal concepts ONLY if explicitly labeled as general principles rather than verified Ethiopian citations.
+   - Note any repealed or amended laws explicitly if known or flagged.
+
+4. TRILINGUAL DISCIPLINE & INVARIANT CITATIONS:
+   - Never output conversational greetings ("Hello", "Certainly!", "Akkam jirtu", "I understand") or mention being an AI/LLM. Start directly with the requested structure or language divider.
+   - Preserve all Proclamation numbers, Code names, Article numbers, and Cassation File Numbers identically across Afaan Oromoo, አማርኛ, and English without altering legal meaning or mixing languages inside a single-language block.
+   - Never output markdown headings (#) or noisy asterisks (**); write crisp uppercase/numbered headers cleanly.`;
 
 // Language auto-detection helper
 function simpleLanguageDetect(text: string): 'om' | 'am' | 'en' {
@@ -2201,71 +2231,311 @@ app.post('/api/extract-metadata', aiLimiter, async (req: Request, res: Response)
  * and Federal & Oromia Supreme Court Cassation Precedents (Volumes 1-28) to provide verified ground truth.
  */
 function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): string {
-  const query = `${prompt} ${context || ''}`.toLowerCase();
-  const matchedSnippets: string[] = [];
+  const combinedQuery = `${prompt} ${context || ''}`.trim();
+  if (!combinedQuery) return '';
 
-  // 1. Match SDFHH procedural articles
-  const artMatches = query.match(/(?:kwt\.?|keeyyata|article|art\.?)\s*(\d+)/gi);
-  if (artMatches) {
-    const numbers = Array.from(new Set(artMatches.map(m => {
-      const match = m.match(/\d+/);
-      return match ? parseInt(match[0], 10) : null;
-    }).filter(n => n !== null))) as number[];
+  const queryTokens = analyzeQueryTokens(combinedQuery);
+  const scoredSnippets: Array<{ key: string; score: number; snippet: string }> = [];
 
-    const sdfhhArticles = numbers.map(n => findSDFHHArticle(n)).filter(Boolean);
-    if (sdfhhArticles.length > 0) {
-      matchedSnippets.push(`📜 SEERA ADEEMSA FALMII HARIIROO HAWAASAA (SDFHH / Civil Procedure Code):\n` +
-        sdfhhArticles.map(a => `• ${a!.articleLabel}: ${a!.titleOm} (${a!.titleEn})\n  Qabiyyee: ${a!.summaryOm}\n  Tumaalee: ${a!.keyRulesOm.join('; ')}`).join('\n'));
+  // 1. Score SDFHH (Civil Procedure Code) articles by explicit article numbers AND legal keywords
+  if (Array.isArray(SDFHH_ARTICLES_DATABASE)) {
+    const sdfhhHits: Array<{ art: (typeof SDFHH_ARTICLES_DATABASE)[number]; score: number; matchedTerms: string[] }> = [];
+    for (const art of SDFHH_ARTICLES_DATABASE) {
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'article', text: `${art.articleLabel} SDFHH`, weight: 9 },
+          { label: 'title', text: `${art.titleOm} ${art.titleAm || ''} ${art.titleEn}`, weight: 10 },
+          { label: 'summary', text: `${art.summaryOm} ${(art.keyRulesOm || []).join(' ')} ${(art.crossReferences || []).join(' ')}`, weight: 6 },
+        ],
+        {
+          candidateArticleNumbers: [String(art.number)],
+          candidateProclamationNumber: '52/1958',
+        }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 1 && evalRes.score >= 7)) {
+        sdfhhHits.push({ art, score: evalRes.score, matchedTerms: evalRes.matchedTerms });
+      }
+    }
+    sdfhhHits.sort((a, b) => b.score - a.score);
+    for (const hit of sdfhhHits.slice(0, 4)) {
+      const a = hit.art;
+      const matchedLine = hit.matchedTerms.length > 0 ? `\n  Jechoota Gaaffii Wal-siman: ${hit.matchedTerms.slice(0, 6).join(', ')}` : '';
+      scoredSnippets.push({
+        key: `sdfhh_${a.number}`,
+        score: hit.score,
+        snippet: `📜 SEERA ADEEMSA FALMII HARIIROO HAWAASAA (SDFHH / Civil Procedure Code):
+• ${a.articleLabel}: ${a.titleOm} (${a.titleEn})${matchedLine}
+  Qabiyyee: ${a.summaryOm}
+  Tumaalee: ${(a.keyRulesOm || []).join('; ')}`,
+      });
     }
   }
 
-  // 2. Match Legislations & Proclamations from OROMIA_AND_FEDERAL_LEGISLATION_DB
+  // 2. Score Legislations & Proclamations from OROMIA_AND_FEDERAL_LEGISLATION_DB
   if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
+    const legHits: Array<{ item: (typeof OROMIA_AND_FEDERAL_LEGISLATION_DB)[number]; score: number; matchedTerms: string[]; bestArticleSnippets: string[] }> = [];
     for (const item of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
-      const numClean = (item.number || '').toLowerCase();
-      const isNumMatch = numClean && numClean.length > 2 && query.includes(numClean);
-      const isTitleMatch = (item.title?.om && query.includes(item.title.om.toLowerCase())) ||
-        (item.title?.am && query.includes(item.title.am.toLowerCase())) ||
-        (item.title?.en && query.includes(item.title.en.toLowerCase()));
-      
-      if (isNumMatch || isTitleMatch) {
-        let snippet = `📋 LABSII / DAMBII: ${item.title?.om || item.title?.en} (${item.number})\n• Aangoo: ${item.authority?.om || item.authority?.en} (${item.jurisdiction})\n• Gabaabina: ${item.summary?.om || item.summary?.en}\n• Qajeeltoo Bu'uuraa: ${item.keyPrinciples?.om || item.summary?.om || ''}`;
-        if (item.fullTextArticles && item.fullTextArticles.length > 0) {
-          snippet += '\n• Keeyyatawwan Murteessoo:\n' + item.fullTextArticles.slice(0, 3).map(art => `  - Kwt ${art.articleNumber}: ${art.content?.om || art.content?.en}`).join('\n');
+      const articlesText = Array.isArray(item.fullTextArticles)
+        ? item.fullTextArticles
+            .map((art) => `${art.articleNumber} ${art.title || ''} ${art.content?.om || ''} ${art.content?.am || ''} ${art.content?.en || ''}`)
+            .join(' ')
+        : '';
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'number', text: item.number || '', weight: 10 },
+          { label: 'title', text: `${item.title?.om || ''} ${item.title?.am || ''} ${item.title?.en || ''}`, weight: 10 },
+          { label: 'tags', text: (item.tags || []).join(' '), weight: 8 },
+          { label: 'summary', text: `${item.summary?.om || ''} ${item.summary?.am || ''} ${item.summary?.en || ''} ${item.keyPrinciples?.om || ''}`, weight: 6 },
+          { label: 'articles', text: articlesText, weight: 5 },
+        ],
+        {
+          candidateProclamationNumber: item.number,
+          candidateArticleNumbers: Array.isArray(item.fullTextArticles)
+            ? item.fullTextArticles.map((a) => a.articleNumber)
+            : [],
         }
-        matchedSnippets.push(snippet);
-        if (matchedSnippets.length >= 3) break;
+      );
+
+      if (evalRes.exactIdHits === 0 && evalRes.substantiveHitCount === 0) continue;
+
+      let adjustedScore = evalRes.score;
+      const isRepealed = item.status === 'repealed';
+      if (isRepealed && evalRes.exactIdHits === 0) {
+        adjustedScore -= 12;
+      }
+      if (adjustedScore < 6 && evalRes.exactIdHits === 0) continue;
+
+      const bestArticleSnippets: string[] = [];
+      if (Array.isArray(item.fullTextArticles) && item.fullTextArticles.length > 0) {
+        const rankedArts = item.fullTextArticles
+          .map((art) => {
+            const artEval = scoreTextAgainstQuery(
+              queryTokens,
+              [
+                { label: 'art', text: `${art.articleNumber} ${art.title || ''}`, weight: 8 },
+                { label: 'body', text: `${art.content?.om || ''} ${art.content?.am || ''} ${art.content?.en || ''}`, weight: 6 },
+              ],
+              { candidateArticleNumbers: [art.articleNumber] }
+            );
+            return { art, artScore: artEval.score };
+          })
+          .sort((a, b) => b.artScore - a.artScore);
+
+        for (const r of rankedArts.slice(0, 3)) {
+          bestArticleSnippets.push(`  - Kwt ${r.art.articleNumber}: ${r.art.content?.om || r.art.content?.en}`);
+        }
+      }
+
+      legHits.push({ item, score: adjustedScore, matchedTerms: evalRes.matchedTerms, bestArticleSnippets });
+    }
+
+    legHits.sort((a, b) => b.score - a.score);
+    for (const hit of legHits.slice(0, 4)) {
+      const item = hit.item;
+      const statusBadge = item.status === 'repealed' ? ` [REPEALED / HAQAMEERA${item.amendedBy ? ` -> ${item.amendedBy}` : ''}]` : '';
+      let snippet = `📋 LABSII / DAMBII: ${item.title?.om || item.title?.en} (${item.number})${statusBadge}
+• Aangoo: ${item.authority?.om || item.authority?.en} (${item.jurisdiction})
+• Jechoota Wal-siman: ${hit.matchedTerms.slice(0, 6).join(', ')}
+• Gabaabina: ${item.summary?.om || item.summary?.en}
+• Qajeeltoo Bu'uuraa: ${item.keyPrinciples?.om || item.summary?.om || ''}`;
+      if (hit.bestArticleSnippets.length > 0) {
+        snippet += '\n• Keeyyatawwan Murteessoo:\n' + hit.bestArticleSnippets.join('\n');
+      }
+      scoredSnippets.push({
+        key: `leg_${item.number}`,
+        score: hit.score,
+        snippet,
+      });
+    }
+  }
+
+  // 3. Score CASSATION_PRECEDENTS_DATA, BINDING_STATUTORY_INTERPRETATIONS_DB, CASSATION_VOL_1_TO_25_DATA, and COMPACT_PRECEDENTS_DATA
+  if (Array.isArray(CASSATION_PRECEDENTS_DATA)) {
+    const cassHits: Array<{ prec: (typeof CASSATION_PRECEDENTS_DATA)[number]; score: number; matchedTerms: string[] }> = [];
+    for (const prec of CASSATION_PRECEDENTS_DATA) {
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'file', text: prec.fileNumber, weight: 10 },
+          { label: 'statutes', text: (prec.statutoryProvisions || []).join(' '), weight: 9 },
+          { label: 'issue', text: `${prec.legalIssue?.om || ''} ${prec.legalIssue?.am || ''} ${prec.legalIssue?.en || ''}`, weight: 8 },
+          { label: 'principle', text: `${prec.bindingPrinciple?.om || ''} ${prec.bindingPrinciple?.am || ''} ${prec.bindingPrinciple?.en || ''}`, weight: 7 },
+          { label: 'parties', text: `${prec.parties?.om || ''} ${prec.parties?.en || ''}`, weight: 4 },
+        ],
+        {
+          candidateDecisionNumber: prec.fileNumber,
+          candidateArticleNumbers: prec.statutoryProvisions || [],
+        }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 1 && evalRes.score >= 7.5)) {
+        cassHits.push({ prec, score: evalRes.score, matchedTerms: evalRes.matchedTerms });
+      }
+    }
+    cassHits.sort((a, b) => b.score - a.score);
+    for (const hit of cassHits.slice(0, 3)) {
+      const p = hit.prec;
+      scoredSnippets.push({
+        key: `fn_${p.fileNumber}`,
+        score: hit.score,
+        snippet: `🏛️ MURTII DHADDACHA IJIBBAATAA (Vol. ${p.volume}):
+• Galmee Lakkoofsa: Galmee Lakk. ${p.fileNumber}
+• Mana Murtii & Jildii: ${p.courtName?.om || 'Mana Murtii Waliigalaa Federaalaa'} (Jildii ${p.volume})
+• Jechoota Wal-siman: ${hit.matchedTerms.slice(0, 6).join(', ')}
+• Dhimma Seeraa: ${p.legalIssue?.om || p.legalIssue?.en}
+• Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${p.bindingPrinciple?.om || p.bindingPrinciple?.en}
+• Wabii Seeraa: ${(p.statutoryProvisions || []).join(', ')}`,
+      });
+    }
+  }
+
+  // 3b. Score BINDING_STATUTORY_INTERPRETATIONS_DB
+  if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
+    const interpHits: Array<{ item: (typeof BINDING_STATUTORY_INTERPRETATIONS_DB)[number]; score: number; matchedTerms: string[] }> = [];
+    for (const item of BINDING_STATUTORY_INTERPRETATIONS_DB) {
+      const cleanFn = String(item.fileNumber || '').replace(/^Galmee\s*Lakk\.?\s*/i, '').trim();
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'file', text: item.fileNumber, weight: 10 },
+          { label: 'provision', text: `${item.statutoryProvisionInterpreted.codeOrProclamation} ${item.statutoryProvisionInterpreted.om} ${item.statutoryProvisionInterpreted.am} ${item.statutoryProvisionInterpreted.en}`, weight: 9 },
+          { label: 'holding', text: `${item.bindingInterpretationGiven.om} ${item.bindingInterpretationGiven.am} ${item.bindingInterpretationGiven.en}`, weight: 8 },
+        ],
+        {
+          candidateDecisionNumber: cleanFn,
+          candidateArticleNumbers: item.specificArticles || [],
+        }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 1 && evalRes.score >= 8)) {
+        interpHits.push({ item, score: evalRes.score, matchedTerms: evalRes.matchedTerms });
+      }
+    }
+    interpHits.sort((a, b) => b.score - a.score);
+    for (const hit of interpHits.slice(0, 2)) {
+      const it = hit.item;
+      const cleanFn = String(it.fileNumber || '').replace(/^Galmee\s*Lakk\.?\s*/i, '').trim();
+      if (scoredSnippets.some((s) => s.key === `fn_${cleanFn}`)) continue;
+      scoredSnippets.push({
+        key: `fn_${cleanFn}`,
+        score: hit.score,
+        snippet: `🏛️ HIIKKOO SEERAA DIRQISIISAA (${it.fileNumber}, Jildii ${it.volume}):
+• Tumaalee Hiikaman: ${it.statutoryProvisionInterpreted.om} (${it.statutoryProvisionInterpreted.codeOrProclamation})
+• Jechoota Wal-siman: ${hit.matchedTerms.slice(0, 6).join(', ')}
+• Qajeeltoo Dirqisiisaa: ${it.bindingInterpretationGiven.om}`,
+      });
+    }
+  }
+
+  // 3c. Score CASSATION_VOL_1_TO_25_DATA (742 Verified Cassation Precedents) & COMPACT_PRECEDENTS_DATA
+  if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+    const volHits: Array<{ catOm: string; m: (typeof CASSATION_VOL_1_TO_25_DATA)[number]['murtiilee'][number]; score: number; matchedTerms: string[] }> = [];
+    for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+      if (!Array.isArray(cat.murtiilee)) continue;
+      for (const m of cat.murtiilee) {
+        const evalRes = scoreTextAgainstQuery(
+          queryTokens,
+          [
+            { label: 'file', text: m.lakk_galmee, weight: 10 },
+            { label: 'statutes', text: m.seera_caqasame || '', weight: 9 },
+            { label: 'issue', text: `${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`, weight: 8 },
+            { label: 'cat', text: `${cat.categoryOm} ${cat.categoryEn} ${cat.category}`, weight: 4 },
+          ],
+          { candidateDecisionNumber: m.lakk_galmee }
+        );
+        if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 11)) {
+          volHits.push({ catOm: cat.categoryOm, m, score: evalRes.score, matchedTerms: evalRes.matchedTerms });
+        }
+      }
+    }
+    volHits.sort((a, b) => b.score - a.score);
+    for (const hit of volHits.slice(0, 3)) {
+      const m = hit.m;
+      if (scoredSnippets.some((s) => s.key === `fn_${m.lakk_galmee}`)) continue;
+      scoredSnippets.push({
+        key: `fn_${m.lakk_galmee}`,
+        score: hit.score,
+        snippet: `🏛️ MURTII DHADDACHA IJIBBAATAA (Vol 1-25 Index — Galmee Lakk. ${m.lakk_galmee}):
+• Guyyaa / Jildii: ${m.guyyaa_murtii} | Kutaa: ${hit.catOm} | Fuula: ${m.fuula_jildii || m.fuula}
+• Jechoota Wal-siman: ${hit.matchedTerms.slice(0, 6).join(', ')}
+• Qabxii Ijoo: ${m.qabxii_ijoo_om || m.qabxii_ijoo}
+• Seera Caqasame: ${m.seera_caqasame || 'N/A'}`,
+      });
+    }
+  }
+
+  if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
+    for (const cp of COMPACT_PRECEDENTS_DATA) {
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'file', text: cp.caseNumber, weight: 10 },
+          { label: 'tags', text: (cp.tags || []).join(' '), weight: 8 },
+          { label: 'issue', text: `${cp.legalIssueOm} ${cp.legalIssueAm}`, weight: 8 },
+          { label: 'holding', text: `${cp.holdingOm} ${cp.holdingAm}`, weight: 7 },
+        ],
+        { candidateDecisionNumber: cp.caseNumber }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 11)) {
+        if (!scoredSnippets.some((s) => s.key === `fn_${cp.caseNumber}`)) {
+          scoredSnippets.push({
+            key: `fn_${cp.caseNumber}`,
+            score: evalRes.score,
+            snippet: `🏛️ MURTII DHADDACHA IJIBBAATAA (Jildii ${cp.volume} — Galmee Lakk. ${cp.caseNumber}):
+• Mata-duree: ${cp.titleOm}
+• Jechoota Wal-siman: ${evalRes.matchedTerms.slice(0, 6).join(', ')}
+• Qajeeltoo Dirqisiisaa: ${cp.holdingOm}`,
+          });
+        }
       }
     }
   }
 
-  // 3. Match from 1,500+ Official Telegram Cassation Master Archive
+  // 4. Match from curated Telegram Cassation Master Archive
   try {
-    const archiveMatches = findRelevantTelegramPrecedents(query, 3);
+    const archiveMatches = findRelevantTelegramPrecedents(combinedQuery, 4);
     for (const af of archiveMatches) {
-      if (!matchedSnippets.some(s => s.includes(af.fileNumber))) {
+      const fnKey = `fn_${af.fileNumber}`;
+      if (!scoredSnippets.some((s) => s.key === fnKey || s.snippet.includes(af.fileNumber))) {
         const channel = (af.channelHandle || 'seeraai_ethio').replace(/^@/, '');
         const validPostNum = typeof af.postNumber === 'number' && af.postNumber > 0 ? af.postNumber : null;
         const postLink = af.postUrl || (validPostNum ? `https://t.me/${channel}/${validPostNum}` : `https://t.me/${channel}`);
-        matchedSnippets.push(`🏛️ MURTII DHADDACHA IJIBBAATAA (Telegram Legal Archive Record):
+        const afEval = scoreTextAgainstQuery(
+          queryTokens,
+          [
+            { label: 'title', text: `${af.title.om} ${af.title.am} ${af.title.en}`, weight: 9 },
+            { label: 'principle', text: `${af.principle.om} ${af.principle.am} ${af.principle.en}`, weight: 7 },
+            { label: 'articles', text: `${af.keyArticles?.om || ''} ${af.keyArticles?.en || ''}`, weight: 8 },
+          ],
+          { candidateDecisionNumber: af.fileNumber }
+        );
+        scoredSnippets.push({
+          key: fnKey,
+          score: afEval.score,
+          snippet: `🏛️ MURTII DHADDACHA IJIBBAATAA (Telegram Legal Archive Record):
 • Galmee Lakkoofsa: Galmee Lakk. ${af.fileNumber}
 • Mana Murtii & Jildii: Mana Murtii Waliigalaa Federaalaa (${af.volume})
 • Madda Telegram: @${channel}
 • Linkii Postii Telegram: ${postLink}
+• Jechoota Wal-siman: ${afEval.matchedTerms.slice(0, 6).join(', ')}
 • Mata-duree: ${af.title.om}
 • Gabaabina Galmee: ${af.summary.om}
 • Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${af.principle.om}
-• Wabii Seeraa: ${af.keyArticles?.om || ''}`);
-        if (matchedSnippets.length >= 6) break;
+• Wabii Seeraa: ${af.keyArticles?.om || ''}`,
+        });
       }
     }
   } catch {}
 
-  if (matchedSnippets.length === 0) return '';
+  if (scoredSnippets.length === 0) return '';
+
+  scoredSnippets.sort((a, b) => b.score - a.score);
+  const topSnippets = scoredSnippets.slice(0, 7).map((s) => s.snippet);
+
   return `\n\n════════════════════════════════════════════════════════════
 AUTHENTIC ETHIOPIAN & OROMIA STATUTORY & PRECEDENT GROUND TRUTH:
 ════════════════════════════════════════════════════════════\n` +
-    matchedSnippets.join('\n\n') +
+    topSnippets.join('\n\n') +
     `\n════════════════════════════════════════════════════════════\n`;
 }
 
@@ -2296,7 +2566,7 @@ app.post('/api/ai/analyze', aiLimiter, async (req: Request, res: Response) => {
       if (!openAiKey) {
         return res.status(503).json({
           success: false,
-          error: 'OPENAI_API_KEY is not configured or invalid on the server. Renew OPENAI_API_KEY in AI Studio Settings > Secrets or switch to Gemini.',
+          error: 'OpenAI ChatGPT is unavailable. Please use Google Gemini.',
         });
       }
       let openAiRagGrounding = '';
@@ -2304,34 +2574,69 @@ app.post('/api/ai/analyze', aiLimiter, async (req: Request, res: Response) => {
         openAiRagGrounding = retrieveAuthoritativeLegalGrounding(prompt.trim());
       } catch {}
 
+      const targets = langExtraction.targets;
+      const isMultiLang = targets.length > 1;
+      const openAiEvidenceRule = openAiRagGrounding.trim()
+        ? 'EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED. Cite proclamations, articles, and Cassation File Numbers strictly from the grounded sources below.'
+        : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED. Never invent or guess Ethiopian laws, article numbers, or Cassation File Numbers. Begin with "${getLocalizedInsufficientSourcesMessage(outputLang)}".`;
+      const langDirective =
+        targets.length > 1
+          ? `Respond with clearly separated sections for: ${targets.map((c) => getAiOutputLanguageDisplayName(c)).join(', ')}, preserving exact statutory and case numbers identically across each language.`
+          : `Respond strictly in ${outputLangName} (${outputLang}).`;
+
       const openAiModel = getConfiguredOpenAiModel();
       const openai = new (await import('openai')).default({
         apiKey: openAiKey,
-        timeout: 25000,
+        timeout: 28000,
         maxRetries: 1,
       });
-      const openAiUserPrompt = `${context ? `Case Context:\n${context}\n\n` : ''}${openAiRagGrounding ? `${openAiRagGrounding}\n\n` : ''}Legal Question:\n${prompt}`;
-      const completion = await openai.chat.completions.create({
-        model: openAiModel,
-        messages: [
-          {
-            role: 'system',
-            content: withResponseLanguagePolicy(
-              `You are SEERAAI, an expert Ethiopian Federal and Oromia Regional legal AI assistant. Cite verified proclamations, articles, and Cassation precedents strictly from retrieved sources; if verified evidence is insufficient, state "${getLocalizedInsufficientSourcesMessage(outputLang)}".`,
-              outputLang
-            ),
-          },
-          { role: 'user', content: openAiUserPrompt }
-        ],
-        temperature: 0.2,
-      });
-      const responseText = completion.choices[0]?.message?.content || '';
+      const openAiUserPrompt = `${langDirective}\n\n${openAiEvidenceRule}\n\n${context ? `Case Context:\n${context}\n\n` : ''}${openAiRagGrounding ? `${openAiRagGrounding}\n\n` : ''}Legal Question:\n${prompt}\n\nConclude with: "${getLocalizedDisclaimer(outputLang)}"`;
+      const baseSystem =
+        'You are SEERAAI (OpenAI ChatGPT Engine), an expert Ethiopian Federal and Oromia Regional legal AI assistant. Never fabricate laws, article numbers, or court decisions.';
+      const systemContent = isMultiLang ? baseSystem : withResponseLanguagePolicy(baseSystem, outputLang);
+
+      let responseText = '';
+      try {
+        const completionParams: any = {
+          model: openAiModel,
+          messages: [
+            { role: 'system', content: systemContent },
+            { role: 'user', content: openAiUserPrompt },
+          ],
+        };
+        if (supportsOpenAiTemperature(openAiModel)) {
+          completionParams.temperature = 0.2;
+        }
+        const completion = await openai.chat.completions.create(completionParams);
+        responseText = completion.choices[0]?.message?.content?.trim() || '';
+        if (responseText) {
+          clearOpenAiBillingNotice();
+          openAiBillingCooldownUntil = 0;
+        }
+      } catch (oaErr: any) {
+        const mapped = formatOpenAiRouteError(oaErr, outputLang);
+        return res.status(mapped.status).json({
+          success: false,
+          error: mapped.message,
+          provider: `OpenAI (${openAiModel})`,
+        });
+      }
+
+      if (!responseText) {
+        return res.status(502).json({
+          success: false,
+          error: 'OpenAI returned an empty response.',
+          provider: `OpenAI (${openAiModel})`,
+        });
+      }
+
       return res.json({
         success: true,
         data: {
-          response: responseText,
-          openaiResponse: responseText,
+          response: cleanProseAndFormatting(responseText),
+          openaiResponse: cleanProseAndFormatting(responseText),
           outputLanguage: outputLang,
+          outputLanguages: targets,
           mode: 'openai',
           provider: `OpenAI (${openAiModel})`,
           timestamp: new Date().toISOString(),
@@ -2581,10 +2886,17 @@ ENGLISH
 
     // Comprehensive Ethiopian & Oromia Statutory and Cassation Grounding Retrieval
     const legalGrounding = retrieveAuthoritativeLegalGrounding(prompt, context);
+    const terminologyReferenceBlock = buildFoundationalGlossaryPromptBlock({
+      queryText: `${prompt} ${context || ''}`,
+      targetLanguages: targets,
+      maxEntries: 16,
+    });
 
     const fullPrompt = `${languageTargetDirective}
 
 ${specificInstructions}
+
+${terminologyReferenceBlock}
 
 User Legal Request / Source:
 ${prompt}
@@ -2615,20 +2927,14 @@ ${legalGrounding}
     );
 
     const outputText = (response.text || '').trim();
-    const separatedVersions: { om?: string; am?: string; en?: string } = {};
+    let separatedVersions: { om?: string; am?: string; en?: string } = {};
 
     if (!outputText) {
       return res.status(502).json({ error: 'AI model returned an empty response.' });
     }
 
     if (targets.length > 1) {
-      const omMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:AFAN OROMOO|Afaan Oromoo)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-      const amMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:አማርኛ|AMHARIC)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-      const enMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:ENGLISH|English)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-
-      if (omMatch) separatedVersions.om = omMatch[1].trim();
-      if (amMatch) separatedVersions.am = amMatch[1].trim();
-      if (enMatch) separatedVersions.en = enMatch[1].trim();
+      separatedVersions = extractTrilingualSeparatedVersions(outputText);
     } else {
       separatedVersions[targets[0]] = outputText;
     }
@@ -2729,6 +3035,7 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
 
     // Collect structured citations immediately for progressive UI display
     const queryForSources = `${prompt} ${context}`.trim();
+    const streamQueryTokens = analyzeQueryTokens(queryForSources);
     const structuredSources: Array<{
       id: string;
       title: string;
@@ -2741,6 +3048,9 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       channelHandle?: string;
       telegramPostUrl?: string;
       summary: string;
+      matchedTerms?: string[];
+      whyRelevant?: string;
+      relevanceScore?: number;
     }> = [];
 
     // Hybrid Two-Stage Search, Question Understanding & Cassation Comparison
@@ -2773,6 +3083,9 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       channelHandle?: string;
       telegramPostUrl?: string;
       summary: string;
+      matchedTerms?: string[];
+      whyRelevant?: string;
+      relevanceScore?: number;
     }) => {
       const decKey = src.fileNumber ? `fn:${src.fileNumber.trim()}` : '';
       const procKey = src.proclamationNumber ? `pn:${src.proclamationNumber.trim().toLowerCase()}` : '';
@@ -2814,55 +3127,70 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
         articles: (hSrc.articleNumbers || []).join(', '),
         channelHandle: hSrc.channelHandle ? `@${hSrc.channelHandle.replace('@', '')}` : undefined,
         telegramPostUrl: hSrc.telegramPostUrl || hSrc.officialSourceUrl,
-        summary: `${hSrc.whyRelevant ? `[${hSrc.whyRelevant}] ` : ''}${hSrc.holdingOrRule}`,
+        summary: hSrc.holdingOrRule,
+        matchedTerms: hSrc.matchedTerms,
+        whyRelevant: hSrc.whyRelevant,
+        relevanceScore: hSrc.score,
       });
       if (structuredSources.length >= 8) break;
     }
 
-    // 2. Exact Statutory Proclamation matches from OROMIA_AND_FEDERAL_LEGISLATION_DB
+    // 2. Word- & ID-matched Statutory Proclamations from OROMIA_AND_FEDERAL_LEGISLATION_DB
     try {
-      const qLower = queryForSources.toLowerCase();
       if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
+        const supplementalLegs: Array<{ leg: (typeof OROMIA_AND_FEDERAL_LEGISLATION_DB)[number]; score: number; matchedTerms: string[] }> = [];
         for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
-          const numClean = (leg.number || '').toLowerCase();
-          const hit =
-            (numClean.length > 2 && qLower.includes(numClean)) ||
-            (leg.title?.om && qLower.includes(leg.title.om.toLowerCase())) ||
-            (leg.title?.en && qLower.includes(leg.title.en.toLowerCase()));
-          if (hit) {
-            registerSource({
-              id: `leg_${leg.id}`,
-              title: leg.title?.[primaryLang] || leg.title?.om || leg.title?.en || leg.number,
-              sourceType: 'proclamation',
-              jurisdiction: leg.jurisdiction || 'federal',
-              proclamationNumber: leg.number,
-              channelHandle: '@seeraai_ethio',
-              telegramPostUrl: 'https://t.me/seeraai_ethio',
-              summary: leg.summary?.[primaryLang] || leg.summary?.om || leg.summary?.en || '',
-            });
-            if (structuredSources.length >= 10) break;
+          const evalRes = scoreTextAgainstQuery(
+            streamQueryTokens,
+            [
+              { label: 'number', text: leg.number || '', weight: 10 },
+              { label: 'title', text: `${leg.title?.om || ''} ${leg.title?.am || ''} ${leg.title?.en || ''}`, weight: 10 },
+              { label: 'tags', text: (leg.tags || []).join(' '), weight: 8 },
+              { label: 'summary', text: `${leg.summary?.om || ''} ${leg.summary?.en || ''}`, weight: 5 },
+            ],
+            { candidateProclamationNumber: leg.number }
+          );
+          if (leg.status === 'repealed' && evalRes.exactIdHits === 0) continue;
+          if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 12)) {
+            supplementalLegs.push({ leg, score: evalRes.score, matchedTerms: evalRes.matchedTerms });
           }
+        }
+        supplementalLegs.sort((a, b) => b.score - a.score);
+        for (const { leg, score, matchedTerms } of supplementalLegs) {
+          if (structuredSources.length >= 10) break;
+          registerSource({
+            id: `leg_${leg.id}`,
+            title: leg.title?.[primaryLang] || leg.title?.om || leg.title?.en || leg.number,
+            sourceType: 'proclamation',
+            jurisdiction: leg.jurisdiction || 'federal',
+            proclamationNumber: leg.number,
+            channelHandle: '@seeraai_ethio',
+            telegramPostUrl: 'https://t.me/seeraai_ethio',
+            summary: leg.summary?.[primaryLang] || leg.summary?.om || leg.summary?.en || '',
+            matchedTerms,
+            whyRelevant: matchedTerms.length > 0 ? `Matched words: ${matchedTerms.slice(0, 4).join(', ')}` : undefined,
+            relevanceScore: score,
+          });
         }
       }
 
-      // 3. Exact Civil Procedure (SDFHH) article matches
-      const artMatches = qLower.match(/(?:kwt\.?|keeyyata|article|art\.?)\s*(\d+)/gi);
-      if (artMatches) {
-        for (const m of artMatches.slice(0, 3)) {
-          const numMatch = m.match(/\d+/);
-          if (numMatch) {
-            const art = findSDFHHArticle(parseInt(numMatch[0], 10));
-            if (art) {
-              registerSource({
-                id: `sdfhh_${art.number}`,
-                title: `${art.articleLabel} — ${art.titleOm}`,
-                sourceType: 'civil_procedure',
-                jurisdiction: 'federal',
-                proclamationNumber: 'SDFHH (Civil Procedure Code)',
-                articles: art.articleLabel,
-                summary: art.summaryOm,
-              });
-            }
+      // 3. Exact Civil Procedure (SDFHH) article matches (boundary-safe via analyzeQueryTokens)
+      if (streamQueryTokens.articleNumbers.length > 0) {
+        for (const artNo of streamQueryTokens.articleNumbers.slice(0, 3)) {
+          const art = findSDFHHArticle(parseInt(artNo, 10));
+          if (art) {
+            registerSource({
+              id: `sdfhh_${art.number}`,
+              title: `${art.articleLabel} — ${art.titleOm}`,
+              sourceType: 'civil_procedure',
+              jurisdiction: 'federal',
+              proclamationNumber: 'SDFHH (Civil Procedure Code)',
+              articles: art.articleLabel,
+              summary: art.summaryOm,
+              matchedTerms: [`Kwt. ${art.number}`],
+              whyRelevant: `Exact Civil Procedure article match (Kwt. ${art.number})`,
+              relevanceScore: 22,
+            });
           }
         }
       }
@@ -2872,6 +3200,15 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       for (const af of telegramMatches) {
         const channel = af.channelHandle || 'seeraai_ethio';
         const postUrl = af.postUrl || (af.postNumber ? `https://t.me/${channel}/${af.postNumber}` : undefined);
+        const tgEval = scoreTextAgainstQuery(
+          streamQueryTokens,
+          [
+            { label: 'title', text: `${af.title.om} ${af.title.am} ${af.title.en}`, weight: 9 },
+            { label: 'principle', text: `${af.principle.om} ${af.principle.am} ${af.principle.en}`, weight: 7 },
+            { label: 'articles', text: `${af.keyArticles?.om || ''} ${af.keyArticles?.en || ''}`, weight: 8 },
+          ],
+          { candidateDecisionNumber: af.fileNumber }
+        );
         registerSource({
           id: `tg_${af.fileNumber}`,
           title: af.title?.om || af.title?.en || `Galmee Lakk. ${af.fileNumber}`,
@@ -2883,6 +3220,9 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
           channelHandle: `@${channel}`,
           telegramPostUrl: postUrl,
           summary: af.principle?.om || af.summary?.om || '',
+          matchedTerms: tgEval.matchedTerms,
+          whyRelevant: tgEval.matchedTerms.length > 0 ? `Matched words: ${tgEval.matchedTerms.slice(0, 4).join(', ')}` : undefined,
+          relevanceScore: tgEval.score,
         });
       }
     } catch (sourceErr) {
@@ -2899,10 +3239,34 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       indexVersion: hybridSearch.indexVersion,
     });
 
+    const safeStringVal = (val: unknown): string => {
+      if (typeof val === 'string') return val;
+      if (val && typeof val === 'object') {
+        const obj = val as any;
+        return String(obj.om || obj.en || obj.am || obj.summary || obj.title || JSON.stringify(val));
+      }
+      return String(val || '');
+    };
+
     const legalGrounding = retrieveAuthoritativeLegalGrounding(prompt, context);
+    const hybridGroundingBlock = hybridSearch.results.length > 0
+      ? `\nHYBRID RETRIEVED AUTHORITIES RANKED STRICTLY BY QUESTION WORDS:\n${hybridSearch.results
+          .slice(0, 7)
+          .map((hSrc, idx) => {
+            const refId = hSrc.decisionNumber
+              ? `Galmee Lakk. ${hSrc.decisionNumber}${hSrc.volume ? ` (${hSrc.volume})` : ''}`
+              : hSrc.proclamationNumber || hSrc.sourceType;
+            const arts = hSrc.articleNumbers?.length ? ` | Articles: ${hSrc.articleNumbers.join(', ')}` : '';
+            const terms = hSrc.matchedTerms?.length ? ` | Matched Question Terms: ${hSrc.matchedTerms.slice(0, 6).join(', ')}` : '';
+            const rawExcerpt = hSrc.matchedPassages?.[0] || hSrc.holdingOrRule;
+            const excerpt = safeStringVal(rawExcerpt);
+            return `${idx + 1}. [${hSrc.title}] (${refId}${arts}${terms})\n   Relevance: ${hSrc.whyRelevant || 'Word-matched authority'}\n   Verified Rule/Passage: ${excerpt.slice(0, 380)}${hSrc.telegramPostUrl ? `\n   Link: ${hSrc.telegramPostUrl}` : ''}`;
+          })
+          .join('\n')}`
+      : '';
     const contraryNotes = (hybridSearch.contraryAuthorities || []).length > 0
       ? `\nCONTRARY AUTHORITIES / EXCEPTIONS RETRIEVED:\n${(hybridSearch.contraryAuthorities || [])
-          .map((c) => `• ${c.title}: ${c.holdingOrRule.slice(0, 220)}`)
+          .map((c) => `• ${c.title}: ${safeStringVal(c.holdingOrRule).slice(0, 220)}`)
           .join('\n')}`
       : '';
     const comparisonNotes = (hybridSearch.cassationComparisons || []).length > 0
@@ -2911,30 +3275,43 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
           .join('\n')}`
       : '';
 
+    const hasRetrievedEvidence =
+      hybridSearch.results.length > 0 ||
+      structuredSources.length > 0 ||
+      legalGrounding.trim().length > 0;
+
+    const evidenceStatusDirective = hasRetrievedEvidence
+      ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${structuredSources.length} retrieved sources). Ground all citations, statutes, and Cassation holdings strictly in the verified materials below and anchor every analytical paragraph directly to the exact words of User Legal Inquiry.`
+      : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
+CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decision was retrieved from the repository for this exact query.
+- Begin your answer with the exact localized notice (${targets.length > 1 ? 'in each of the 3 languages' : `in ${getAiOutputLanguageDisplayName(primaryLang)}`}): "${getLocalizedInsufficientSourcesMessage(primaryLang)}"
+- Do NOT fabricate, guess, or invent Proclamation numbers, Article numbers, or Cassation File Numbers.
+- Only if genuinely helpful and clearly labeled as "General Ethiopian Legal Principle (Unverified Against Local Repository)" may you discuss broad doctrinal framework while inviting the user to upload or specify the exact statutory text.`;
+
     const formatDirectiveMap: Record<string, string> = {
       direct_full:
         requestedResearchMode === 'fast'
           ? 'FAST MODE: Provide a concise preliminary answer with essential legal citations and mark it preliminary.'
-          : 'DEEP RESEARCH MODE: Follow the 9-part structured framework (A. Legal question and issue, B. Relevant facts, C. Applicable law, D. Cassation decisions, E. Legal interpretation and analysis, F. Contrary arguments and distinctions, G. Application to the facts, H. Conclusion, I. Sources and citations) proportionally with exact pinpoint or Telegram citations, writing all headings and prose in the configured RESPONSE LANGUAGE POLICY language.',
+          : 'DEEP RESEARCH MODE: Follow the 9-part veteran jurist framework (A. Legal question and issue, B. Relevant facts vs missing facts, C. Applicable law & statutory hierarchy, D. Cassation decisions & factual comparison, E. Legal interpretation, elements, burden of proof & limitation periods, F. Contrary arguments and exceptions, G. Application to the facts, H. Conclusion & forum/remedies, I. Sources and citations), writing all headings and prose in the target language(s).',
       bullets:
-        'Present each legal conclusion, statute article, and cassation holding in crisp, numbered and bulleted points across the 4 mandatory sections.',
+        'Present each legal conclusion, statutory element, burden of proof point, and Cassation holding in crisp, numbered and bulleted sections grounded in the user inquiry.',
       provisions_only:
-        'Prioritize exact Proclamation numbers, Code articles, sub-articles, and binding Federal/Oromia Cassation File Numbers with Ratio Decidendi.',
+        'Prioritize exact Proclamation numbers, Code articles, sub-articles, and binding Federal/Oromia Cassation File Numbers with verbatim scope and Ratio Decidendi.',
       advice_steps:
-        'Focus heavily on procedural timelines, court jurisdiction, evidence checklists, and concrete litigation action steps alongside the governing law.',
+        'Focus heavily on procedural timelines, limitation periods, court jurisdiction, evidence checklists, and concrete litigation steps alongside the governing law.',
     };
     const formatDirective = formatDirectiveMap[responseFormat] || formatDirectiveMap.direct_full;
 
     let languageTargetDirective = '';
     if (targets.length === 1) {
       const targetName = getAiOutputLanguageDisplayName(targets[0]);
-      languageTargetDirective = `Generate the entire legal response EXCLUSIVELY in ${targetName} (${targets[0]}).`;
+      languageTargetDirective = `Generate the entire deep legal response EXCLUSIVELY in ${targetName} (${targets[0]}).`;
     } else if (targets.length === 2) {
       const t1 = targets[0] === 'om' ? 'AFAN OROMOO' : targets[0] === 'am' ? 'አማርኛ' : 'ENGLISH';
       const t2 = targets[1] === 'om' ? 'AFAN OROMOO' : targets[1] === 'am' ? 'አማርኛ' : 'ENGLISH';
-      languageTargetDirective = `Generate two clearly separated sections with identical legal meaning:\n━━━━━━━━━━━━━━━━━━\n${t1}\n━━━━━━━━━━━━━━━━━━\n...\n\n━━━━━━━━━━━━━━━━━━\n${t2}\n━━━━━━━━━━━━━━━━━━\n...`;
+      languageTargetDirective = `Generate TWO complete, clearly separated sections with identical legal citations and identical jurist rigor:\n━━━━━━━━━━━━━━━━━━\n${t1}\n━━━━━━━━━━━━━━━━━━\n...\n\n━━━━━━━━━━━━━━━━━━\n${t2}\n━━━━━━━━━━━━━━━━━━\n...`;
     } else {
-      languageTargetDirective = `Generate THREE clearly separated versions (━━━━━━━━━━━━━━━━━━\nAFAN OROMOO\n━━━━━━━━━━━━━━━━━━, ━━━━━━━━━━━━━━━━━━\nአማርኛ\n━━━━━━━━━━━━━━━━━━, ━━━━━━━━━━━━━━━━━━\nENGLISH\n━━━━━━━━━━━━━━━━━━) with identical verified legal citations.`;
+      languageTargetDirective = `Generate THREE complete, clearly separated versions — one full deep veteran-jurist legal analysis in each of the 3 languages — preserving exact Proclamation, Article, and Cassation File Numbers identically across all 3:\n━━━━━━━━━━━━━━━━━━\nAFAN OROMOO\n━━━━━━━━━━━━━━━━━━\n[Full response in Afaan Oromoo]\n\n━━━━━━━━━━━━━━━━━━\nአማርኛ\n━━━━━━━━━━━━━━━━━━\n[Full response in Amharic]\n\n━━━━━━━━━━━━━━━━━━\nENGLISH\n━━━━━━━━━━━━━━━━━━\n[Full response in English]`;
     }
 
     const historyBlock =
@@ -2948,20 +3325,23 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
 
     const fullPrompt = `${languageTargetDirective}
 
+${evidenceStatusDirective}
+
 Jurisdiction Scope: ${jurisdiction}.
 Response Style Directive: ${formatDirective}
 
 MANDATORY CASSATION CITATION PROTOCOL:
-Whenever referencing any verified Cassation Decision, state File Number, Court & Volume, Telegram source (@seeraai_ethio and Post URL if supplied in retrieved sources), and Ratio Decidendi.
+Whenever referencing any retrieved Cassation Decision, state File Number, Court & Volume, Telegram source (@seeraai_ethio and Post URL if supplied in retrieved sources), Ratio Decidendi, and how the material facts compare or differ from the user's case.
 
 ${terminologyDirective}
 
-Conclude with the mandatory disclaimer: "${getLocalizedDisclaimer(primaryLang)}".
-Do NOT output markdown hashes (#) or stray asterisks (*) around headings; write clean numbered headings in ${getAiOutputLanguageDisplayName(primaryLang)}.
+Conclude with the mandatory disclaimer: "${getLocalizedDisclaimer(primaryLang)}" (or localized in each section when producing multiple languages).
+Do NOT output markdown hashes (#) or stray asterisks (*) around headings; write clean numbered/lettered headings.
 ${historyBlock}
 User Legal Inquiry:
 ${prompt}
 ${context ? `\nAdditional Case Facts / Uploaded Record:\n${context}` : ''}
+${hybridGroundingBlock}
 ${legalGrounding}
 ${comparisonNotes}
 ${contraryNotes}`;
@@ -2993,106 +3373,175 @@ ${contraryNotes}`;
     let lastStreamErr: any = null;
     const webGroundingLinks: Array<{ title: string; uri: string }> = [];
 
-    for (const model of candidateModels) {
-      if (aborted) break;
-      const attemptPlans = !isGoogleSearchInCooldown()
-        ? [
-            { useGoogleSearch: true, useThinking: true },
-            { useGoogleSearch: false, useThinking: true },
-            { useGoogleSearch: false, useThinking: false },
-          ]
-        : [
-            { useGoogleSearch: false, useThinking: true },
-            { useGoogleSearch: false, useThinking: false },
-          ];
+    const requestedAiProvider =
+      typeof req.body?.aiProvider === 'string' ? req.body.aiProvider.trim().toLowerCase() : 'auto';
+    const openAiKey = getConfiguredOpenAiApiKey();
+    const canTryOpenAi =
+      Boolean(openAiKey) &&
+      (requestedAiProvider === 'openai' ||
+        (!isOpenAiBillingCooldownActive() && !getWorkflowEngineStatus().openaiBillingBlocked));
 
-      for (const plan of attemptPlans) {
+    if (requestedAiProvider !== 'openai') {
+      for (const model of candidateModels) {
         if (aborted) break;
-        try {
-          const isGemini4 = model.startsWith('gemini-4');
-          const governedStreamInstruction =
-            targets.length === 1
-              ? withResponseLanguagePolicy(TRILINGUAL_SYSTEM_INSTRUCTION, primaryLang)
-              : TRILINGUAL_SYSTEM_INSTRUCTION;
-          const config: any = {
-            systemInstruction: governedStreamInstruction,
-            abortSignal: abortController.signal,
-            ...(plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
-          };
+        const attemptPlans = !isGoogleSearchInCooldown()
+          ? [
+              { useGoogleSearch: true, useThinking: true },
+              { useGoogleSearch: false, useThinking: true },
+              { useGoogleSearch: false, useThinking: false },
+            ]
+          : [
+              { useGoogleSearch: false, useThinking: true },
+              { useGoogleSearch: false, useThinking: false },
+            ];
 
-          // Gemini 4 models MUST NOT receive temperature/topP/topK or thinkingBudget
-          if (!isGemini4) {
-            config.temperature = 0.2;
-          }
+        for (const plan of attemptPlans) {
+          if (aborted) break;
+          try {
+            const isGemini4 = model.startsWith('gemini-4');
+            const governedStreamInstruction =
+              targets.length === 1
+                ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang)
+                : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
+            const config: any = {
+              systemInstruction: governedStreamInstruction,
+              abortSignal: abortController.signal,
+              ...(plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
+            };
 
-          if (plan.useThinking) {
-            if (isGemini4) {
-              config.thinkingConfig = {
-                thinkingLevel: isThinkingMode ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
-              };
-            } else if (model === 'gemini-3.1-flash-lite') {
-              config.thinkingConfig = {
-                thinkingLevel: ThinkingLevel.MINIMAL,
-              };
-            }
-          }
-
-          const stream = await activeAi.models.generateContentStream({
-            model,
-            contents: fullPrompt,
-            config,
-          });
-
-          let emittedForModel = '';
-          for await (const chunk of stream) {
-            if (aborted) break;
-            const delta = typeof chunk.text === 'string' ? chunk.text : '';
-            if (delta) {
-              emittedForModel += delta;
-              accumulatedText += delta;
-              sendEvent('chunk', { delta, model });
+            // Gemini 4 models MUST NOT receive temperature/topP/topK or thinkingBudget
+            if (!isGemini4) {
+              config.temperature = 0.2;
             }
 
-            const gChunks = (chunk as any).candidates?.[0]?.groundingMetadata?.groundingChunks;
-            if (Array.isArray(gChunks)) {
-              for (const c of gChunks) {
-                if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
-                  webGroundingLinks.push({
-                    title: c.web.title || 'Madda Web/Grounding',
-                    uri: c.web.uri,
-                  });
+            if (plan.useThinking) {
+              if (isGemini4) {
+                config.thinkingConfig = {
+                  thinkingLevel: isThinkingMode ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
+                };
+              } else if (model === 'gemini-3.1-flash-lite') {
+                config.thinkingConfig = {
+                  thinkingLevel: ThinkingLevel.MINIMAL,
+                };
+              }
+            }
+
+            const stream = await activeAi.models.generateContentStream({
+              model,
+              contents: fullPrompt,
+              config,
+            });
+
+            let emittedForModel = '';
+            for await (const chunk of stream) {
+              if (aborted) break;
+              const delta = typeof chunk.text === 'string' ? chunk.text : '';
+              if (delta) {
+                emittedForModel += delta;
+                accumulatedText += delta;
+                sendEvent('chunk', { delta, model });
+              }
+
+              const gChunks = (chunk as any).candidates?.[0]?.groundingMetadata?.groundingChunks;
+              if (Array.isArray(gChunks)) {
+                for (const c of gChunks) {
+                  if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
+                    webGroundingLinks.push({
+                      title: c.web.title || 'Madda Web/Grounding',
+                      uri: c.web.uri,
+                    });
+                  }
                 }
               }
             }
-          }
 
+            if (aborted) break;
+            if (emittedForModel.trim().length > 0) {
+              usedModel = model;
+              fallbackUsed = model !== requestedModel;
+              break;
+            }
+          } catch (streamErr: any) {
+            if (aborted || abortController.signal.aborted) break;
+            lastStreamErr = streamErr;
+            const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
+            if (plan.useGoogleSearch && !isModelQuota) {
+              console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
+            } else {
+              console.info(
+                `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback:`,
+                redactGeminiError(streamErr).slice(0, 180)
+              );
+            }
+            if (accumulatedText.trim().length > 0) {
+              usedModel = model;
+              break;
+            }
+            if (isModelQuota) break; // Move to next model
+          }
+        }
+
+        if (usedModel || accumulatedText.trim().length > 0) break;
+      }
+    }
+
+    // OpenAI ChatGPT Fallback (or explicit OpenAI stream request) preserving identical RAG & Anti-Fabrication guard
+    if (!aborted && accumulatedText.trim().length === 0 && canTryOpenAi) {
+      const openAiModel = getConfiguredOpenAiModel();
+      try {
+        sendEvent('phase', {
+          phase: 'streaming',
+          label:
+            primaryLang === 'am'
+              ? `OpenAI (${openAiModel}) በተለዋጭ የሕግ ትንታኔ በማዘጋጀት ላይ...`
+              : primaryLang === 'en'
+                ? `Streaming grounded legal analysis via OpenAI (${openAiModel})...`
+                : `OpenAI (${openAiModel}) fayyadamuun xiinxala seeraa qopheessaa jira...`,
+        });
+
+        const OpenAIModule = (await import('openai')).default;
+        const openai = new OpenAIModule({ apiKey: openAiKey, timeout: 30000, maxRetries: 1 });
+        const streamSystemInstruction =
+          targets.length === 1
+            ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang)
+            : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
+
+        const openAiStreamParams: any = {
+          model: openAiModel,
+          stream: true,
+          messages: [
+            { role: 'system', content: streamSystemInstruction },
+            { role: 'user', content: fullPrompt },
+          ],
+        };
+        if (supportsOpenAiTemperature(openAiModel)) {
+          openAiStreamParams.temperature = 0.2;
+        }
+
+        const oaStream = await openai.chat.completions.create(openAiStreamParams, {
+          signal: abortController.signal,
+        });
+        for await (const part of oaStream as any) {
           if (aborted) break;
-          if (emittedForModel.trim().length > 0) {
-            usedModel = model;
-            fallbackUsed = model !== requestedModel;
-            break;
+          const delta = part?.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            accumulatedText += delta;
+            sendEvent('chunk', { delta, model: `openai:${openAiModel}` });
           }
-        } catch (streamErr: any) {
-          if (aborted || abortController.signal.aborted) break;
-          lastStreamErr = streamErr;
-          const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
-          if (plan.useGoogleSearch && !isModelQuota) {
-            console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
-          } else {
-            console.info(
-              `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback:`,
-              redactGeminiError(streamErr).slice(0, 180)
-            );
-          }
-          if (accumulatedText.trim().length > 0) {
-            usedModel = model;
-            break;
-          }
-          if (isModelQuota) break; // Move to next model
+        }
+        if (accumulatedText.trim().length > 0) {
+          clearOpenAiBillingNotice();
+          openAiBillingCooldownUntil = 0;
+          usedModel = `OpenAI (${openAiModel})`;
+          fallbackUsed = requestedAiProvider !== 'openai';
+        }
+      } catch (oaStreamErr: any) {
+        if (!aborted && !abortController.signal.aborted) {
+          const mappedOa = formatOpenAiRouteError(oaStreamErr, primaryLang);
+          lastStreamErr = lastStreamErr || new Error(mappedOa.message);
+          console.info('[Legal Stream] OpenAI fallback notice:', mappedOa.message.slice(0, 180));
         }
       }
-
-      if (usedModel || accumulatedText.trim().length > 0) break;
     }
 
     // Append Google Search grounding links cleanly if collected
@@ -3107,27 +3556,20 @@ ${contraryNotes}`;
     // Surface real AI unavailability if nothing streamed from live models
     if (!aborted && accumulatedText.trim().length === 0) {
       const safeErr = redactGeminiError(lastStreamErr);
-      const isQuotaErr = safeErr.includes('429') || safeErr.toLowerCase().includes('quota');
+      const isQuotaErr = safeErr.includes('429') || safeErr.toLowerCase().includes('quota') || safeErr.toLowerCase().includes('credits');
       sendEvent('error', {
         message: getLocalizedAiUnavailableMessage(targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE),
-        detail: safeErr ? safeErr.slice(0, 200) : undefined,
+        detail: safeErr ? safeErr.slice(0, 220) : undefined,
         status: isQuotaErr ? 429 : 503,
       });
       return;
     }
 
     if (!aborted) {
-      const separatedVersions: { om?: string; am?: string; en?: string } = {};
-      if (targets.length > 1) {
-        const omMatch = accumulatedText.match(/━━━━━━━━━━━━━━━━━━\s*(?:AFAN OROMOO|Afaan Oromoo)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-        const amMatch = accumulatedText.match(/━━━━━━━━━━━━━━━━━━\s*(?:አማርኛ|AMHARIC)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-        const enMatch = accumulatedText.match(/━━━━━━━━━━━━━━━━━━\s*(?:ENGLISH|English)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-        if (omMatch) separatedVersions.om = omMatch[1].trim();
-        if (amMatch) separatedVersions.am = amMatch[1].trim();
-        if (enMatch) separatedVersions.en = enMatch[1].trim();
-      } else {
-        separatedVersions[targets[0]] = accumulatedText.trim();
-      }
+      const separatedVersions: { om?: string; am?: string; en?: string } =
+        targets.length > 1
+          ? extractTrilingualSeparatedVersions(accumulatedText)
+          : { [targets[0]]: accumulatedText.trim() };
 
       const qualityChecklist = evaluateAnswerQuality({
         analysis: questionAnalysis,
@@ -3230,7 +3672,15 @@ MANDATORY LEGAL TRANSLATION RULES:
 6. Output ONLY the pure translated legal text. Do NOT include introductions, notes, disclaimers, web links, or 4-section Q&A headers.`;
     }
 
+    const translationTerminologyBlock = buildFoundationalGlossaryPromptBlock({
+      queryText: sourceText,
+      targetLanguages: [finalSourceLang, finalTargetLang],
+      maxEntries: 16,
+    });
+
     const prompt = `${translationDirective}
+
+${translationTerminologyBlock}
 
 SOURCE LEGAL TEXT:
 """
@@ -3758,10 +4208,17 @@ app.post('/api/analyze-decision', aiLimiter, async (req: Request, res: Response)
 
     const outputLang = extractValidatedOutputLanguage(req.body).language;
     const grounding = retrieveAuthoritativeLegalGrounding(documentContent.slice(0, 3000));
+    const decisionTerminology = buildFoundationalGlossaryPromptBlock({
+      queryText: documentContent.slice(0, 2000),
+      targetLanguages: ['om', 'am', 'en'],
+      maxEntries: 14,
+    });
     const systemInstruction = `You are a Supreme Court Cassation Bench legal analyst reviewing Ethiopian Federal and Oromia court decisions.
 Analyze the provided court decision for legal accuracy, compliance with Cassation precedents, and potential errors.
 Identify if the decision adheres to the legal principles (ratio decidendi) found in the provided precedents and verified statutory grounding.
 Never fabricate Ethiopian proclamations, Civil/Criminal Code article numbers, or Cassation file numbers. If a verified statutory or precedent source is missing, explicitly state: "${getLocalizedInsufficientSourcesMessage(outputLang)}".
+
+${decisionTerminology}
 
 STRICT FORMATTING RULES:
 • DO NOT USE ASTERISKS (*) or HASH (#) symbols.
@@ -4152,10 +4609,21 @@ ENGLISH
       languageTargetDirective = `Generate separate matching versions for each of the selected languages: ${targets.join(', ')}.`;
     }
 
+    const docTerminologyBlock =
+      analysisType !== 'extract_text'
+        ? buildFoundationalGlossaryPromptBlock({
+            queryText: `${fileText || ''} ${customInstructions || ''}`,
+            targetLanguages: targets,
+            maxEntries: 16,
+          })
+        : '';
+
     const promptText = `TASK: Document Analysis for "${fileName}"
 ${languageTargetDirective}
 
 ${taskGuidance}
+
+${docTerminologyBlock}
 
 ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}` : ''}
 `;
@@ -4243,17 +4711,80 @@ ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}
       const openAiModel = getConfiguredOpenAiModel();
       const OpenAIModule = (await import('openai')).default;
       const openai = new OpenAIModule({ apiKey: openAiKey, timeout: 30000, maxRetries: 1 });
-      const openAiContent = `${promptText}\n\nDOCUMENT TEXT CONTEXT:\n${fileText || '(Document binary attached for analysis)'}`;
-      const completion = await openai.chat.completions.create({
-        model: openAiModel,
-        messages: [
-          { role: 'system', content: docSystemInstruction },
-          { role: 'user', content: openAiContent }
-        ],
-        temperature: 0.15,
-      });
-      outputText = completion.choices[0]?.message?.content || '';
-      modelUsed = `ChatGPT (OpenAI ${openAiModel})`;
+
+      const attachedList =
+        files && Array.isArray(files) && files.length > 0
+          ? files.filter((f) => f.fileData && f.mimeType)
+          : fileData && mimeType
+            ? [{ fileData, mimeType, fileName }]
+            : [];
+      const imageAttachments = attachedList.filter((f) => String(f.mimeType).startsWith('image/'));
+      const nonImageBinaryWithoutText =
+        attachedList.some((f) => !String(f.mimeType).startsWith('image/')) &&
+        !(fileText && typeof fileText === 'string' && fileText.trim());
+
+      if (nonImageBinaryWithoutText) {
+        return res.status(400).json({
+          error:
+            primaryLang === 'am'
+              ? 'OpenAI ሞዴል በPDF/Office ፋይል ውስጥ ያለውን ጽሑፍ ለመተንተን መጀመሪያ OCR መውጣት አለበት ወይም Google Gemini ይጠቀሙ።'
+              : primaryLang === 'en'
+                ? 'Extract text with Legal OCR first before analyzing non-image PDF/Office files with OpenAI, or select Google Gemini multimodal.'
+                : 'OpenAI faayila PDF/Office dubbisuuf dura Legal OCR fayyadamuun barreeffama baasaa ykn Google Gemini filadhaa.',
+        });
+      }
+
+      let openAiRagGrounding = '';
+      try {
+        openAiRagGrounding = retrieveAuthoritativeLegalGrounding(
+          `${customInstructions || ''} ${fileName || ''} ${(fileText || '').slice(0, 1200)}`.trim()
+        );
+      } catch {}
+
+      const openAiContentText = [
+        promptText,
+        openAiRagGrounding ? openAiRagGrounding : '',
+        fileText && fileText.trim()
+          ? `DOCUMENT SOURCE TEXT / CONTEXT:\n${fileText.trim()}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const userMessageContent: any =
+        imageAttachments.length > 0
+          ? [
+              { type: 'text', text: openAiContentText },
+              ...imageAttachments.slice(0, 4).map((img) => ({
+                type: 'image_url',
+                image_url: { url: `data:${img.mimeType};base64,${img.fileData}` },
+              })),
+            ]
+          : openAiContentText;
+
+      try {
+        const completionParams: any = {
+          model: openAiModel,
+          messages: [
+            { role: 'system', content: docSystemInstruction },
+            { role: 'user', content: userMessageContent },
+          ],
+        };
+        if (supportsOpenAiTemperature(openAiModel)) {
+          completionParams.temperature = 0.15;
+        }
+        const completion = await openai.chat.completions.create(completionParams);
+        outputText = completion.choices[0]?.message?.content?.trim() || '';
+        if (!outputText) {
+          return res.status(502).json({ error: 'OpenAI returned an empty document analysis response.' });
+        }
+        clearOpenAiBillingNotice();
+        openAiBillingCooldownUntil = 0;
+        modelUsed = `ChatGPT (OpenAI ${openAiModel})`;
+      } catch (oaErr: any) {
+        const mapped = formatOpenAiRouteError(oaErr, primaryLang);
+        return res.status(mapped.status).json({ error: mapped.message });
+      }
     } else {
       const response = await generateWithModelFallback({ parts }, docSystemInstruction, {
         modelTier,
@@ -4268,13 +4799,7 @@ ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}
 
     let separatedVersions: { om?: string; am?: string; en?: string } = {};
     if (targets.length > 1) {
-      const omMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:AFAN OROMOO|Afaan Oromoo)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-      const amMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:አማርኛ|AMHARIC)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-      const enMatch = outputText.match(/━━━━━━━━━━━━━━━━━━\s*(?:ENGLISH|English)\s*━━━━━━━━━━━━━━━━━━([\s\S]*?)(?=━━━━━━━━━━━━━━━━━━|$)/i);
-
-      if (omMatch) separatedVersions.om = omMatch[1].trim();
-      if (amMatch) separatedVersions.am = amMatch[1].trim();
-      if (enMatch) separatedVersions.en = enMatch[1].trim();
+      separatedVersions = extractTrilingualSeparatedVersions(outputText);
     } else {
       separatedVersions[targets[0]] = outputText.trim();
     }
@@ -4291,7 +4816,7 @@ ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}
     });
   } catch (error: any) {
     console.error('Document analysis error:', error);
-    return res.status(500).json({ error: error.message || 'Document analysis failed' });
+    return res.status(error?.status || 500).json({ error: error.message || 'Document analysis failed' });
   }
 });
 
@@ -4347,8 +4872,16 @@ ${a!.keyRulesOm.map(r => '  - ' + r).join('\n')}`).join('\n\n') + '\n═══�
       }
     }
 
+    const qaTerminologyBlock = buildFoundationalGlossaryPromptBlock({
+      queryText: `${question} ${contextContent.slice(0, 2000)}`,
+      targetLanguages: ['om', 'am', 'en'],
+      maxEntries: 14,
+    });
+
     const prompt = `You are an expert Ethiopian Advocate, Legal Consultant, and Senior Counsel specializing in Ethiopian statutory law, Civil Code of 1960, Labor Proclamation No. 1156/2019, Commercial Code No. 1243/2021, and Federal Supreme Court Cassation Decisions.
 A citizen or legal client has asked a specific, important legal question regarding a legal template or drafted contract.
+
+${qaTerminologyBlock}
 
 LEGAL CONTEXT / DRAFTED DOCUMENT:
 """
@@ -5608,30 +6141,49 @@ const COMPREHENSIVE_STATUTORY_CITATIONS = [
 function scanTextForLegalCitations(inputText: string, targetLang: string = 'om', maxResults: number = 8) {
   if (!inputText || inputText.trim().length === 0) return [];
 
-  const rawLower = inputText.toLowerCase();
+  const queryTokens = analyzeQueryTokens(inputText);
+  if (
+    queryTokens.allTokens.length === 0 &&
+    queryTokens.articleNumbers.length === 0 &&
+    queryTokens.proclamationNumbers.length === 0 &&
+    queryTokens.caseNumbers.length === 0
+  ) {
+    return [];
+  }
+
+  const langKey = (targetLang === 'am' || targetLang === 'en' ? targetLang : 'om') as 'om' | 'am' | 'en';
   const suggestions: any[] = [];
-  const matchedIds = new Set<string>();
+  const seenKeys = new Set<string>();
 
-  // 1. Direct keyword scanning over statutory knowledge base
+  const registerSuggestion = (item: any, dedupKey: string) => {
+    if (seenKeys.has(dedupKey) || seenKeys.has(`id:${item.id}`)) return;
+    seenKeys.add(dedupKey);
+    seenKeys.add(`id:${item.id}`);
+    suggestions.push(item);
+  };
+
+  // 1. Word- & boundary-safe scan over COMPREHENSIVE_STATUTORY_CITATIONS
   for (const item of COMPREHENSIVE_STATUTORY_CITATIONS) {
-    let score = 0;
-    let matchedKeyword = '';
-
-    for (const kw of item.keywords) {
-      if (rawLower.includes(kw.toLowerCase())) {
-        score += kw.length > 5 ? 15 : 10;
-        if (!matchedKeyword) matchedKeyword = kw;
+    const evalRes = scoreTextAgainstQuery(
+      queryTokens,
+      [
+        { label: 'article', text: `${item.articleNumber} ${item.proclamationNumber} ${item.lawTitle}`, weight: 9 },
+        { label: 'keywords', text: (item.keywords || []).join(' '), weight: 10 },
+        { label: 'title', text: `${item.title.om} ${item.title.am} ${item.title.en}`, weight: 8 },
+        { label: 'summary', text: `${item.summary.om} ${item.summary.am} ${item.summary.en}`, weight: 5 },
+      ],
+      {
+        candidateArticleNumbers: [item.articleNumber],
+        candidateProclamationNumber: item.proclamationNumber,
       }
-    }
+    );
 
-    // Explicit article number mention bonus
-    const artNumOnly = item.articleNumber.replace(/[^\d]/g, '');
-    if (artNumOnly && rawLower.includes(artNumOnly)) {
-      score += 25;
-    }
+    if (evalRes.exactIdHits === 0 && evalRes.substantiveHitCount === 0) continue;
+    if (evalRes.score < 5) continue;
 
-    if (score > 0) {
-      suggestions.push({
+    const topKw = evalRes.matchedPhrases[0] || evalRes.matchedTerms[0] || item.articleNumber;
+    registerSuggestion(
+      {
         id: item.id,
         lawTitle: item.lawTitle,
         proclamationNumber: item.proclamationNumber,
@@ -5639,78 +6191,235 @@ function scanTextForLegalCitations(inputText: string, targetLang: string = 'om',
         category: item.category,
         jurisdiction: item.jurisdiction,
         badgeEmoji: item.badgeEmoji,
-        title: item.title[targetLang as 'om' | 'am' | 'en'] || item.title.om,
-        summary: item.summary[targetLang as 'om' | 'am' | 'en'] || item.summary.om,
+        title: item.title[langKey] || item.title.om,
+        summary: item.summary[langKey] || item.summary.om,
         insertText: item.insertText,
         cassationRef: item.cassationRef,
-        matchedKeyword: matchedKeyword || 'Statute match',
-        relevanceScore: score,
-      });
-      matchedIds.add(item.id);
-    }
+        matchedKeyword: topKw,
+        matchedTerms: evalRes.matchedTerms.slice(0, 6),
+        relevanceScore: evalRes.score,
+      },
+      `proc:${item.proclamationNumber.toLowerCase()}|art:${item.articleNumber.toLowerCase()}`
+    );
   }
 
-  // 2. Scan OROMIA_AND_FEDERAL_LEGISLATION_DB for matches
+  // 2. Scan OROMIA_AND_FEDERAL_LEGISLATION_DB using stemmed trilingual word matching
   if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
     for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
-      if (matchedIds.has(leg.id)) continue;
-      const numMatch = leg.number && rawLower.includes(leg.number.toLowerCase());
-      const titleMatch = (leg.title?.om && rawLower.includes(leg.title.om.toLowerCase())) ||
-        (leg.title?.en && rawLower.includes(leg.title.en.toLowerCase())) ||
-        (leg.title?.am && rawLower.includes(leg.title.am.toLowerCase()));
-      const tagMatch = Array.isArray(leg.tags) && leg.tags.some(t => rawLower.includes(t.toLowerCase()));
+      const fullArticlesText = Array.isArray(leg.fullTextArticles)
+        ? leg.fullTextArticles
+            .map((a) => `${a.articleNumber} ${a.title || ''} ${a.content?.om || ''} ${a.content?.am || ''} ${a.content?.en || ''}`)
+            .join(' ')
+        : '';
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'number', text: leg.number || '', weight: 10 },
+          { label: 'title', text: `${leg.title?.om || ''} ${leg.title?.am || ''} ${leg.title?.en || ''}`, weight: 9 },
+          { label: 'tags', text: (leg.tags || []).join(' '), weight: 8 },
+          { label: 'summary', text: `${leg.summary?.om || ''} ${leg.summary?.am || ''} ${leg.summary?.en || ''} ${leg.keyPrinciples?.om || ''}`, weight: 6 },
+          { label: 'articles', text: fullArticlesText, weight: 5 },
+        ],
+        {
+          candidateProclamationNumber: leg.number,
+          candidateArticleNumbers: Array.isArray(leg.fullTextArticles)
+            ? leg.fullTextArticles.map((a) => a.articleNumber)
+            : [],
+        }
+      );
 
-      if (numMatch || titleMatch || tagMatch) {
-        suggestions.push({
+      if (evalRes.exactIdHits === 0 && evalRes.substantiveHitCount === 0) continue;
+      let score = evalRes.score;
+      if (leg.status === 'repealed' && evalRes.exactIdHits === 0) {
+        score -= 12;
+      }
+      if (score < 6) continue;
+
+      const bestArticle =
+        Array.isArray(leg.fullTextArticles) && leg.fullTextArticles.length > 0
+          ? leg.fullTextArticles
+              .map((a) => ({
+                art: a,
+                s: scoreTextAgainstQuery(
+                  queryTokens,
+                  [
+                    { label: 'a', text: `${a.articleNumber} ${a.title || ''}`, weight: 8 },
+                    { label: 'b', text: `${a.content?.om || ''} ${a.content?.am || ''} ${a.content?.en || ''}`, weight: 6 },
+                  ],
+                  { candidateArticleNumbers: [a.articleNumber] }
+                ).score,
+              }))
+              .sort((x, y) => y.s - x.s)[0]?.art
+          : undefined;
+
+      const rawArtNo = bestArticle?.articleNumber ? String(bestArticle.articleNumber).trim() : '';
+      const artLabel = rawArtNo
+        ? /^(?:kwt|keeyyata|keewwata|art|አንቀጽ)/i.test(rawArtNo)
+          ? rawArtNo
+          : `Kwt. ${rawArtNo}`
+        : 'Seera Guutuu';
+      const titleBase = leg.title?.[langKey] || leg.title?.om || leg.number;
+      const summaryBase =
+        (bestArticle && (bestArticle.content?.[langKey] || bestArticle.content?.om)) ||
+        leg.summary?.[langKey] ||
+        leg.summary?.om ||
+        '';
+      const statusPrefix = leg.status === 'repealed' ? '[HAQAMEERA / Repealed] ' : '';
+
+      registerSuggestion(
+        {
           id: leg.id,
           lawTitle: leg.title?.om || leg.title?.en || leg.number,
           proclamationNumber: leg.number,
-          articleNumber: leg.fullTextArticles && leg.fullTextArticles[0] ? leg.fullTextArticles[0].articleNumber : 'Seera Guutuu',
+          articleNumber: artLabel,
           category: leg.category,
           jurisdiction: leg.jurisdiction,
           badgeEmoji: leg.jurisdiction === 'oromia' ? '🌳' : '🏛️',
-          title: leg.title?.[targetLang as 'om' | 'am' | 'en'] || leg.title?.om || leg.number,
-          summary: leg.summary?.[targetLang as 'om' | 'am' | 'en'] || leg.summary?.om || '',
-          insertText: `Bu'uura ${leg.number} (${leg.title?.om || leg.title?.en}) tiin`,
+          title: `${statusPrefix}${titleBase}`,
+          summary: summaryBase,
+          insertText: `Bu'uura ${leg.number} (${leg.title?.om || leg.title?.en})${bestArticle ? ` Keeyyata ${bestArticle.articleNumber}` : ''} tiin`,
           cassationRef: leg.jurisdiction === 'oromia' ? 'Dhaddacha Ijibbaataa Oromiyaa' : 'Dhaddacha Ijibbaataa Federaalaa',
-          matchedKeyword: leg.number,
-          relevanceScore: numMatch ? 30 : 15,
-        });
-        matchedIds.add(leg.id);
-      }
+          matchedKeyword: evalRes.matchedPhrases[0] || evalRes.matchedTerms[0] || leg.number,
+          matchedTerms: evalRes.matchedTerms.slice(0, 6),
+          relevanceScore: Number(score.toFixed(2)),
+        },
+        `leg:${leg.number.toLowerCase()}`
+      );
     }
   }
 
-  // 3. Scan CASSATION_PRECEDENTS_DATA for matching binding ratios
+  // 3. Scan SDFHH_ARTICLES_DATABASE (Civil Procedure Code)
+  if (Array.isArray(SDFHH_ARTICLES_DATABASE)) {
+    for (const art of SDFHH_ARTICLES_DATABASE) {
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'art', text: `${art.articleLabel} SDFHH`, weight: 9 },
+          { label: 'title', text: `${art.titleOm} ${art.titleAm || ''} ${art.titleEn}`, weight: 9 },
+          { label: 'summary', text: `${art.summaryOm} ${(art.keyRulesOm || []).join(' ')} ${(art.crossReferences || []).join(' ')}`, weight: 6 },
+        ],
+        {
+          candidateArticleNumbers: [String(art.number)],
+          candidateProclamationNumber: '52/1958',
+        }
+      );
+
+      if (evalRes.exactIdHits === 0 && (evalRes.substantiveHitCount === 0 || evalRes.score < 7)) continue;
+
+      registerSuggestion(
+        {
+          id: `sdfhh_${art.number}`,
+          lawTitle: 'Seera Adeemsa Falmii Hariiroo Hawaasaa (SDFHH)',
+          proclamationNumber: 'Labsii 52/1958',
+          articleNumber: `Keeyyata ${art.number}`,
+          category: 'procedure_evidence',
+          jurisdiction: 'federal',
+          badgeEmoji: '📜',
+          title: langKey === 'en' ? `${art.articleLabel}: ${art.titleEn}` : langKey === 'am' && art.titleAm ? `${art.articleLabel}: ${art.titleAm}` : `${art.articleLabel}: ${art.titleOm}`,
+          summary: `${art.summaryOm}${(art.keyRulesOm || []).length ? ` — ${art.keyRulesOm[0]}` : ''}`,
+          insertText: `Bu'uura SDFHH Keeyyata ${art.number} (${art.titleOm}) tiin`,
+          cassationRef: (art.crossReferences || [])[0] || 'Dhaddacha Ijibbaataa Federaalaa',
+          matchedKeyword: evalRes.matchedPhrases[0] || evalRes.matchedTerms[0] || art.articleLabel,
+          matchedTerms: evalRes.matchedTerms.slice(0, 6),
+          relevanceScore: evalRes.score,
+        },
+        `sdfhh:${art.number}`
+      );
+    }
+  }
+
+  // 4. Scan CASSATION_PRECEDENTS_DATA for keyword-, article-, and file-matched binding ratios
   if (Array.isArray(CASSATION_PRECEDENTS_DATA)) {
     for (const prec of CASSATION_PRECEDENTS_DATA) {
-      const fileMatch = prec.fileNumber && rawLower.includes(prec.fileNumber.toLowerCase());
-      const ratioMatch = (prec.legalIssue?.om && rawLower.includes(prec.legalIssue.om.toLowerCase())) ||
-        (prec.bindingPrinciple?.om && rawLower.includes(prec.bindingPrinciple.om.toLowerCase()));
-      const volMatch = prec.volume && (rawLower.includes(`jildii ${prec.volume}`) || rawLower.includes(`vol ${prec.volume}`));
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'file', text: prec.fileNumber, weight: 10 },
+          { label: 'statutes', text: (prec.statutoryProvisions || []).join(' '), weight: 9 },
+          { label: 'issue', text: `${prec.legalIssue?.om || ''} ${prec.legalIssue?.am || ''} ${prec.legalIssue?.en || ''}`, weight: 8 },
+          { label: 'principle', text: `${prec.bindingPrinciple?.om || ''} ${prec.bindingPrinciple?.am || ''} ${prec.bindingPrinciple?.en || ''}`, weight: 7 },
+          { label: 'parties', text: `${prec.parties?.om || ''} ${prec.parties?.en || ''}`, weight: 4 },
+        ],
+        {
+          candidateDecisionNumber: prec.fileNumber,
+          candidateArticleNumbers: prec.statutoryProvisions || [],
+        }
+      );
 
-      if (fileMatch || ratioMatch || volMatch) {
-        suggestions.push({
+      if (evalRes.exactIdHits === 0 && (evalRes.substantiveHitCount === 0 || evalRes.score < 7.5)) continue;
+
+      const catMap: Record<string, string> = {
+        sdfhh: 'procedure_evidence',
+        procedure: 'procedure_evidence',
+        civil: 'civil_contract',
+        contract: 'civil_contract',
+        labor: 'labor',
+        property: 'property_land',
+        commercial: 'commercial_tax',
+        family: 'family',
+        criminal: 'criminal',
+        sdfy: 'criminal',
+      };
+
+      registerSuggestion(
+        {
           id: `cass_${prec.fileNumber}`,
           lawTitle: `Murtii Dhaddacha Ijibbaataa Galmee Lakk. ${prec.fileNumber}`,
           proclamationNumber: `Jildii ${prec.volume}`,
           articleNumber: (prec.statutoryProvisions || []).join(', ') || 'Ratio Decidendi',
-          category: prec.category || 'procedure_evidence',
-          jurisdiction: 'federal',
+          category: catMap[prec.category] || 'procedure_evidence',
+          jurisdiction: prec.courtJurisdiction === 'oromia' ? 'oromia' : 'federal',
           badgeEmoji: '⚖️',
-          title: `Murtii Ijibbaataa: ${prec.legalIssue?.om || prec.parties?.om || prec.fileNumber}`,
-          summary: prec.bindingPrinciple?.om || prec.parties?.om || '',
+          title: `Murtii Ijibbaataa: ${prec.legalIssue?.[langKey] || prec.legalIssue?.om || prec.parties?.om || prec.fileNumber}`,
+          summary: prec.bindingPrinciple?.[langKey] || prec.bindingPrinciple?.om || prec.parties?.om || '',
           insertText: `Bu'uura Murtii Dhaddacha Ijibbaataa Jildii ${prec.volume} Galmee Lakk. ${prec.fileNumber} tiin`,
           cassationRef: `Galmee Lakk. ${prec.fileNumber} (Jildii ${prec.volume})`,
-          matchedKeyword: fileMatch ? prec.fileNumber : `Jildii ${prec.volume}`,
-          relevanceScore: fileMatch ? 40 : 20,
-        });
-      }
+          matchedKeyword: evalRes.matchedPhrases[0] || evalRes.matchedTerms[0] || prec.fileNumber,
+          matchedTerms: evalRes.matchedTerms.slice(0, 6),
+          relevanceScore: evalRes.score,
+        },
+        `cass:${prec.fileNumber}`
+      );
     }
   }
 
-  // Sort by highest relevance score
-  suggestions.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  // 5. Scan curated Telegram Master Archive precedents
+  try {
+    const tgMatches = findRelevantTelegramPrecedents(inputText, 4);
+    for (const af of tgMatches) {
+      const evalRes = scoreTextAgainstQuery(
+        queryTokens,
+        [
+          { label: 'title', text: `${af.title.om} ${af.title.am} ${af.title.en}`, weight: 9 },
+          { label: 'principle', text: `${af.principle.om} ${af.principle.am} ${af.principle.en}`, weight: 7 },
+          { label: 'articles', text: `${af.keyArticles?.om || ''} ${af.keyArticles?.en || ''}`, weight: 8 },
+        ],
+        { candidateDecisionNumber: af.fileNumber }
+      );
+      registerSuggestion(
+        {
+          id: `tg_${af.fileNumber}`,
+          lawTitle: `Galmee Ijibbaataa Lakk. ${af.fileNumber} (${af.volume})`,
+          proclamationNumber: af.volume,
+          articleNumber: af.keyArticles?.[langKey] || af.keyArticles?.om || 'Ratio Decidendi',
+          category: 'procedure_evidence',
+          jurisdiction: 'federal',
+          badgeEmoji: '⚖️',
+          title: af.title[langKey] || af.title.om || af.title.en,
+          summary: af.principle[langKey] || af.principle.om || af.summary.om,
+          insertText: `Bu'uura Murtii Dhaddacha Ijibbaataa Galmee Lakk. ${af.fileNumber} (${af.volume}) tiin`,
+          cassationRef: `Galmee Lakk. ${af.fileNumber} (${af.volume})`,
+          matchedKeyword: evalRes.matchedPhrases[0] || evalRes.matchedTerms[0] || af.fileNumber,
+          matchedTerms: evalRes.matchedTerms.slice(0, 6),
+          relevanceScore: Math.max(8, evalRes.score),
+        },
+        `cass:${af.fileNumber}`
+      );
+    }
+  } catch {}
+
+  // Sort by highest word-relevance score
+  suggestions.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
   return suggestions.slice(0, maxResults);
 }
 
@@ -5727,11 +6436,18 @@ app.post('/api/citations/finder', aiLimiter, async (req: Request, res: Response)
     // 1. Run ultra-fast local ground-truth scan
     let suggestions = scanTextForLegalCitations(text, targetLang, maxResults);
 
-    // 2. If suggestions are few and useAiFallback is true, invoke Gemini to extract deeper citations
-    if (suggestions.length < 3 && useAiFallback && text.trim().length > 15) {
+    // 2. If suggestions are few and useAiFallback is true, invoke Gemini only for multi-word substantive legal scenarios
+    const finderTokens = analyzeQueryTokens(text);
+    const hasSubstantiveContext =
+      finderTokens.substantiveTokens.length >= 2 ||
+      finderTokens.articleNumbers.length > 0 ||
+      finderTokens.proclamationNumbers.length > 0;
+    if (suggestions.length < 3 && useAiFallback && hasSubstantiveContext && text.trim().length > 15) {
       try {
-        const aiPrompt = `Identify specific Ethiopian and Oromia legal articles, proclamations (e.g. Civil Code 1960, Labor Proc 1156/2019, Civil Procedure Code SDFHH, Land Proc 248/2015, Commercial Code 1243/2021, Family Code), and binding Cassation Precedent file numbers for this scenario or query:
+        const aiPrompt = `Identify specific Ethiopian and Oromia legal articles and proclamations (e.g. Civil Code 1960, Labor Proc 1156/2019, Civil Procedure Code SDFHH, Land Proc 248/2015, Commercial Code 1243/2021, Family Code) strictly grounded in the words of this scenario or query:
 "${text}"
+
+CRITICAL ACCURACY RULE: Never invent or guess article numbers or Cassation file numbers. Omit cassationRef unless you are 100% certain of an exact real Federal Supreme Court Cassation file number. If the text is non-legal or meaningless, return [].
 
 Return a JSON array of objects with schema:
 [
@@ -5746,11 +6462,11 @@ Return a JSON array of objects with schema:
     "title": "Short title in ${targetLang === 'om' ? 'Afaan Oromoo' : targetLang === 'am' ? 'Amharic' : 'English'}",
     "summary": "Clear explanation of article rule in ${targetLang === 'om' ? 'Afaan Oromoo' : targetLang === 'am' ? 'Amharic' : 'English'}",
     "insertText": "Standard formal citation clause to insert into legal document",
-    "cassationRef": "Binding Cassation volume or file number if applicable",
-    "matchedKeyword": "key legal term identified"
+    "cassationRef": "Verified Cassation volume or file number if applicable, else empty string",
+    "matchedKeyword": "exact key legal term from the query"
   }
 ]
-Return ONLY valid JSON. Zero imaginary article numbers.`;
+Return ONLY valid JSON. Zero imaginary article or case numbers.`;
 
         const aiResult = await generateWithModelFallback(
           aiPrompt,
@@ -5770,6 +6486,7 @@ Return ONLY valid JSON. Zero imaginary article numbers.`;
               if (item.articleNumber && !suggestions.some(s => s.articleNumber === item.articleNumber)) {
                 suggestions.push({
                   ...item,
+                  matchedTerms: item.matchedKeyword ? [item.matchedKeyword] : finderTokens.substantiveTokens.slice(0, 3),
                   relevanceScore: 18,
                 });
               }
@@ -6326,18 +7043,22 @@ app.get('/api/cases/:caseId/audio-recordings', authenticateUser, authorizeCourtS
 // Dual AI Legal Analysis Endpoint supporting Google Gemini and OpenAI ChatGPT
 const handleDualAiAnalyze = async (req: Request, res: Response) => {
   console.log(`[AI Dual Analyze] Received request: ${req.method} ${req.url} - Provider: ${req.body?.modelProvider}`);
+  const langExtraction = extractValidatedOutputLanguage(req.body);
+  const outputLang = langExtraction.language;
+  const targets = langExtraction.targets;
+  const isMultiLang = targets.length > 1;
+  const requestedProvider = String(req.body?.modelProvider || 'gemini').toLowerCase();
+
   try {
     const { prompt, modelProvider = 'gemini' } = req.body;
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ success: false, error: 'Gaaffii ykn qabiyyee seeraa galchuun dirqama (Prompt is required)' });
     }
 
-    const langExtraction = extractValidatedOutputLanguage(req.body);
-    const outputLang = langExtraction.language;
     const cleanPrompt = prompt.trim();
     let responseText = '';
     let providerName = 'Google Gemini (SEERAAI Engine)';
-    
+
     // Sanitize OpenAI Key using shared server helper
     const openAiKey = getConfiguredOpenAiApiKey();
 
@@ -6345,7 +7066,7 @@ const handleDualAiAnalyze = async (req: Request, res: Response) => {
       if (!openAiKey) {
         return res.status(503).json({
           success: false,
-          error: 'OPENAI_API_KEY is not configured or invalid on the server. Please select Google Gemini or renew OPENAI_API_KEY in Settings > Secrets.',
+          error: 'OpenAI ChatGPT is unavailable. Please select Google Gemini.',
         });
       }
       let openAiRagGrounding = '';
@@ -6353,44 +7074,58 @@ const handleDualAiAnalyze = async (req: Request, res: Response) => {
         openAiRagGrounding = retrieveAuthoritativeLegalGrounding(cleanPrompt);
       } catch {}
 
+      const evidenceRule = openAiRagGrounding.trim()
+        ? 'EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED. Ground statutory & Cassation citations strictly in retrieved sources below.'
+        : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED. Never invent or guess Ethiopian laws, article numbers, or Cassation File Numbers. Begin with "${getLocalizedInsufficientSourcesMessage(outputLang)}".`;
+      const langDirective = isMultiLang
+        ? `Generate clearly separated sections for each language: ${targets.map((c) => getAiOutputLanguageDisplayName(c)).join(', ')}.`
+        : `Respond strictly in ${getAiOutputLanguageDisplayName(outputLang)} (${outputLang}).`;
+
       const openAiModel = getConfiguredOpenAiModel();
       const OpenAIModule = (await import('openai')).default;
       const openai = new OpenAIModule({
         apiKey: openAiKey,
-        timeout: 25000,
+        timeout: 28000,
         maxRetries: 1,
       });
 
-      const completion = await openai.chat.completions.create({
+      const baseSys =
+        'You are SEERAAI (OpenAI ChatGPT Engine), an Ethiopian and Oromia legal research assistant. Provide accurate statutory analysis citing verified proclamations, regulations, and Cassation precedents strictly from grounded sources only.';
+      const completionParams: any = {
         model: openAiModel,
         messages: [
           {
             role: 'system',
-            content: withResponseLanguagePolicy(
-              'You are SEERAAI (OpenAI ChatGPT Engine), an Ethiopian and Oromia legal research assistant. Provide accurate statutory analysis citing verified proclamations, regulations, and Cassation precedents strictly from grounded sources only.',
-              outputLang
-            ),
+            content: isMultiLang ? baseSys : withResponseLanguagePolicy(baseSys, outputLang),
           },
           {
             role: 'user',
-            content: openAiRagGrounding
-              ? `${openAiRagGrounding}\n\nLegal Question:\n${cleanPrompt}`
-              : cleanPrompt,
-          }
+            content: `${langDirective}\n\n${evidenceRule}\n\n${openAiRagGrounding ? `${openAiRagGrounding}\n\n` : ''}Legal Question:\n${cleanPrompt}`,
+          },
         ],
-        temperature: 0.2,
-      });
-      responseText = completion.choices[0]?.message?.content || '';
+      };
+      if (supportsOpenAiTemperature(openAiModel)) {
+        completionParams.temperature = 0.2;
+      }
+
+      const completion = await openai.chat.completions.create(completionParams);
+      responseText = completion.choices[0]?.message?.content?.trim() || '';
       if (!responseText) {
         return res.status(502).json({ success: false, error: 'OpenAI returned an empty response.' });
       }
+      clearOpenAiBillingNotice();
+      openAiBillingCooldownUntil = 0;
       providerName = `OpenAI (${openAiModel})`;
     } else {
       // Standard Google Gemini Legal Intelligence Mode (Fast & Responsive)
+      let gemRagGrounding = '';
+      try {
+        gemRagGrounding = retrieveAuthoritativeLegalGrounding(cleanPrompt);
+      } catch {}
       const geminiRes = await generateWithModelFallback(
-        cleanPrompt,
-        'You are SEERAAI, an Ethiopian and Oromia legal AI assistant. Structure your response clearly in 4 sections: 1. Summary, 2. Legal Analysis (Constitution, Proclamations, Articles), 3. Actionable Remedies, 4. Disclaimer.',
-        { modelTier: 'gemini-4-hydrogen', outputLanguage: outputLang },
+        gemRagGrounding ? `${gemRagGrounding}\n\nLegal Question:\n${cleanPrompt}` : cleanPrompt,
+        'You are SEERAAI, an Ethiopian and Oromia legal AI assistant. Never fabricate laws or citations. Structure your response clearly in 4 sections: 1. Summary, 2. Legal Analysis (Constitution, Proclamations, Articles), 3. Actionable Remedies, 4. Disclaimer.',
+        { modelTier: 'gemini-4-hydrogen', outputLanguage: isMultiLang ? undefined : outputLang },
         req
       );
       responseText = geminiRes.text || '';
@@ -6404,12 +7139,17 @@ const handleDualAiAnalyze = async (req: Request, res: Response) => {
       data: {
         response: cleanedText,
         outputLanguage: outputLang,
+        outputLanguages: targets,
         provider: providerName,
-        timestamp: new Date().toISOString()
-      }
+        timestamp: new Date().toISOString(),
+      },
     });
   } catch (err: any) {
     console.error('Dual AI integration error:', err);
+    if (requestedProvider === 'openai' || isOpenAiBillingError(err)) {
+      const mapped = formatOpenAiRouteError(err, outputLang);
+      return res.status(mapped.status).json({ success: false, error: mapped.message });
+    }
     const msg = err?.message || String(err);
     const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
     const status = isQuota ? 503 : 500;
@@ -6423,10 +7163,15 @@ const handleDualAiAnalyze = async (req: Request, res: Response) => {
 app.post('/api/ai/dual-analyze', aiLimiter, handleDualAiAnalyze);
 app.post('/api/ai/dual-analysis', aiLimiter, handleDualAiAnalyze);
 
-app.get('/api/seeraai/workflow/status', (_req: Request, res: Response) => {
+app.get('/api/seeraai/workflow/status', async (req: Request, res: Response) => {
+  const live = req.query?.live === 'true' || req.query?.live === '1';
+  const refresh = req.query?.refresh === 'true' || req.query?.refresh === '1';
+  const langParam = typeof req.query?.lang === 'string' ? req.query.lang : undefined;
+  const lang = extractValidatedOutputLanguage({ outputLanguage: langParam }).language;
+  const status = live ? await probeWorkflowEngineStatus(lang, refresh) : getWorkflowEngineStatus();
   return res.json({
     success: true,
-    status: getWorkflowEngineStatus(),
+    status,
   });
 });
 
@@ -6448,6 +7193,7 @@ app.post('/api/seeraai/workflow', optionalAuthenticateUser, aiLimiter, async (re
       });
     }
     const outputLanguage = langExtraction.language;
+    const targets = langExtraction.targets;
 
     if (!prompt || prompt.length > 20000) {
       return res.status(400).json({
@@ -6481,8 +7227,9 @@ app.post('/api/seeraai/workflow', optionalAuthenticateUser, aiLimiter, async (re
       prompt,
       context,
       mode,
-      outputLanguage,
-      language: outputLanguage,
+      outputLanguage: targets.length > 1 ? undefined : outputLanguage,
+      outputLanguages: targets.length > 1 ? targets : [outputLanguage],
+      language: targets.length > 1 ? undefined : outputLanguage,
       telegramChatId: hasTelegramTarget ? String(rawChatId).trim() : undefined,
       saveToFirebase: false,
     });
@@ -6493,7 +7240,8 @@ app.post('/api/seeraai/workflow', optionalAuthenticateUser, aiLimiter, async (re
     });
   } catch (err: any) {
     console.error('[SEERAAI Workflow] Execution error:', err?.message || err);
-    return res.status(500).json({
+    const statusCode = Number(err?.status) >= 400 && Number(err?.status) < 600 ? Number(err.status) : 500;
+    return res.status(statusCode).json({
       success: false,
       error: err?.message || 'SEERAAI workflow execution error',
     });
@@ -7651,6 +8399,52 @@ let telegramLastError: string | null = null;
 let telegramLastErrorDate: string | null = null;
 let isBotLaunching = false;
 let pollingConflictCount = 0;
+let telegramBotUsername: string | null = null;
+let telegramBotId: number | null = null;
+let telegramUpdatesReceived = 0;
+let telegramLastUpdateAt: string | null = null;
+let telegramLastUpdateType: string | null = null;
+let telegramLastReplyAt: string | null = null;
+let telegramLastReplyError: string | null = null;
+let telegramAdminFirestoreBlockedUntil = 0;
+
+function isTelegramAdminFirestoreAvailable(): boolean {
+  return Date.now() >= telegramAdminFirestoreBlockedUntil;
+}
+
+function handleTelegramAdminFirestoreFailure(err: any, context: string) {
+  const code = Number(err?.code);
+  const msg = String(err?.message || err || '');
+  if (
+    code === 5 ||
+    code === 7 ||
+    msg.includes('NOT_FOUND') ||
+    msg.includes('PERMISSION_DENIED') ||
+    msg.includes('timed out')
+  ) {
+    telegramAdminFirestoreBlockedUntil = Date.now() + 5 * 60 * 1000;
+  } else {
+    console.warn(`[Telegram Firestore ${context}]:`, redactTelegramSecrets(msg).slice(0, 200));
+  }
+}
+
+async function telegramFirestoreRace<T>(op: Promise<T>, label: string, timeoutMs = 1500): Promise<T | null> {
+  if (!isTelegramAdminFirestoreAvailable()) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      op,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+  } catch (err: any) {
+    handleTelegramAdminFirestoreFailure(err, label);
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 // In-memory deduplication map for serverless webhook retries (update_id -> processedAt)
 const processedTelegramUpdates = new Map<number, number>();
@@ -7691,18 +8485,16 @@ function recordTelegramUserQueryStats(userId: string, username?: string) {
   inMemoryTelegramUserStats.set(userId, current);
 
   const adminDb = getSafeAdminFirestore();
-  if (adminDb) {
-    adminDb.collection('telegram_user_stats').doc(userId).set({
-      queryCount: FieldValue.increment(1),
-      username: username || 'Anonymous',
-      lastActiveAt: FieldValue.serverTimestamp()
-    }, { merge: true }).catch((err: any) => {
-      // Gracefully handle Firestore standby without throwing or logging uncaught error
-      const msg = String(err?.message || err);
-      if (!msg.includes('5 NOT_FOUND') && !msg.includes('PERMISSION_DENIED')) {
-        console.warn('[Telegram Stats Tracker Standby]:', redactTelegramSecrets(msg));
-      }
-    });
+  if (adminDb && isTelegramAdminFirestoreAvailable()) {
+    void telegramFirestoreRace(
+      adminDb.collection('telegram_user_stats').doc(userId).set({
+        queryCount: FieldValue.increment(1),
+        username: username || 'Anonymous',
+        lastActiveAt: FieldValue.serverTimestamp()
+      }, { merge: true }),
+      'stats-write',
+      1500
+    );
   }
 }
 
@@ -7723,7 +8515,7 @@ async function writeTelegramAuditLog(entry: {
   clientSource?: string;
 }) {
   const adminDb = getSafeAdminFirestore();
-  if (!adminDb) return;
+  if (!adminDb || !isTelegramAdminFirestoreAvailable()) return;
   try {
     const determinedStatusCode =
       entry.statusCode ??
@@ -7743,26 +8535,30 @@ async function writeTelegramAuditLog(entry: {
           : 'Telegram Server'
         : 'Telegram Bot (Polling)');
 
-    await adminDb.collection('telegram_logs').add({
-      updateId: entry.updateId ?? null,
-      mode: entry.mode,
-      status: entry.status,
-      statusCode: determinedStatusCode,
-      httpStatus: determinedStatusCode,
-      clientSource: determinedSource,
-      action: entry.action || (entry.mode === 'webhook' ? 'Serverless Webhook' : 'Long Polling'),
-      updateType: entry.updateType || 'message',
-      chatId: entry.chatId ?? null,
-      userId: entry.userId ?? null,
-      username: entry.username || 'Anonymous',
-      bodySummary: entry.bodySummary ? String(entry.bodySummary).substring(0, 300) : '',
-      answerSummary: entry.answerSummary ? String(entry.answerSummary).substring(0, 300) : '',
-      error: entry.error ? redactTelegramSecrets(entry.error).substring(0, 400) : null,
-      ...(entry.ip ? { ip: entry.ip } : {}),
-      timestamp: new Date().toISOString()
-    });
+    await telegramFirestoreRace(
+      adminDb.collection('telegram_logs').add({
+        updateId: entry.updateId ?? null,
+        mode: entry.mode,
+        status: entry.status,
+        statusCode: determinedStatusCode,
+        httpStatus: determinedStatusCode,
+        clientSource: determinedSource,
+        action: entry.action || (entry.mode === 'webhook' ? 'Serverless Webhook' : 'Long Polling'),
+        updateType: entry.updateType || 'message',
+        chatId: entry.chatId ?? null,
+        userId: entry.userId ?? null,
+        username: entry.username || 'Anonymous',
+        bodySummary: entry.bodySummary ? String(entry.bodySummary).substring(0, 300) : '',
+        answerSummary: entry.answerSummary ? String(entry.answerSummary).substring(0, 300) : '',
+        error: entry.error ? redactTelegramSecrets(entry.error).substring(0, 400) : null,
+        ...(entry.ip ? { ip: entry.ip } : {}),
+        timestamp: new Date().toISOString()
+      }),
+      'audit-log',
+      1500
+    );
   } catch (e: any) {
-    console.warn('[Telegram Log Write Notice]:', e?.message || e);
+    handleTelegramAdminFirestoreFailure(e, 'audit-log');
   }
 }
 
@@ -7833,6 +8629,8 @@ async function startTelegramBotEngine(options: { forcePolling?: boolean; isBoot?
     let botInfo: any = null;
     try {
       botInfo = await botInstance.telegram.getMe();
+      telegramBotUsername = botInfo?.username || null;
+      telegramBotId = typeof botInfo?.id === 'number' ? botInfo.id : null;
     } catch (getMeErr: any) {
       const getMeMsg = redactTelegramSecrets(getMeErr?.message || String(getMeErr));
       console.warn('[Telegram Engine Network Standby]: Telegram API getMe deferred (network reset/offline):', getMeMsg);
@@ -7898,14 +8696,13 @@ async function startTelegramBotEngine(options: { forcePolling?: boolean; isBoot?
 
     console.log(`[Telegram Engine] Connecting to Telegram Bot @${botInfo.username} (${botInfo.first_name})...`);
 
-    // In long-polling mode, we MUST clear any webhook on Telegram first before calling getUpdates.
-    // drop_pending_updates: false ensures user queries currently in the queue are preserved!
+    // In long-polling mode, ALWAYS ensure any webhook is cleared so getUpdates receives messages cleanly.
     if (webhookInfo?.url) {
       console.log(`[Telegram Engine] Clearing webhook (${webhookInfo.url}) to activate live Long-Polling...`);
-      await botInstance.telegram.deleteWebhook({ drop_pending_updates: false }).catch((e) => {
-        console.warn('[Telegram Engine Webhook Delete Warning]:', redactTelegramSecrets(e?.message || String(e)));
-      });
     }
+    await botInstance.telegram.deleteWebhook({ drop_pending_updates: false }).catch((e) => {
+      console.warn('[Telegram Engine Webhook Delete Warning]:', redactTelegramSecrets(e?.message || String(e)));
+    });
     console.log('[Telegram Engine] Webhook cleared. Launching Telegraf long-polling listener...');
 
     pollingConflictCount = 0;
@@ -7988,7 +8785,10 @@ function stopTelegramBotEngine() {
 // Safe Telegram Message Helpers (Handles markdown entity parsing 400 errors gracefully)
 async function safeTelegramReply(ctx: any, text: string, options: any = {}) {
   try {
-    return await ctx.reply(text, options);
+    const sent = await ctx.reply(text, options);
+    telegramLastReplyAt = new Date().toISOString();
+    telegramLastReplyError = null;
+    return sent;
   } catch (err: any) {
     const msg = err?.message || String(err);
     if (msg.includes('can\'t parse entities') || err?.code === 400 || err?.response?.error_code === 400) {
@@ -7996,8 +8796,19 @@ async function safeTelegramReply(ctx: any, text: string, options: any = {}) {
       const plainOpts = { ...options };
       delete plainOpts.parse_mode;
       const cleanText = text.replace(/[*_`[\]]/g, '');
-      return await ctx.reply(cleanText, plainOpts).catch((e: any) => console.warn('[SafeReply Fallback Warning]:', redactTelegramSecrets(e?.message || String(e))));
+      try {
+        const sentFallback = await ctx.reply(cleanText, plainOpts);
+        telegramLastReplyAt = new Date().toISOString();
+        telegramLastReplyError = null;
+        return sentFallback;
+      } catch (e: any) {
+        const safeErr = redactTelegramSecrets(e?.message || String(e));
+        telegramLastReplyError = safeErr;
+        console.warn('[SafeReply Fallback Warning]:', safeErr);
+        return undefined;
+      }
     }
+    telegramLastReplyError = redactTelegramSecrets(msg);
     throw err;
   }
 }
@@ -8022,9 +8833,21 @@ async function safeSendMessage(telegram: any, chatId: string | number, text: str
 if (TELEGRAM_TOKEN) {
   botInstance = new Telegraf(TELEGRAM_TOKEN);
 
+  // Diagnostic counter middleware (non-PII; records update receipt before downstream handlers)
+  botInstance.use(async (ctx, next) => {
+    telegramUpdatesReceived += 1;
+    telegramLastUpdateAt = new Date().toISOString();
+    telegramLastUpdateType = String(ctx?.updateType || 'unknown');
+    await next();
+  });
+
   // Global Telegraf error boundary so serverless updates never reject unhandled
   botInstance.catch((err: any, ctx: any) => {
-    console.error('[Telegram Bot Global Catch]:', redactTelegramSecrets(err?.message || String(err)), 'updateType:', ctx?.updateType);
+    const safeErr = redactTelegramSecrets(err?.message || String(err));
+    telegramLastError = safeErr;
+    telegramLastErrorDate = new Date().toISOString();
+    telegramLastReplyError = safeErr;
+    console.error('[Telegram Bot Global Catch]:', safeErr, 'updateType:', ctx?.updateType);
   });
 
   // Bot Commands & Handlers (ALL async handlers strictly await Telegram API calls for serverless compatibility)
@@ -8057,10 +8880,14 @@ if (TELEGRAM_TOKEN) {
       const prompt = 'Give a brief Daily Legal Motivation (Akkamitti haqni fi seeraqabeessummaan jireenya hawaasummaa keessatti murteessaa akka taate) in Afaan Oromoo, grounded in Ethiopian constitutional principles and justice.';
       const systemInstruction = 'Ati SEERAAI Bot dha. Ergaa kakaasaa gabaabaa (Daily Legal Motivation) seera bu\'uura godhate Afaan Oromoon qopheessi.';
 
-      const aiResult = await generateWithModelFallback(
-        [{ role: 'user', parts: [{ text: prompt }] }],
-        systemInstruction,
-        { modelTier: 'gemini-4-hydrogen', skipQualityCheck: true }
+      const aiResult = await telegramWithTimeout(
+        generateWithModelFallback(
+          [{ role: 'user', parts: [{ text: prompt }] }],
+          systemInstruction,
+          { modelTier: 'gemini-4-hydrogen', skipQualityCheck: true, enableGoogleSearch: false, perAttemptTimeoutMs: 10000 }
+        ),
+        16000,
+        'Telegram /hiwot'
       );
 
       await safeTelegramReply(ctx, `🌟 *Kaayyoo & Kakaasaa Seeraa Har'aa (Daily Legal Motivation):*\n\n${aiResult.text}`, { parse_mode: 'Markdown' });
@@ -8074,18 +8901,22 @@ if (TELEGRAM_TOKEN) {
   botInstance.command('stats', async (ctx) => {
     const userId = ctx.from?.id ? String(ctx.from.id) : 'unknown';
     const name = ctx.from?.first_name || 'Fayyadamaa';
-    let queryCount = 0;
+    let queryCount = inMemoryTelegramUserStats.get(userId)?.queryCount || 0;
 
     try {
       const adminDb = getSafeAdminFirestore();
-      if (adminDb) {
-        const docSnap = await adminDb.collection('telegram_user_stats').doc(userId).get();
-        if (docSnap.exists) {
-          queryCount = docSnap.data()?.queryCount || 0;
+      if (adminDb && isTelegramAdminFirestoreAvailable()) {
+        const docSnap = await telegramFirestoreRace(
+          adminDb.collection('telegram_user_stats').doc(userId).get(),
+          'stats-read',
+          1500
+        );
+        if (docSnap?.exists) {
+          queryCount = Math.max(queryCount, Number(docSnap.data()?.queryCount || 0));
         }
       }
     } catch (e: any) {
-      console.warn('[Telegram /stats] Notice: Could not read user stats from Firestore:', e?.message || e);
+      handleTelegramAdminFirestoreFailure(e, 'stats-read');
     }
 
     await safeTelegramReply(
@@ -8230,16 +9061,16 @@ Consensus qorannoo seeraa geggeessuuf ajaja kana fayyadamaa!`;
   ): Promise<AiOutputLanguage> => {
     const cached = telegramUserOutputLanguageMemory.get(userId);
     if (cached) return cached;
-    if (adminDb && userId !== 'unknown') {
-      try {
-        const snap = await adminDb.collection('telegram_user_stats').doc(userId).get();
-        const stored = snap.exists ? snap.data()?.defaultOutputLanguage : undefined;
-        if (isValidAiOutputLanguage(stored)) {
-          telegramUserOutputLanguageMemory.set(userId, stored);
-          return stored;
-        }
-      } catch {
-        // Fallback to default without blocking Telegram replies
+    if (adminDb && userId !== 'unknown' && isTelegramAdminFirestoreAvailable()) {
+      const snap = await telegramFirestoreRace(
+        adminDb.collection('telegram_user_stats').doc(userId).get(),
+        'lang-read',
+        1500
+      );
+      const stored = snap?.exists ? snap.data()?.defaultOutputLanguage : undefined;
+      if (isValidAiOutputLanguage(stored)) {
+        telegramUserOutputLanguageMemory.set(userId, stored);
+        return stored;
       }
     }
     return DEFAULT_AI_OUTPUT_LANGUAGE;
@@ -8273,19 +9104,19 @@ Consensus qorannoo seeraa geggeessuuf ajaja kana fayyadamaa!`;
 
     telegramUserOutputLanguageMemory.set(userId, arg);
     let remoteSaved = false;
-    if (adminDb && userId !== 'unknown') {
-      try {
-        await adminDb.collection('telegram_user_stats').doc(userId).set(
+    if (adminDb && userId !== 'unknown' && isTelegramAdminFirestoreAvailable()) {
+      const writeRes = await telegramFirestoreRace(
+        adminDb.collection('telegram_user_stats').doc(userId).set(
           {
             defaultOutputLanguage: arg,
             updatedAt: new Date().toISOString(),
           },
           { merge: true }
-        );
-        remoteSaved = true;
-      } catch (err) {
-        console.warn('[Telegram /lang] Could not persist preference to Firestore:', err);
-      }
+        ),
+        'lang-write',
+        1500
+      );
+      remoteSaved = writeRes !== null;
     }
 
     const confirmation =
@@ -8685,7 +9516,12 @@ Gaaffii seeraa ykn lakkoofsa labsii (fkn: 1156/2019) kallattiin barreessaa ergaa
           ctx.state.auditLogged = true;
         }
 
-        await writeTelegramAuditLog({
+        await safeTelegramReply(ctx, faqReplyText, {
+          disable_web_page_preview: true,
+          reply_markup: { inline_keyboard: inlineButtons },
+        });
+
+        void writeTelegramAuditLog({
           updateId: ctx.update?.update_id ?? null,
           mode,
           status: 'success',
@@ -8696,11 +9532,6 @@ Gaaffii seeraa ykn lakkoofsa labsii (fkn: 1156/2019) kallattiin barreessaa ergaa
           username,
           bodySummary: userQuery,
           answerSummary: faqReplyText.slice(0, 500),
-        });
-
-        await safeTelegramReply(ctx, faqReplyText, {
-          disable_web_page_preview: true,
-          reply_markup: { inline_keyboard: inlineButtons },
         });
         return;
       }
@@ -8782,6 +9613,7 @@ Structure (use plain-text headings in ${languageName}):
       }];
 
       let answer = '';
+      let aiFailureReason = '';
       const typingKeepAlive = setInterval(() => {
         ctx.sendChatAction('typing').catch(() => {});
       }, 4500);
@@ -8803,8 +9635,9 @@ Structure (use plain-text headings in ${languageName}):
           'Gemini answer generation'
         );
         answer = typeof geminiResult?.text === 'string' ? geminiResult.text.trim() : '';
-      } catch (geminiError) {
-        console.warn('[Telegram Legal Q&A] Gemini generation failed:', geminiError);
+      } catch (geminiError: any) {
+        aiFailureReason = redactTelegramSecrets(geminiError?.message || String(geminiError));
+        console.warn('[Telegram Legal Q&A] Gemini generation failed:', aiFailureReason.slice(0, 220));
       } finally {
         clearInterval(typingKeepAlive);
       }
@@ -8812,7 +9645,7 @@ Structure (use plain-text headings in ${languageName}):
       const openAiApiKey = getConfiguredOpenAiApiKey();
       const openAiModel = getConfiguredOpenAiModel();
 
-      if (!answer && openAiApiKey) {
+      if (!answer && openAiApiKey && !isOpenAiBillingCooldownActive()) {
         try {
           const response = await fetch('https://api.openai.com/v1/responses', {
             method: 'POST',
@@ -8835,25 +9668,50 @@ Structure (use plain-text headings in ${languageName}):
               type?: string;
               content?: Array<{ type?: string; text?: string }>;
             }>;
-            error?: { message?: string };
+            error?: { message?: string; code?: string; type?: string };
           };
 
           if (!response.ok) {
-            throw new Error(payload.error?.message || `OpenAI HTTP ${response.status}`);
+            const errObj: any = new Error(payload.error?.message || `OpenAI HTTP ${response.status}`);
+            errObj.status = response.status;
+            errObj.code = payload.error?.code;
+            errObj.type = payload.error?.type;
+            throw errObj;
           }
 
           answer = extractOpenAIResponseText(payload);
-        } catch (openAiError) {
-          console.warn('[Telegram Legal Q&A] OpenAI fallback failed:', openAiError);
+          if (answer) {
+            clearOpenAiBillingNotice(openAiModel);
+            openAiBillingCooldownUntil = 0;
+          }
+        } catch (openAiError: any) {
+          recordOpenAiBillingFailure(openAiError, language);
+          if (isOpenAiBillingError(openAiError)) {
+            openAiBillingCooldownKeySuffix = openAiApiKey.slice(-6);
+            openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1000;
+            console.log('[Telegram Legal Q&A] OpenAI fallback skipped: Insufficient quota / no credits remaining in OpenAI account.');
+          } else {
+            console.warn('[Telegram Legal Q&A] OpenAI fallback failed:', redactTelegramSecrets(openAiError?.message || String(openAiError)));
+          }
         }
       }
 
       if (!answer) {
-        answer = language === 'am'
-          ? 'ይቅርታ፣ በአሁኑ ጊዜ መልስ ማዘጋጀት አልቻልኩም። እባክዎ ቆይተው እንደገና ይሞክሩ።'
-          : language === 'en'
-            ? 'Sorry, I could not prepare an answer right now. Please try again later.'
-            : 'Dhiifama, yeroo ammaa deebii qopheessuu hin dandeenye. Maaloo yeroo biraa irra deebi\'aa yaalaa.';
+        const archiveSnippets = archiveGrounding || fastGrounding;
+        if (archiveSnippets) {
+          const noticeHeader = language === 'am'
+            ? '⚠️ የAI ትንተና ሞዴል ለጊዜው ከፍተኛ ጫና ወይም ኮታ ላይ ስለሆነ ከተረጋገጠው የሕግ ማህደር የተገኙ ቀጥተኛ ምንጮች ከዚህ በታች ቀርበዋል፡'
+            : language === 'en'
+              ? '⚠️ The AI synthesis engine is temporarily at capacity/quota (429/503). Below are the verified legal records retrieved directly from the SEERAAI archive:'
+              : '⚠️ Sirni xiinxala AI yeroof quota/dhiibbaa irra waan jiruuf, maddoota seeraa mirkanaa\'oo kuusaa SEERAAI keessaa argaman qofa kallattiin isiniif dhiyeessineerra:';
+          answer = appendTelegramDisclaimer(`${noticeHeader}\n\n${telegramTrimAtBoundary(archiveSnippets, 3200)}`, language);
+        } else {
+          answer = language === 'am'
+            ? 'ይቅርታ፣ የAI አገልግሎት ለጊዜው ከፍተኛ ጫና/ኮታ ላይ በመሆኑ መልስ ማዘጋጀት አልተቻለም። እባክዎ ቆይተው እንደገና ይሞክሩ።'
+            : language === 'en'
+              ? 'Sorry, the AI service is temporarily unavailable due to provider quota/high demand. Please try again shortly.'
+              : 'Dhiifama, tajaajilli AI yeroof quota ykn dhiibbaa irra waan jiruuf deebii qopheessuu hin dandeenye. Maaloo xiqqoo turanii irra deebi\'aa yaalaa.';
+        }
       } else {
         if (faqResult.matches.length > 0) {
           const refLabel =
@@ -8874,24 +9732,25 @@ Structure (use plain-text headings in ${languageName}):
         ctx.state.auditLogged = true;
       }
 
-      await writeTelegramAuditLog({
+      for (const part of splitTelegramReply(answer)) {
+        if (part.trim()) {
+          await safeTelegramReply(ctx, part);
+        }
+      }
+
+      void writeTelegramAuditLog({
         updateId: ctx.update?.update_id ?? null,
         mode,
-        status: 'success',
+        status: aiFailureReason && !answer ? 'error' : 'success',
         action: mode === 'webhook' ? 'Serverless Webhook Query' : 'Long-Polling Query',
         updateType,
         chatId,
         userId,
         username,
         bodySummary: userQuery,
-        answerSummary: answer
+        answerSummary: answer,
+        ...(aiFailureReason ? { error: aiFailureReason } : {}),
       });
-
-      for (const part of splitTelegramReply(answer)) {
-        if (part.trim()) {
-          await safeTelegramReply(ctx, part);
-        }
-      }
     } catch (error: any) {
       const safeErr = redactTelegramSecrets(error?.message || 'Error processing query');
       console.error('[Telegram Legal Q&A] Handler failed:', safeErr);
@@ -8900,7 +9759,12 @@ Structure (use plain-text headings in ${languageName}):
         ctx.state.auditLogged = true;
       }
 
-      await writeTelegramAuditLog({
+      await safeTelegramReply(
+        ctx,
+        'Dhiifama, rakkoo teeknikaatu mudate. Maaloo irra deebi\'aa yaalaa.'
+      ).catch(() => undefined);
+
+      void writeTelegramAuditLog({
         updateId: ctx.update?.update_id ?? null,
         mode,
         status: 'error',
@@ -8912,11 +9776,6 @@ Structure (use plain-text headings in ${languageName}):
         bodySummary: userQuery,
         error: safeErr
       });
-
-      await safeTelegramReply(
-        ctx,
-        'Dhiifama, rakkoo teeknikaatu mudate. Maaloo irra deebi\'aa yaalaa.'
-      ).catch(() => undefined);
     }
   };
 
@@ -8988,8 +9847,51 @@ async function testTelegramConnectivity(chatId?: string | number): Promise<{ suc
   }
 }
 
-// Lightweight Serverless Health Check
-app.get('/api/telegram/health', (_req: Request, res: Response) => {
+// Lightweight Serverless Health Check (supports ?inspect=true for non-secret live Telegram API state)
+app.get('/api/telegram/health', async (req: Request, res: Response) => {
+  const inspect = req.query?.inspect === 'true' || req.query?.inspect === '1';
+  let liveTelegramCheck: {
+    botUsername?: string;
+    botId?: number;
+    webhookSet?: boolean;
+    webhookHost?: string | null;
+    pendingUpdateCount?: number;
+    webhookLastErrorMessage?: string | null;
+    apiError?: string | null;
+  } | undefined;
+
+  if (inspect && botInstance) {
+    try {
+      const [me, wh] = await Promise.all([
+        botInstance.telegram.getMe(),
+        botInstance.telegram.getWebhookInfo(),
+      ]);
+      telegramBotUsername = me?.username || telegramBotUsername;
+      telegramBotId = typeof me?.id === 'number' ? me.id : telegramBotId;
+      let webhookHost: string | null = null;
+      if (wh?.url) {
+        try {
+          webhookHost = new URL(wh.url).hostname;
+        } catch {
+          webhookHost = 'invalid-url';
+        }
+      }
+      liveTelegramCheck = {
+        botUsername: me?.username,
+        botId: me?.id,
+        webhookSet: Boolean(wh?.url),
+        webhookHost,
+        pendingUpdateCount: wh?.pending_update_count ?? 0,
+        webhookLastErrorMessage: wh?.last_error_message ? redactTelegramSecrets(wh.last_error_message) : null,
+        apiError: null,
+      };
+    } catch (e: any) {
+      liveTelegramCheck = {
+        apiError: redactTelegramSecrets(e?.message || String(e)),
+      };
+    }
+  }
+
   return res.status(200).json({
     ok: Boolean(botInstance),
     configured: Boolean(TELEGRAM_TOKEN),
@@ -8997,7 +9899,17 @@ app.get('/api/telegram/health', (_req: Request, res: Response) => {
     mode: telegramBotMode,
     serverless: isServerlessRuntime(),
     pollingActive: isTelegramPollingActive,
-    status: botInstance ? 'running' : 'unconfigured',
+    status: botInstance ? (isTelegramPollingActive || telegramBotMode === 'webhook' ? 'running' : 'standby') : 'unconfigured',
+    botUsername: telegramBotUsername,
+    botId: telegramBotId,
+    updatesReceived: telegramUpdatesReceived,
+    lastUpdateAt: telegramLastUpdateAt,
+    lastUpdateType: telegramLastUpdateType,
+    lastReplyAt: telegramLastReplyAt,
+    lastReplyError: telegramLastReplyError,
+    lastError: telegramLastError,
+    lastErrorDate: telegramLastErrorDate,
+    ...(liveTelegramCheck ? { liveTelegramCheck } : {}),
     timestamp: new Date().toISOString()
   });
 });
@@ -9896,7 +10808,7 @@ async function setTelegramBriefingSubscription(params: {
   let persistedInFirestore = false;
   try {
     const adminDb = getSafeAdminFirestore();
-    if (adminDb) {
+    if (adminDb && isTelegramAdminFirestoreAvailable()) {
       const firestorePayload: Record<string, any> = {
         chatId: record.chatId,
         username: record.username,
@@ -9911,11 +10823,15 @@ async function setTelegramBriefingSubscription(params: {
       } else {
         firestorePayload.unsubscribedAt = nowIso;
       }
-      await adminDb.collection('telegram_subscribers').doc(docId).set(firestorePayload, { merge: true });
-      persistedInFirestore = true;
+      const writeRes = await telegramFirestoreRace(
+        adminDb.collection('telegram_subscribers').doc(docId).set(firestorePayload, { merge: true }),
+        'subscribe-write',
+        1500
+      );
+      persistedInFirestore = writeRes !== null;
     }
   } catch (e: any) {
-    console.warn('[Telegram Subscribe Notice] Firestore save skipped:', e?.message || e);
+    handleTelegramAdminFirestoreFailure(e, 'subscribe-write');
   }
 
   return { record, persistedInFirestore };
@@ -9929,9 +10845,13 @@ async function getTelegramBriefingSubscription(chatId: string): Promise<Telegram
 
   try {
     const adminDb = getSafeAdminFirestore();
-    if (adminDb) {
-      const snap = await adminDb.collection('telegram_subscribers').doc(docId).get();
-      if (snap.exists) {
+    if (adminDb && isTelegramAdminFirestoreAvailable()) {
+      const snap = await telegramFirestoreRace(
+        adminDb.collection('telegram_subscribers').doc(docId).get(),
+        'subscribe-read',
+        1500
+      );
+      if (snap?.exists) {
         const data = snap.data() || {};
         const rec: TelegramBriefingSubscriberRecord = {
           chatId: String(data.chatId || cleanChatId),
@@ -9948,7 +10868,7 @@ async function getTelegramBriefingSubscription(chatId: string): Promise<Telegram
       }
     }
   } catch (e: any) {
-    console.warn('[Telegram Subscribe Status Notice] Firestore read skipped:', e?.message || e);
+    handleTelegramAdminFirestoreFailure(e, 'subscribe-read');
   }
 
   return null;
@@ -11464,14 +12384,29 @@ async function setupServer() {
     if (isProduction && !hasDist) {
       console.warn('Production dist/index.html not found, falling back to Vite middleware.');
     }
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+    const viteReadyPromise = createViteServer({
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
-    app.use(vite.middlewares);
+    viteReadyPromise.catch((err) => {
+      console.error('[Server] Vite middleware initialization failed:', err);
+    });
+
+    app.use(async (req: Request, res: Response, next) => {
+      if (req.path.startsWith('/api/') || req.path === '/live' || req.path === '/kiosk-ws') {
+        return next();
+      }
+      try {
+        const vite = await viteReadyPromise;
+        return vite.middlewares(req, res, next);
+      } catch (err) {
+        return next(err);
+      }
+    });
     app.get('*', async (req: Request, res: Response, next) => {
       const url = req.originalUrl;
       try {
+        const vite = await viteReadyPromise;
         let template = fs.readFileSync(path.resolve(projectRoot, 'index.html'), 'utf-8');
         template = await vite.transformIndexHtml(url, template);
         res.status(200).set({
@@ -11481,7 +12416,10 @@ async function setupServer() {
           'Expires': '0',
         }).end(template);
       } catch (e) {
-        vite.ssrFixStacktrace(e as Error);
+        try {
+          const vite = await viteReadyPromise;
+          vite.ssrFixStacktrace(e as Error);
+        } catch {}
         next(e);
       }
     });

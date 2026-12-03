@@ -13,6 +13,9 @@ import type {
 } from "./legalTypes";
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from "../../data/legislationDatabase";
 import { CASSATION_PRECEDENTS_DATA } from "../../data/cassationPrecedents";
+import { CASSATION_VOL_1_TO_25_DATA } from "../../data/cassationVol1To25Data";
+import { BINDING_STATUTORY_INTERPRETATIONS_DB } from "../../data/statutoryInterpretationsData";
+import { COMPACT_PRECEDENTS_DATA } from "../../data/compactPrecedents";
 import { MASTER_FILES } from "../../data/telegramMasterArchive";
 import { SDFHH_ARTICLES_DATABASE } from "../../data/sdfhhCodeDatabase";
 import { getLocalCachedLegalSources } from "./legalSourceWorkflowService";
@@ -24,13 +27,21 @@ import {
   analyzeLegalQuestion,
   expandLegalSynonymsAndConcepts,
 } from "./questionUnderstanding";
+import {
+  analyzeQueryTokens,
+  containsWholeIdentifier,
+  getTokenStems,
+  normalizeLegalText,
+  scoreTextAgainstQuery,
+  type QueryAnalysisTokens,
+} from "../../shared/legalKeywordMatcher";
 
 const LAW_COLLECTION = "legal_sources";
 const CASSATION_COLLECTION = "cassation_decisions";
 const TELEGRAM_COLLECTION = "telegram_legal_documents";
 const QNA_COLLECTION = "legal_qna_repository";
 
-const MAX_QUERY_TOKENS = 18;
+const MAX_QUERY_TOKENS = 20;
 const MAX_RESULTS_PER_COLLECTION = 40;
 
 // Safe query cache keyed cleanly by indexVersion + tenant scope + parameters (§14)
@@ -38,40 +49,15 @@ const queryCache = new Map<string, { expiresAt: number; response: LegalSearchRes
 const CACHE_TTL_MS = 30_000;
 
 function normalizeText(value: string): string {
-  return value
-    .toLocaleLowerCase()
-    .normalize("NFKC")
-    .replace(/[^\p{L}\p{N}\s/-]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeLegalText(value);
 }
 
 function extractTokens(question: string): string[] {
-  const stopWords = new Set([
-    "the", "and", "for", "with", "from", "that", "this", "what", "when",
-    "where", "which", "who", "how", "can", "may", "does", "into", "about",
-    "are", "under", "was", "were", "have", "has", "had",
-    "law", "laws", "legal", "court", "courts", "case", "cases", "decision",
-    "decisions", "article", "articles", "proclamation", "regulation", "code",
-    "federal", "oromia", "ethiopia", "ethiopian", "right", "rights",
-    "akka", "maal", "maaliif", "eessa", "yoom", "eenyu", "akkam", "jedha", "jedhamu",
-    "labsii", "seera", "seeraa", "seeraan", "lakk", "lakkoofsa", "kwt", "keeyyata", "keewwata",
-    "irraa", "irratti", "kana", "kun", "kan", "qaba", "qabu", "tahe", "tahu", "malee",
-    "mana", "manni", "murtii", "murtiin", "murtiiwwan", "dhaddacha", "ijibbaataa", "galmee",
-    "qajeeltoo", "dirqisiisaa", "federaalaa", "oromiyaa", "itoophiyaa", "hawaasaa", "hariiroo",
-    "dambii", "heera", "rdfi", "mirga", "mirgi", "falmii",
-    "እና", "ወይም", "ምን", "እንዴት", "ለምን", "ይላል", "አዋጅ", "ህግ", "ሕግ", "ቁጥር",
-    "አንቀጽ", "አንቀፅ", "ፍርድ", "ቤት", "ሰበር", "ውሳኔ", "መዝገብ", "መብት", "ፌዴራል",
-  ]);
-
-  return [
-    ...new Set(
-      normalizeText(question)
-        .split(" ")
-        .map((token) => token.trim())
-        .filter((token) => token.length >= 2 && !stopWords.has(token))
-    ),
-  ].slice(0, MAX_QUERY_TOKENS);
+  const analyzed = analyzeQueryTokens(question);
+  const combined = analyzed.substantiveTokens.length > 0
+    ? [...analyzed.substantiveTokens, ...analyzed.structuralTokens]
+    : analyzed.allTokens;
+  return [...new Set(combined)].slice(0, MAX_QUERY_TOKENS);
 }
 
 function jurisdictionMatches(
@@ -167,7 +153,14 @@ function buildMatchedPassages(
   synonyms: string[]
 ): MatchedPassage[] {
   const passages: MatchedPassage[] = [];
-  const searchPool = [...tokens, ...synonyms.map((s) => normalizeText(s))].filter((t) => t.length >= 2);
+  const tokenStems = tokens.flatMap((t) => getTokenStems(t));
+  const searchPool = [
+    ...new Set([
+      ...tokens.map((t) => normalizeText(t)),
+      ...tokenStems,
+      ...synonyms.map((s) => normalizeText(s)),
+    ]),
+  ].filter((t) => t.length >= 2);
   const chunks = getIndexedChunksForSource(source.id);
 
   if (chunks.length > 0) {
@@ -194,7 +187,17 @@ function buildMatchedPassages(
   if (passages.length === 0 && (source.relevantText || source.holdingOrRule)) {
     const body = (source.relevantText || source.holdingOrRule).trim();
     const lines = body.split(/\n+/).filter((l) => l.trim().length > 10);
-    const hitLine = lines.find((l) => searchPool.some((tok) => normalizeText(l).includes(tok))) || lines[0];
+    const rankedLines = lines
+      .map((l) => {
+        const normLine = normalizeText(l);
+        const tokenScore = tokens.filter((t) =>
+          getTokenStems(t).some((st) => normLine.includes(st))
+        ).length * 2;
+        const synScore = searchPool.filter((tok) => normLine.includes(tok)).length;
+        return { line: l, score: tokenScore + synScore };
+      })
+      .sort((a, b) => b.score - a.score);
+    const hitLine = rankedLines[0]?.line || lines[0];
     if (hitLine) {
       passages.push({
         page: source.page ? parseInt(source.page, 10) || 1 : 1,
@@ -208,31 +211,21 @@ function buildMatchedPassages(
   return passages;
 }
 
-/**
- * Loads structured local repositories + uploaded/ingested cache into searchable LegalSourceRecord[].
- */
-function gatherLocalLegalCorpus(
-  requestedJurisdiction: LegalJurisdiction,
-  includeTelegramArchive = true
-): LegalSourceRecord[] {
-  const corpus: LegalSourceRecord[] = [];
+let cachedStaticLocalCorpus: LegalSourceRecord[] | null = null;
 
-  // 0. Recently ingested & workflow sources (PDF, DOCX, OCR, Telegram Exports)
-  for (const s of getLocalCachedLegalSources()) {
-    corpus.push(s);
-  }
+function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
+  if (cachedStaticLocalCorpus) return cachedStaticLocalCorpus;
+  const staticCorpus: LegalSourceRecord[] = [];
 
   // 1. Legislation DB (Oromia & Federal)
   if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
     for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
-      if (!jurisdictionMatches(leg.jurisdiction, requestedJurisdiction)) continue;
-
       const title = leg.title.om || leg.title.en || leg.title.am || leg.number;
       const summary = leg.summary.om || leg.summary.en || leg.summary.am || "";
       const authority = leg.authority.om || leg.authority.en || leg.authority.am || "FDRE Legislative Body";
       const articlesList = (leg.fullTextArticles || []).map((a) => `Kwt. ${a.articleNumber}`);
 
-      corpus.push({
+      staticCorpus.push({
         id: `local_leg_${leg.id}`,
         title,
         titleOm: leg.title.om,
@@ -247,8 +240,10 @@ function gatherLocalLegalCorpus(
         issuingInstitution: authority,
         proclamationNumber: leg.number,
         articleNumbers: articlesList,
+        keywords: leg.tags || [],
         effectiveDate: leg.yearGC ? `${leg.yearGC}-01-01` : undefined,
         issueDate: leg.yearGC ? String(leg.yearGC) : undefined,
+        repealDate: leg.status === "repealed" ? (leg.amendedBy || "Repealed") : undefined,
         status: "VERIFIED",
         authorityTier: leg.type === "regulation" || leg.type === "directive" ? "statutory_secondary" : "statutory_primary",
         legalIssueSummary: summary,
@@ -257,8 +252,12 @@ function gatherLocalLegalCorpus(
           leg.summary.om,
           leg.summary.am,
           leg.summary.en,
+          leg.keyPrinciples?.om,
+          leg.keyPrinciples?.am,
+          leg.keyPrinciples?.en,
+          ...(leg.tags || []),
           ...(leg.fullTextArticles || []).map(
-            (a) => `[Kwt. ${a.articleNumber}] ${a.content.om || ""} ${a.content.am || ""} ${a.content.en || ""}`
+            (a) => `[Kwt. ${a.articleNumber}] ${a.title || ""} ${a.content.om || ""} ${a.content.am || ""} ${a.content.en || ""}`
           ),
         ]
           .filter(Boolean)
@@ -275,7 +274,7 @@ function gatherLocalLegalCorpus(
   // 2. Civil Procedure Code (SDFHH)
   if (Array.isArray(SDFHH_ARTICLES_DATABASE)) {
     for (const art of SDFHH_ARTICLES_DATABASE) {
-      corpus.push({
+      staticCorpus.push({
         id: `sdfhh_art_${art.number}`,
         title: `Seera Adeemsa Falmii Hariiroo Hawaasaa (SDFHH) — ${art.articleLabel}: ${art.titleOm}`,
         titleOm: `${art.articleLabel} - ${art.titleOm}`,
@@ -287,15 +286,17 @@ function gatherLocalLegalCorpus(
         issuingInstitution: "Civil Procedure Code of Ethiopia (1965 Decree No. 52)",
         proclamationNumber: "Decree 52/1965 (SDFHH)",
         articleNumbers: [String(art.number), art.articleLabel],
+        keywords: [art.bookTitleOm, art.chapterTitleOm || "", ...(art.crossReferences || [])].filter(Boolean),
         status: "VERIFIED",
         authorityTier: "statutory_primary",
         legalIssueSummary: art.summaryOm || art.titleOm,
         holdingOrRule: art.summaryOm || art.titleOm,
         relevantText: [
-          `[${art.articleLabel}] ${art.titleOm}`,
+          `[${art.articleLabel}] ${art.titleOm} | ${art.titleAm || ""} | ${art.titleEn || ""}`,
           art.summaryOm,
           art.summaryAm,
           art.summaryEn,
+          ...(art.keyRulesOm || []),
         ]
           .filter(Boolean)
           .join("\n"),
@@ -308,12 +309,10 @@ function gatherLocalLegalCorpus(
     }
   }
 
-  // 3. Cassation Precedents DB
+  // 3. Curated Cassation Precedents DB
   if (Array.isArray(CASSATION_PRECEDENTS_DATA)) {
     for (const cas of CASSATION_PRECEDENTS_DATA) {
       const jur = cas.courtJurisdiction || "federal";
-      if (!jurisdictionMatches(jur, requestedJurisdiction)) continue;
-
       const decisionNo = cas.fileNumber || cas.id;
       const title = `Galmee Lakk. ${decisionNo} (Jildii ${cas.volume}) - ${cas.legalIssue?.om || "Murtii Dhaddacha Ijibbaataa"}`;
       const summary = cas.legalIssue?.om || cas.legalIssue?.en || cas.legalIssue?.am || "";
@@ -330,7 +329,7 @@ function gatherLocalLegalCorpus(
         (cas as any).telegramUrl ||
         (explicitPostNo ? `https://t.me/${channel.replace("@", "")}/${explicitPostNo}` : undefined);
 
-      corpus.push({
+      staticCorpus.push({
         id: `local_cas_${cas.id}`,
         title,
         titleOm: cas.legalIssue?.om,
@@ -347,16 +346,27 @@ function gatherLocalLegalCorpus(
         decisionNumber: String(decisionNo),
         volume: String(cas.volume || "18"),
         articleNumbers: cas.statutoryProvisions || [],
+        keywords: [
+          cas.category,
+          cas.parties?.om || "",
+          cas.parties?.am || "",
+          cas.parties?.en || "",
+          ...(cas.statutoryProvisions || []),
+        ].filter(Boolean),
         status: "VERIFIED",
         authorityTier: jur === "federal" ? "binding_precedent" : "persuasive_authority",
         legalIssueSummary: summary,
         holdingOrRule: principle,
         relevantText: [
           `Qajeeltoo Dirqisiisaa: ${principle}`,
+          cas.parties?.om || "",
+          cas.parties?.am || "",
+          cas.parties?.en || "",
           cas.legalIssue?.am || "",
           cas.bindingPrinciple?.am || "",
           cas.legalIssue?.en || "",
           cas.bindingPrinciple?.en || "",
+          (cas.statutoryProvisions || []).join(", "),
           postUrl ? `Madda Telegram: @${channel.replace("@", "")} (${postUrl})` : "",
         ]
           .filter(Boolean)
@@ -373,8 +383,183 @@ function gatherLocalLegalCorpus(
     }
   }
 
+  // 3b. Binding Statutory Interpretations DB
+  if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
+    for (const interp of BINDING_STATUTORY_INTERPRETATIONS_DB) {
+      const jur = interp.courtJurisdiction || "federal";
+      const cleanFileNo = String(interp.fileNumber || interp.id).replace(/^Galmee\s*Lakk\.?\s*/i, "").trim();
+      const courtNameStr =
+        interp.courtName?.om ||
+        (jur === "oromia"
+          ? "Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa"
+          : "Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa");
+      const summary =
+        interp.legalIssue?.om ||
+        interp.legalIssue?.en ||
+        interp.legalIssue?.am ||
+        interp.statutoryProvisionInterpreted.om;
+      const principle =
+        interp.bindingInterpretationGiven.om ||
+        interp.bindingInterpretationGiven.en ||
+        interp.bindingInterpretationGiven.am;
+
+      staticCorpus.push({
+        id: `stat_interp_${interp.id}`,
+        title: `Hiikkoo Seeraa Dirqisiisaa — ${interp.fileNumber} (Jildii ${interp.volume}) | ${interp.statutoryProvisionInterpreted.codeOrProclamation}`,
+        titleOm: `${interp.statutoryProvisionInterpreted.om} (${interp.fileNumber})`,
+        titleAm: `${interp.statutoryProvisionInterpreted.am} (${interp.fileNumber})`,
+        titleEn: `${interp.statutoryProvisionInterpreted.en} (${interp.fileNumber})`,
+        sourceType: "cassation_decision",
+        category:
+          jur === "oromia"
+            ? "Oromia Supreme Court Decisions"
+            : "Federal Supreme Court Cassation Decisions",
+        jurisdiction: jur,
+        issuingInstitution: courtNameStr,
+        courtName: courtNameStr,
+        decisionNumber: cleanFileNo,
+        volume: String(interp.volume),
+        dateGC: interp.yearGC ? String(interp.yearGC) : undefined,
+        articleNumbers: interp.specificArticles || [],
+        keywords: [
+          interp.statutoryProvisionInterpreted.codeOrProclamation,
+          interp.category,
+          interp.parties?.om || "",
+          interp.parties?.am || "",
+          interp.parties?.en || "",
+          ...(interp.specificArticles || []),
+        ].filter(Boolean),
+        status: "VERIFIED",
+        authorityTier: jur === "federal" ? "binding_precedent" : "persuasive_authority",
+        legalIssueSummary: summary,
+        holdingOrRule: principle,
+        relevantText: [
+          interp.statutoryProvisionInterpreted.om,
+          interp.statutoryProvisionInterpreted.am,
+          interp.statutoryProvisionInterpreted.en,
+          interp.bindingInterpretationGiven.om,
+          interp.bindingInterpretationGiven.am,
+          interp.bindingInterpretationGiven.en,
+          interp.parties?.om || "",
+          interp.parties?.am || "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        searchTokens: [],
+        isPublic: true,
+        sourceAuthenticityConfirmed: true,
+        officialSourceName: `Dhaddacha Ijibbaataa Vol ${interp.volume}`,
+        verifiedBy: "SEERAAI Binding Interpretation Index",
+      });
+    }
+  }
+
+  // 3c. Federal Supreme Court Cassation Vol 1–25 Master Index (742 Decisions)
+  if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+    for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+      if (!Array.isArray(cat.murtiilee)) continue;
+      for (const m of cat.murtiilee) {
+        const cleanFileNo = String(m.lakk_galmee || "").trim();
+        if (!cleanFileNo || !m.qabxii_ijoo) continue;
+        const issue = (m.qabxii_ijoo_om || m.qabxii_ijoo).trim();
+        const citedArts = (m.seera_caqasame || "")
+          .split(/[,፣;]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 10);
+
+        staticCorpus.push({
+          id: `vol1_25_${cleanFileNo}_${m.fuula || 0}`,
+          title: `Galmee Lakk. ${cleanFileNo} (${m.guyyaa_murtii || "Vol 1-25"}) - ${cat.categoryOm}`,
+          titleOm: `${cat.categoryOm} — Galmee ${cleanFileNo}`,
+          titleAm: `${cat.category} — መዝገብ ${cleanFileNo}`,
+          titleEn: `${cat.categoryEn} — File ${cleanFileNo}`,
+          sourceType: "cassation_decision",
+          category: "Federal Supreme Court Cassation Decisions",
+          jurisdiction: "federal",
+          issuingInstitution: m.court || "Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa",
+          courtName: m.court || "Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa",
+          decisionNumber: cleanFileNo,
+          volume: m.guyyaa_murtii || "Vol 1-25",
+          page: m.fuula_jildii || String(m.fuula || ""),
+          articleNumbers: citedArts,
+          keywords: [
+            cat.category,
+            cat.categoryOm,
+            cat.categoryEn,
+            m.falmitoota || "",
+            m.falmitoota_om || "",
+            m.seera_caqasame || "",
+          ].filter(Boolean),
+          status: "VERIFIED",
+          authorityTier: "binding_precedent",
+          legalIssueSummary: issue,
+          holdingOrRule: issue,
+          relevantText: [
+            `Galmee Lakk. ${cleanFileNo} (${m.guyyaa_murtii})`,
+            m.falmitoota_om || m.falmitoota || "",
+            m.qabxii_ijoo_om || "",
+            m.qabxii_ijoo || "",
+            m.seera_caqasame ? `Seera Caqasame: ${m.seera_caqasame}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          searchTokens: [],
+          isPublic: true,
+          sourceAuthenticityConfirmed: true,
+          officialSourceName: `Federal Cassation Master Index Vol 1-25 (${m.guyyaa_murtii || ""})`,
+          verifiedBy: "SEERAAI Vol 1-25 Cassation Index",
+        });
+      }
+    }
+  }
+
+  // 3d. Compact Recent Precedents (Vol 29-31)
+  if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
+    for (const cp of COMPACT_PRECEDENTS_DATA) {
+      staticCorpus.push({
+        id: `compact_${cp.id}`,
+        title: `Galmee Lakk. ${cp.caseNumber} (Jildii ${cp.volume}) - ${cp.titleOm}`,
+        titleOm: cp.titleOm,
+        titleAm: cp.titleAm,
+        titleEn: cp.titleOm,
+        sourceType: "cassation_decision",
+        category: "Federal Supreme Court Cassation Decisions",
+        jurisdiction: "federal",
+        issuingInstitution: cp.court || "Federal Supreme Court Cassation Bench",
+        courtName: cp.court || "Federal Supreme Court Cassation Bench",
+        decisionNumber: String(cp.caseNumber),
+        volume: String(cp.volume),
+        dateGC: cp.yearGc ? String(cp.yearGc) : undefined,
+        articleNumbers: cp.tags || [],
+        keywords: [cp.category, ...(cp.tags || [])].filter(Boolean),
+        status: "VERIFIED",
+        authorityTier: "binding_precedent",
+        legalIssueSummary: cp.legalIssueOm || cp.summaryOm,
+        holdingOrRule: cp.holdingOm || cp.summaryOm,
+        relevantText: [
+          cp.titleOm,
+          cp.titleAm,
+          cp.summaryOm,
+          cp.summaryAm,
+          cp.legalIssueOm,
+          cp.legalIssueAm,
+          cp.holdingOm,
+          cp.holdingAm,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        searchTokens: [],
+        isPublic: true,
+        sourceAuthenticityConfirmed: true,
+        officialSourceName: `Dhaddacha Ijibbaataa Vol ${cp.volume}`,
+        verifiedBy: "SEERAAI Cassation Review Board",
+      });
+    }
+  }
+
   // 4. Authentic Curated Telegram Archive (exclude synthetic template index entries)
-  if (includeTelegramArchive && Array.isArray(MASTER_FILES)) {
+  if (Array.isArray(MASTER_FILES)) {
     for (const file of MASTER_FILES) {
       if (file.isSyntheticTemplate) continue;
       const decisionNo = file.fileNumber;
@@ -384,7 +569,7 @@ function gatherLocalLegalCorpus(
       const summary = file.summary?.om || file.summary?.en || "";
       const principle = file.principle?.om || file.principle?.en || summary;
 
-      corpus.push({
+      staticCorpus.push({
         id: `tg_archive_${file.id}`,
         title,
         titleOm: file.title?.om,
@@ -398,6 +583,7 @@ function gatherLocalLegalCorpus(
         decisionNumber: String(decisionNo),
         volume: file.volume,
         articleNumbers: file.keyArticles?.om ? [file.keyArticles.om] : [],
+        keywords: [file.category, file.keyArticles?.om || "", file.keyArticles?.en || ""].filter(Boolean),
         status: "VERIFIED",
         authorityTier: "binding_precedent",
         legalIssueSummary: summary,
@@ -415,147 +601,259 @@ function gatherLocalLegalCorpus(
     }
   }
 
+  cachedStaticLocalCorpus = staticCorpus;
+  return staticCorpus;
+}
+
+/**
+ * Loads structured local repositories + uploaded/ingested cache into searchable LegalSourceRecord[].
+ */
+function gatherLocalLegalCorpus(
+  requestedJurisdiction: LegalJurisdiction,
+  includeTelegramArchive = true
+): LegalSourceRecord[] {
+  const corpus: LegalSourceRecord[] = [];
+
+  // 0. Recently ingested & workflow sources (PDF, DOCX, OCR, Telegram Exports)
+  for (const s of getLocalCachedLegalSources()) {
+    corpus.push(s);
+  }
+
+  // 1..4 Indexed static verified datasets
+  for (const src of buildStaticLocalLegalCorpus()) {
+    if (!includeTelegramArchive && src.id.startsWith("tg_archive_")) continue;
+    if (!jurisdictionMatches(src.jurisdiction, requestedJurisdiction)) continue;
+    corpus.push(src);
+  }
+
   return corpus;
 }
 
 /**
- * Multi-factor legal relevance & authority scorer (§6, §8).
- * Never ranks a source highly merely because it repeats common words.
+ * Multi-factor word-grounded legal relevance & authority scorer (§6, §8).
+ * Ranks and filters citations strictly by the words, stems, phrases, and
+ * statutory/case identifiers in the user's question before applying scaled
+ * authority modifiers.
  */
 function evaluateCandidateRelevance(
   source: LegalSourceRecord,
   tokens: string[],
+  queryInfo: QueryAnalysisTokens,
   analysis: LegalQuestionAnalysis,
   request: LegalSearchRequest
-): { score: number; whyRelevant: string; matchedPassages: MatchedPassage[] } {
-  const titleNorm = normalizeText([source.title, source.titleOm, source.titleAm, source.titleEn].filter(Boolean).join(" "));
-  const bodyNorm = normalizeText([source.legalIssueSummary, source.holdingOrRule, source.relevantText].filter(Boolean).join(" "));
-  const fullNorm = `${titleNorm} ${bodyNorm}`;
+): {
+  score: number;
+  whyRelevant: string;
+  matchedTerms: string[];
+  matchedPhrases: string[];
+  matchedPassages: MatchedPassage[];
+} {
+  const titleText = [source.title, source.titleOm, source.titleAm, source.titleEn].filter(Boolean).join(" ");
+  const titleNorm = normalizeText(titleText);
+  const bodyText = [source.legalIssueSummary, source.holdingOrRule, source.relevantText].filter(Boolean).join(" ");
+  const bodyNorm = normalizeText(bodyText);
+  const fullNorm = `${titleNorm} ${bodyNorm}`.trim();
 
   const reasons: string[] = [];
+  const matchedTermsSet = new Set<string>();
   let matchScore = 0;
 
-  // 1. Exact Case Number Match
+  // 1. Word- and stem-level evaluation across weighted fields
+  const wordEval = scoreTextAgainstQuery(
+    queryInfo,
+    [
+      { label: "title", text: titleText, weight: 7 },
+      { label: "keywords", text: (source.keywords || []).join(" "), weight: 6 },
+      { label: "summary", text: `${source.legalIssueSummary} ${source.holdingOrRule}`, weight: 4.5 },
+      { label: "body", text: source.relevantText || "", weight: 3 },
+    ],
+    {
+      candidateDecisionNumber: source.decisionNumber,
+      candidateProclamationNumber: source.proclamationNumber,
+      candidateArticleNumbers: source.articleNumbers,
+    }
+  );
+  matchScore += wordEval.score;
+  for (const mt of wordEval.matchedTerms) matchedTermsSet.add(mt);
+
+  // 2. Explicit Case Number Match from request/analysis
+  let exactCaseMatched = false;
   const requestedCases = [
     ...(request.caseNumber ? [request.caseNumber.trim()] : []),
     ...analysis.extractedCaseNumbers,
   ];
   for (const cNo of requestedCases) {
-    if (cNo && source.decisionNumber && normalizeText(source.decisionNumber).includes(normalizeText(cNo))) {
-      matchScore += 35;
-      reasons.push(`Exact Cassation/Case File No. match (${source.decisionNumber})`);
+    if (cNo && source.decisionNumber && containsWholeIdentifier(normalizeText(source.decisionNumber), cNo)) {
+      exactCaseMatched = true;
+      if (!matchedTermsSet.has(cNo)) {
+        matchScore += 35;
+        matchedTermsSet.add(cNo);
+      }
+      reasons.push(`Cassation/Case File No. ${source.decisionNumber}`);
     }
   }
 
-  // 2. Exact Proclamation Number Match
+  // 3. Exact Proclamation Number Match (boundary-safe)
+  let exactProcMatched = false;
   for (const pNo of analysis.extractedProclamationNumbers) {
     const normPNo = normalizeText(pNo);
-    const escapedPNo = normPNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const baseNum = normPNo.split("/")[0];
-    const escapedBase = baseNum.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const procFieldNorm = source.proclamationNumber ? normalizeText(source.proclamationNumber) : "";
     const hasProcFieldMatch =
       procFieldNorm.length > 0 &&
-      (new RegExp(`\\b${escapedPNo}\\b`).test(procFieldNorm) ||
-        (escapedBase.length >= 2 && new RegExp(`\\b${escapedBase}(?:\\/\\d{4})?\\b`).test(procFieldNorm)));
+      (containsWholeIdentifier(procFieldNorm, normPNo) ||
+        (baseNum.length >= 2 && containsWholeIdentifier(procFieldNorm, baseNum)));
     const hasStatuteTitleMatch =
       source.sourceType !== "cassation_decision" &&
-      new RegExp(`(?:labsii|proclamation|proc|dambii|regulation|አዋጅ|ደንብ|lakk)\\s*[^\\d]{0,12}\\b${escapedBase}(?:\\/\\d{4})?\\b`).test(titleNorm);
+      baseNum.length >= 2 &&
+      new RegExp(
+        `(?:labsii|proclamation|proc|dambii|regulation|አዋጅ|ደንብ|lakk)\\s*[^\\d]{0,14}\\b${baseNum.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\/\\d{4})?\\b`
+      ).test(titleNorm);
 
     if (hasProcFieldMatch) {
-      matchScore += 42;
-      reasons.push(`Exact Proclamation/Statute No. match (${pNo})`);
+      exactProcMatched = true;
+      matchScore += 36;
+      matchedTermsSet.add(pNo);
+      reasons.push(`Proclamation/Statute No. ${pNo}`);
     } else if (hasStatuteTitleMatch) {
-      matchScore += 30;
-      reasons.push(`Exact Proclamation/Statute No. match (${pNo})`);
+      exactProcMatched = true;
+      matchScore += 26;
+      matchedTermsSet.add(pNo);
+      reasons.push(`Proclamation/Statute No. ${pNo}`);
     }
   }
 
-  // 3. Legal Article Match
+  // 4. Exact Legal Article Match (boundary-safe — never matches "6" inside "62")
   const requestedArts = [
     ...(request.legalArticle ? [request.legalArticle.trim()] : []),
     ...analysis.extractedArticleNumbers,
   ];
   for (const art of requestedArts) {
-    const cleanArt = normalizeText(art).replace(/^(kwt|keeyyata|art|article)\s*/i, "");
-    if (
-      cleanArt &&
-      (source.articleNumbers?.some((a) => normalizeText(a).includes(cleanArt)) ||
-        new RegExp(`(?:kwt|keeyyata|art|article|አንቀጽ)[.\\s]*${cleanArt}\\b`, "i").test(fullNorm))
-    ) {
-      matchScore += 18;
-      reasons.push(`Matching statutory Article ${cleanArt}`);
+    const cleanArt = normalizeText(art).replace(/^(kwt|keeyyata|keewwata|art|article)\s*/i, "");
+    if (!cleanArt) continue;
+    const escapedArt = cleanArt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const inArticleList = source.articleNumbers?.some(
+      (a) =>
+        containsWholeIdentifier(normalizeText(a), cleanArt) ||
+        containsWholeIdentifier(normalizeText(a), `kwt ${cleanArt}`) ||
+        containsWholeIdentifier(normalizeText(a), `art ${cleanArt}`)
+    );
+    const inContextualText = new RegExp(
+      `(?:kwt|keeyyata|keewwata|art|article|አንቀጽ|አንቀፅ)[.\\s]*${escapedArt}(?:$|[^\\d])`
+    ).test(fullNorm);
+    if (inArticleList || inContextualText) {
+      matchScore += 16;
+      matchedTermsSet.add(`Kwt. ${cleanArt}`);
+      reasons.push(`Article ${cleanArt}`);
     }
   }
 
-  // 4. Semantic Concept & Trilingual Synonym Overlap (§5 + §6)
+  // 5. Semantic Concept & Trilingual Synonym Overlap (§5 + §6) — fixed dead-zone!
   const { detectedConcepts: srcConcepts } = expandLegalSynonymsAndConcepts(fullNorm);
   const sharedConcepts = analysis.detectedConcepts.filter((c) => srcConcepts.includes(c));
   if (sharedConcepts.length > 0) {
     matchScore += Math.min(20, sharedConcepts.length * 8);
-    reasons.push(`Same legal issue concept (${sharedConcepts.join(", ")})`);
+    reasons.push(`Legal concept (${sharedConcepts.join(", ")})`);
   }
 
-  // 5. Token overlap (capped per distinct token so keyword stuffing doesn't dominate §8)
-  let tokenHits = 0;
-  for (const tok of tokens) {
-    if (titleNorm.includes(tok)) {
-      matchScore += 4;
-      tokenHits++;
-    } else if (bodyNorm.includes(tok)) {
-      matchScore += 2.5;
-      tokenHits++;
-    }
-  }
-  const synNorms = analysis.expandedSynonyms.map((s) => normalizeText(s)).filter((s) => s.length >= 3);
+  const synNorms = [
+    ...new Set(
+      analysis.expandedSynonyms
+        .map((s) => normalizeText(s))
+        .filter((s) => s.length >= 3)
+    ),
+  ];
   let synHits = 0;
   for (const syn of synNorms) {
-    if (fullNorm.includes(syn)) {
+    if (syn.includes(" ")) {
+      if (fullNorm.includes(syn)) synHits++;
+    } else if (containsWholeIdentifier(fullNorm, syn)) {
       synHits++;
     }
   }
-  if (synHits > 0 && tokenHits === 0) {
-    matchScore += Math.min(12, synHits * 3);
-    reasons.push("Trilingual legal synonym/equivalent terminology match");
+  if (synHits > 0) {
+    matchScore += Math.min(14, synHits * 2.5);
+    if (wordEval.substantiveHitCount === 0) {
+      reasons.push("Trilingual legal synonym match");
+    }
   }
 
   if (request.keyword && fullNorm.includes(normalizeText(request.keyword))) {
-    matchScore += 8;
-    reasons.push(`Matched explicit keyword "${request.keyword}"`);
+    matchScore += 10;
+    matchedTermsSet.add(request.keyword);
+    reasons.push(`Explicit keyword "${request.keyword}"`);
   }
 
-  // Fail closed on zero substantive relevance when tokens/query were supplied
-  if (matchScore === 0) {
-    return { score: 0, whyRelevant: "", matchedPassages: [] };
+  // Strict Anti-Noise & Missing-Source Relevance Gate:
+  // 1) Must have positive relevance from words, concepts, or explicit identifiers
+  if (matchScore <= 0) {
+    return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
   }
 
-  // If user asked for a VERY specific nonexistent proclamation or long case number AND zero exact/concept hits occurred, do not surface irrelevant noise!
+  // 2) If user specified a specific Proclamation or 5+ digit Case No. that did NOT match
+  //    this candidate, reject weak/tangential matches so non-existent laws trigger INSUFFICIENT_SOURCES.
   if (
     analysis.extractedProclamationNumbers.length > 0 &&
-    !reasons.some((r) => r.includes("Proclamation")) &&
-    (sharedConcepts.length === 0 || tokenHits < 3)
+    !exactProcMatched &&
+    (sharedConcepts.length === 0 || wordEval.substantiveHitCount < 3)
   ) {
-    return { score: 0, whyRelevant: "", matchedPassages: [] };
+    return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
+  }
+  if (
+    analysis.extractedCaseNumbers.length > 0 &&
+    !exactCaseMatched &&
+    wordEval.substantiveHitCount < 2 &&
+    sharedConcepts.length === 0
+  ) {
+    return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
   }
 
-  // 6. Stage B Authority, Court Level, Verification & Completeness Modifiers (§8)
-  const tier = resolveAuthorityTier(source);
-  const authBonus = authorityRankWeight(tier);
-  const courtBonus = courtHierarchyWeight(source);
-  const completenessBonus = source.structuredExtraction?.holdingAndFinalOrder || source.relevantText ? 3 : 0;
-  const verificationBonus = source.status === "VERIFIED" && source.sourceAuthenticityConfirmed ? 5 : -2;
-  const totalScore = Number((matchScore + authBonus + courtBonus + completenessBonus + verificationBonus).toFixed(2));
+  // 3) If user entered substantive words, require real word/stem/concept evidence (never rank pure boilerplate)
+  if (
+    queryInfo.substantiveTokens.length >= 1 &&
+    wordEval.exactIdHits === 0 &&
+    wordEval.substantiveHitCount === 0 &&
+    sharedConcepts.length === 0 &&
+    synHits < 2
+  ) {
+    return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
+  }
 
-  const matchedPassages = buildMatchedPassages(source, tokens, analysis.expandedSynonyms);
-  if (reasons.length === 0) {
-    reasons.push(`Matched ${tokenHits} key legal term(s) inside verified legal text`);
+  // 6. Stage B Authority, Court Level & Verification Modifiers (§8)
+  //    Crucial: scale authority bonuses by actual question-word relevance so an off-topic
+  //    binding Cassation case NEVER outranks a directly matching statute or precedent!
+  const tier = resolveAuthorityTier(source);
+  const relevanceScale = Math.min(1, matchScore / 14);
+  const rawAuthorityBonus =
+    authorityRankWeight(tier) +
+    courtHierarchyWeight(source) +
+    (source.structuredExtraction?.holdingAndFinalOrder || source.relevantText ? 3 : 0) +
+    (source.status === "VERIFIED" && source.sourceAuthenticityConfirmed ? 5 : -2);
+  const scaledAuthorityBonus = rawAuthorityBonus * relevanceScale;
+
+  // Prefer active statutes over repealed laws unless user explicitly asked for the repealed number
+  const repealPenalty = source.repealDate && !exactProcMatched ? -10 : 0;
+
+  const totalScore = Number(Math.max(0.5, matchScore + scaledAuthorityBonus + repealPenalty).toFixed(2));
+  const matchedTerms = [...matchedTermsSet].slice(0, 10);
+
+  if (matchedTerms.length > 0) {
+    reasons.unshift(`Matched query terms: ${matchedTerms.slice(0, 6).join(", ")}`);
+  }
+  if (wordEval.matchedPhrases.length > 0) {
+    reasons.push(`Matched phrases: "${wordEval.matchedPhrases.slice(0, 2).join('", "')}"`);
   }
   if (tier === "binding_precedent") reasons.push("Binding Cassation authority");
+  if (source.repealDate) reasons.push(`Status note: Superseded/Repealed (${source.repealDate})`);
   if (source.status !== "VERIFIED") reasons.push("Status: UNVERIFIED (requires human legal confirmation)");
+
+  const matchedPassages = buildMatchedPassages(source, tokens, analysis.expandedSynonyms);
 
   return {
     score: totalScore,
     whyRelevant: reasons.join(" · "),
+    matchedTerms,
+    matchedPhrases: wordEval.matchedPhrases,
     matchedPassages,
   };
 }
@@ -710,17 +1008,20 @@ export async function searchLegalSources(
     kw: request.keyword,
     vf: request.verificationFilter,
     m: mode,
+    lg: Boolean(request.liveGrounding),
     inst: request.callerInstitutionId || "public",
     iv: indexVersion,
   });
 
-  const cached = queryCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return {
-      ...cached.response,
-      requestId,
-      latencyMs: Date.now() - startedAt,
-    };
+  if (!request.liveGrounding) {
+    const cached = queryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return {
+        ...cached.response,
+        requestId,
+        latencyMs: Date.now() - startedAt,
+      };
+    }
   }
 
   const combinedQuery = [
@@ -743,6 +1044,7 @@ export async function searchLegalSources(
     question: combinedQuery,
     jurisdiction: request.jurisdiction || "both",
   });
+  const queryInfo = analyzeQueryTokens(combinedQuery);
   const tokens = extractTokens(combinedQuery);
   const querySearchTokens = [
     ...new Set([
@@ -861,9 +1163,9 @@ export async function searchLegalSources(
       }
 
       if (request.legalArticle?.trim()) {
-        const art = normalizeText(request.legalArticle).replace(/^(kwt|keeyyata|art|article)\s*/i, "");
+        const art = normalizeText(request.legalArticle).replace(/^(kwt|keeyyata|keewwata|art|article)\s*/i, "");
         const srcText = normalizeText(`${(source.articleNumbers || []).join(" ")} ${source.relevantText || ""} ${source.title}`);
-        if (!srcText.includes(art)) continue;
+        if (!containsWholeIdentifier(srcText, art)) continue;
       }
 
       if (request.dateRange) {
@@ -882,7 +1184,7 @@ export async function searchLegalSources(
         if (!hasTopic) continue;
       }
 
-      const evaluated = evaluateCandidateRelevance(source, tokens, analysis, request);
+      const evaluated = evaluateCandidateRelevance(source, tokens, queryInfo, analysis, request);
       if (evaluated.score <= 0) continue;
 
       const existing = unique.get(source.id);
@@ -892,6 +1194,8 @@ export async function searchLegalSources(
           authorityTier: resolveAuthorityTier(source),
           score: evaluated.score,
           whyRelevant: evaluated.whyRelevant,
+          matchedTerms: evaluated.matchedTerms,
+          matchedPhrases: evaluated.matchedPhrases,
           matchedPassages: evaluated.matchedPassages,
         });
       }
@@ -941,10 +1245,12 @@ export async function searchLegalSources(
       requestId,
     };
 
-    queryCache.set(cacheKey, {
-      expiresAt: Date.now() + CACHE_TTL_MS,
-      response,
-    });
+    if (!request.liveGrounding) {
+      queryCache.set(cacheKey, {
+        expiresAt: Date.now() + CACHE_TTL_MS,
+        response,
+      });
+    }
 
     return response;
   } catch (err) {

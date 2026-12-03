@@ -59,7 +59,6 @@ const SocialMediaView = safeLazy(() => import('./views/SocialMediaView'), 'Socia
 const GlossaryView = safeLazy(() => import('./views/GlossaryView'), 'GlossaryView');
 const MyContentView = safeLazy(() => import('./views/MyContentView'), 'MyContentView');
 const DocumentAnalysisView = safeLazy(() => import('./views/DocumentAnalysisView'), 'DocumentAnalysisView');
-const PrecedentSimulatorView = safeLazy(() => import('./views/PrecedentSimulatorView'), 'PrecedentSimulatorView');
 const AppGuideView = safeLazy(() => import('./views/AppGuideView'), 'AppGuideView');
 const LibraryView = safeLazy(() => import('./views/LibraryView'), 'LibraryView');
 const LegislationRepositoryView = safeLazy(() => import('./views/LegislationRepositoryView'), 'LegislationRepositoryView');
@@ -73,7 +72,6 @@ const KioskView = safeLazy(() => import('./views/KioskView'), 'KioskView');
 const VoiceAndDocumentConverterView = safeLazy(() => import('./views/VoiceAndDocumentConverterView'), 'VoiceAndDocumentConverterView');
 const PremiumSubscriberDashboardView = safeLazy(() => import('./views/PremiumSubscriberDashboardView'), 'PremiumSubscriberDashboardView');
 const LegalComparisonView = safeLazy(() => import('./views/LegalComparisonView'), 'LegalComparisonView');
-const WorldBizarreLawsView = safeLazy(() => import('./views/WorldBizarreLawsView'), 'WorldBizarreLawsView');
 const ProfileView = safeLazy(() => import('./views/ProfileView'), 'ProfileView');
 const IntegrationView = safeLazy(() => import('./views/IntegrationView'), 'IntegrationView');
 const JudicialExpertToolsView = safeLazy(() => import('./views/JudicialExpertToolsView'), 'JudicialExpertToolsView');
@@ -546,7 +544,8 @@ export default function App() {
       }
     },
     onNavigateTab: (tab: string) => {
-      setActiveTab(tab);
+      const normalized = tab === 'precedentSimulator' ? 'cassation' : tab === 'bizarre' ? 'home' : tab;
+      setActiveTab(normalized);
       setSearchQuery('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -914,7 +913,6 @@ export default function App() {
             {activeTab === 'myContent' && <MyContentView currentLang={currentLang} onOpenDoc={(doc: SavedLegalDocument) => { setActiveDoc(doc); setActiveTab('myContent'); }} />}
             {activeTab === 'documentAnalysis' && <DocumentAnalysisView currentLang={currentLang} defaultOutputLang={settings.defaultOutputLanguage} initialQuery={docAnalysisQuery} />}
             {activeTab === 'xiinxalaGalmee' && <XiinxalaGalmeeView currentLang={currentLang} onNavigateTab={setActiveTab} />}
-            {activeTab === 'precedentSimulator' && <PrecedentSimulatorView currentLang={currentLang} />}
             {activeTab === 'appGuide' && <AppGuideView currentLang={currentLang} onNavigate={setActiveTab} />}
             {activeTab === 'library' && <LibraryView currentLang={currentLang} onNavigateTab={setActiveTab} />}
             {activeTab === 'legislation' && <LegislationRepositoryView currentLang={currentLang} initialSearchQuery={legislationQuery} />}
@@ -941,7 +939,6 @@ export default function App() {
               <Fragment>
                 {activeTab === 'premium' && <PremiumSubscriberDashboardView currentLang={currentLang} />}
                 {activeTab === 'comparison' && <LegalComparisonView currentLang={currentLang} />}
-                {activeTab === 'bizarre' && <WorldBizarreLawsView currentLang={currentLang} />}
                 {activeTab === 'integration' && <IntegrationView currentLang={currentLang} />}
                 {activeTab === 'judicialTools' && <JudicialExpertToolsView currentLang={currentLang} />}
                 {activeTab === 'expertReview' && <ExpertLegalReviewView currentLang={currentLang} />}

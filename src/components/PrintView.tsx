@@ -15,8 +15,8 @@ interface PrintViewProps {
 export const PrintView: React.FC<PrintViewProps> = ({
   title,
   content,
-  institutionName = 'Mana Murtii Waliigalaa Oromiyaa / የኦሮሚያ ጠቅላይ ፍርድ ቤት / Oromia Supreme Court',
-  refNumber = `ETH-LAW/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
+  institutionName = 'SEERAAI PRO — Legal Analysis & Document Printout',
+  refNumber = `DRAFT-${new Date().toISOString().slice(0, 10)}`,
   currentLang,
   onClose
 }) => {
@@ -68,16 +68,11 @@ export const PrintView: React.FC<PrintViewProps> = ({
               <Gavel className="w-12 h-12 text-slate-900" />
             </div>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 leading-tight">
-            MOOTUMMAA NAANNOO OROMIYAA<br />
-            MANA MURTII WALIIGALAA<br />
-            <span className="text-xl font-bold">የኦሮሚያ ጠቅላይ ፍርድ ቤት</span><br />
-            <span className="text-lg font-bold">OROMIA SUPREME COURT</span>
+          <h1 className="text-xl font-black text-slate-900 leading-tight">
+            {institutionName}
           </h1>
           <div className="text-[10px] text-slate-600 flex justify-center gap-4 border-t border-slate-200 pt-2 mt-2">
-            <span>Finfinnee, Ethiopia</span>
-            <span>Tel: +251 11 123 4567</span>
-            <span>Email: info@court.oromia.et</span>
+            <span>Ethiopian Federal &amp; Oromia Legal Reference Printout</span>
           </div>
         </div>
 
@@ -97,10 +92,6 @@ export const PrintView: React.FC<PrintViewProps> = ({
             <div className="flex items-center justify-end gap-2">
               <span className="font-bold text-slate-700">Date:</span>
               <span>{new Date().toLocaleDateString('en-GB')}</span>
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <span className="font-bold text-slate-700">Ethiopian Date:</span>
-              <span>Fulbaana 23, 2017 B.A.</span>
             </div>
           </div>
         </div>

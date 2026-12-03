@@ -17,6 +17,7 @@ import {
   StreamPhase,
   sanitizeStreamTextPreservingWhitespace,
 } from '../services/legalStreamClient';
+import { extractTrilingualSeparatedVersions } from '../shared/trilingualParser';
 
 export type StreamingStatus = 'idle' | 'grounding' | 'streaming' | 'completed' | 'stopped' | 'error';
 
@@ -82,12 +83,30 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [activeLangTab, setActiveLangTab] = useState<'all' | Language>('all');
 
   const isActive = status === 'grounding' || status === 'streaming';
   const cleanedText = useMemo(
     () => sanitizeStreamTextPreservingWhitespace(streamedText),
     [streamedText]
   );
+
+  const separatedVersions = useMemo(
+    () => extractTrilingualSeparatedVersions(cleanedText),
+    [cleanedText]
+  );
+
+  const availableLangTabs = useMemo(
+    () => (['om', 'am', 'en'] as const).filter((lang) => Boolean(separatedVersions[lang]?.trim())),
+    [separatedVersions]
+  );
+
+  const displayedText = useMemo(() => {
+    if (activeLangTab !== 'all' && separatedVersions[activeLangTab]?.trim()) {
+      return separatedVersions[activeLangTab]!.trim();
+    }
+    return cleanedText;
+  }, [activeLangTab, separatedVersions, cleanedText]);
 
   const dedupedSources = useMemo(() => {
     const seen = new Set<string>();
@@ -112,10 +131,11 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
     return trimmed.split(/\s+/).length;
   }, [cleanedText]);
 
-  // Reset auto-scroll when a new stream starts
+  // Reset auto-scroll and active language tab when a new stream starts
   useEffect(() => {
     if (status === 'grounding') {
       setAutoScroll(true);
+      setActiveLangTab('all');
     }
   }, [status, query]);
 
@@ -148,9 +168,9 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
   };
 
   const handleCopy = async () => {
-    if (!cleanedText.trim()) return;
+    if (!displayedText.trim()) return;
     try {
-      await navigator.clipboard.writeText(cleanedText.trim());
+      await navigator.clipboard.writeText(displayedText.trim());
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -219,7 +239,7 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
     ];
   }, [currentLang]);
 
-  const lines = useMemo(() => cleanedText.split('\n'), [cleanedText]);
+  const lines = useMemo(() => displayedText.split('\n'), [displayedText]);
 
   return (
     <section
@@ -348,37 +368,105 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
                   : 'wabiilee'}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
             {dedupedSources.slice(0, 6).map((src, idx) => (
               <div
                 key={src.id}
                 style={{ animationDelay: `${idx * 45}ms` }}
-                className="flex items-baseline justify-between gap-2 py-1 border-b border-slate-800/50 last:border-b-0 sm:last:border-b animate-stream-line-fade"
+                className="flex flex-col gap-1 py-1.5 border-b border-slate-800/50 last:border-b-0 sm:last:border-b animate-stream-line-fade"
               >
-                <div className="min-w-0">
-                  <span className="font-mono text-[11px] text-amber-400 font-semibold">
-                    {src.fileNumber
-                      ? `Galmee ${src.fileNumber}`
-                      : src.proclamationNumber || 'Statute'}
-                  </span>
-                  <span className="text-slate-500 mx-1.5" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-slate-300 truncate">{src.title}</span>
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="min-w-0 truncate">
+                    <span className="font-mono text-[11px] text-amber-400 font-semibold">
+                      {src.fileNumber
+                        ? `Galmee ${src.fileNumber}`
+                        : src.proclamationNumber || 'Statute'}
+                    </span>
+                    <span className="text-slate-500 mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-slate-300">{src.title}</span>
+                  </div>
+                  {src.telegramPostUrl && (
+                    <a
+                      href={src.telegramPostUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-sky-400 hover:text-sky-300 shrink-0 font-mono inline-flex items-center gap-1"
+                      title={`Open ${src.channelHandle || '@seeraai_ethio'} post`}
+                    >
+                      <span>Telegram</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
                 </div>
-                {src.telegramPostUrl && (
-                  <a
-                    href={src.telegramPostUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] text-sky-400 hover:text-sky-300 shrink-0 font-mono inline-flex items-center gap-1"
-                    title={`Open ${src.channelHandle || '@seeraai_ethio'} post`}
-                  >
-                    <span>Telegram</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                {((src.matchedTerms && src.matchedTerms.length > 0) || src.whyRelevant) && (
+                  <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-slate-400">
+                    {src.matchedTerms &&
+                      src.matchedTerms.slice(0, 3).map((term, tIdx) => (
+                        <span
+                          key={`${src.id}-mt-${tIdx}`}
+                          className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono"
+                        >
+                          {term}
+                        </span>
+                      ))}
+                    {src.whyRelevant && (
+                      <span className="truncate text-slate-400" title={src.whyRelevant}>
+                        {src.whyRelevant}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Trilingual Tab Filter Bar (when multi-language sections are present) */}
+      {availableLangTabs.length >= 2 && (
+        <div
+          role="tablist"
+          aria-label="Trilingual Response View"
+          className="px-4 sm:px-5 py-2.5 border-b border-slate-800 bg-slate-950/50 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="text-[11px] font-semibold text-slate-400">
+            {currentLang === 'am'
+              ? 'የቋንቋ እይታ:'
+              : currentLang === 'en'
+                ? 'Language View:'
+                : 'Mul\'ata Afaanii:'}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeLangTab === 'all'}
+              onClick={() => setActiveLangTab('all')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                activeLangTab === 'all'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-900 text-slate-300 border border-slate-700 hover:border-amber-500/40'
+              }`}
+            >
+              {currentLang === 'om' ? 'Afaan Sadanuu (All 3)' : currentLang === 'am' ? 'ሦስቱም (All 3)' : 'All 3 Languages'}
+            </button>
+            {availableLangTabs.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                role="tab"
+                aria-selected={activeLangTab === lang}
+                onClick={() => setActiveLangTab(lang)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  activeLangTab === lang
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 border border-slate-700 hover:border-amber-500/40'
+                }`}
+              >
+                {lang === 'om' ? 'Afaan Oromoo' : lang === 'am' ? 'አማርኛ' : 'English'}
+              </button>
             ))}
           </div>
         </div>

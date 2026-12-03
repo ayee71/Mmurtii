@@ -4,6 +4,7 @@ import { Scale, Sparkles, RefreshCw, AlertCircle, Bookmark, Globe, Check, BookOp
 import { Language, translations } from '../i18n/translations';
 import { generateLegalContent, GenerateResponse, detectLanguage } from '../services/api';
 import {
+  getSeeraAIWorkflowStatus,
   runSeeraAIWorkflow,
   saveSeeraAIAnalysisToFirestore,
   sendWorkflowSummaryToTelegram,
@@ -14,12 +15,13 @@ import { RecentSearches } from '../components/RecentSearches';
 import { getStoredAiOutputLanguage, saveRecentSearch } from '../services/storage';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
 import { AiOutputLanguageSelector } from '../components/AiOutputLanguageSelector';
+import { recordInteractionHistory } from '../services/interactionHistoryService';
+import { detectDocumentLanguage } from '../utils/languageDetect';
 import { analyticsService } from '../services/analytics';
 import { buildShareableFindingUrl } from '../services/shareUrl';
 import { autoArchiveAnsweredLegalQA } from '../services/legalQnARepository';
 import { recordUserLegalInquiry } from '../services/userInquiryAnalyticsService';
 import { VoiceDictation, SUPPORTED_SPEECH_DIALECTS } from '../components/VoiceDictation';
-import { VectorSearchUI } from '../components/VectorSearchUI';
 import { cleanLegalArtifacts } from '../utils/legalProseFormatter';
 import { requestNotificationPermission, showNotification } from '../utils/notification';
 import { LegalCitationFinder } from '../components/LegalCitationFinder';
@@ -54,6 +56,14 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() =>
     normalizeAiOutputLanguage(defaultOutputLang, getStoredAiOutputLanguage()).language
   );
+  const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>(() => {
+    try {
+      return localStorage.getItem('seera_ai_output_selection_mode') === 'all_3' ? 'all_3' : 'single';
+    } catch {
+      return 'single';
+    }
+  });
+  const [isExtractingFile, setIsExtractingFile] = useState<boolean>(false);
   const [detectedInputLang, setDetectedInputLang] = useState<Language | null>(null);
   const [selectedSpeechDialect, setSelectedSpeechDialect] = useState<string>(
     currentLang === 'am' ? 'am-ET' : currentLang === 'en' ? 'en-US' : 'om-ET'
@@ -64,6 +74,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const [isThinkingMode, setIsThinkingMode] = useState<boolean>(true);
   const [responseFormat, setResponseFormat] = useState<'direct_full' | 'bullets' | 'provisions_only' | 'advice_steps'>('direct_full');
   const [isSplitScreen, setIsSplitScreen] = useState(false);
+  const [isOpenAiReady, setIsOpenAiReady] = useState(false);
   const [splitResults, setSplitResults] = useState<{ gemini: string; openai: string } | null>(null);
   const [workflowResult, setWorkflowResult] = useState<SeeraAIWorkflowClientResult | null>(null);
   const [isSplitLoading, setIsSplitLoading] = useState(false);
@@ -110,6 +121,14 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const followUpInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
+      .then((s) => {
+        setIsOpenAiReady(Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked));
+      })
+      .catch(() => setIsOpenAiReady(false));
+  }, [currentLang]);
+
+  useEffect(() => {
     return () => {
       if (streamAbortRef.current) {
         streamAbortRef.current.abort();
@@ -121,6 +140,14 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   }, []);
 
   useEffect(() => {
+    try {
+      const savedMode = localStorage.getItem('seera_ai_output_selection_mode');
+      if (savedMode === 'all_3' || savedMode === 'single') {
+        setOutputSelectionMode(savedMode);
+      }
+    } catch {
+      // Ignore storage read failure
+    }
     if (initialQuery) {
       setInputQuery(initialQuery);
       handleInputChange(initialQuery);
@@ -200,17 +227,36 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
     }
   };
 
+  const isWorkflowNotice = (text: string) =>
+    text.startsWith('[OpenAI Notice]:') || text.startsWith('[Gemini Notice]:');
+
   const handleConsolidateInsights = async () => {
     if (!splitResults) return;
+    const validGemini = splitResults.gemini && !isWorkflowNotice(splitResults.gemini);
+    const validOpenAi = splitResults.openai && !isWorkflowNotice(splitResults.openai);
+    if (!validGemini && !validOpenAi) {
+      setError(
+        currentLang === 'om'
+          ? 'Xiinxala mirkanaa\'e walitti fiduuf yoo xiqqaate injiniin tokko milkaa\'uu qaba.'
+          : 'At least one AI engine must succeed before consolidating insights.'
+      );
+      return;
+    }
+    if (!validOpenAi || !validGemini) {
+      setConsolidatedResult(validGemini ? splitResults.gemini : splitResults.openai);
+      return;
+    }
+
     setIsConsolidating(true);
     try {
-      const promptText = `Synthesize and consolidate the following two independent AI legal analyses (Google Gemini AI and OpenAI ChatGPT) into a singular, unified, and authoritative Ethiopian & Oromia legal recommendation. Reconcile any nuances, highlight common statutory proclamation articles and Cassation precedents, and produce a definitive 4-part synthesis (1. Core Summary, 2. Statutory Analysis, 3. Actionable Steps, 4. Disclaimer):\n\n---\nGEMINI ANALYSIS:\n${splitResults.gemini}\n\n---\nOPENAI CHATGPT ANALYSIS:\n${splitResults.openai}`;
-      
+      const promptText = `Synthesize and consolidate the following two independent AI legal analyses (Google Gemini AI and OpenAI ChatGPT) into a singular, unified, and authoritative Ethiopian & Oromia legal recommendation. Reconcile any nuances, highlight common statutory proclamation articles and Cassation precedents strictly from verified sources, and produce a definitive 4-part synthesis (1. Core Summary, 2. Statutory Analysis, 3. Actionable Steps, 4. Disclaimer):\n\n---\nGEMINI ANALYSIS:\n${splitResults.gemini}\n\n---\nOPENAI CHATGPT ANALYSIS:\n${splitResults.openai}`;
+
       const response = await generateLegalContent({
         prompt: promptText,
         taskType: 'explain_law',
-        outputLanguage,
-        outputLanguages: [outputLanguage],
+        ...(outputSelectionMode === 'all_3'
+          ? { outputLanguages: 'all' as const }
+          : { outputLanguage, outputLanguages: [outputLanguage] }),
         modelTier: 'deep_thinking',
       });
 
@@ -304,9 +350,9 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
       const donePayload = await streamLegalAnalysis(
         {
           prompt: trimmedPrompt,
-          language: outputLanguage,
-          outputLanguage,
-          outputLanguages: [outputLanguage],
+          ...(outputSelectionMode === 'all_3'
+            ? { outputLanguages: 'all' as const }
+            : { language: outputLanguage, outputLanguage, outputLanguages: [outputLanguage] }),
           responseFormat,
           modelTier,
           isThinkingMode,
@@ -341,11 +387,22 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
             setStreamElapsedMs(payload.durationMs || Date.now() - startedAt);
             setStreamedText(payload.fullText || latestAccumulated);
 
+            const resolvedInputLang: Language =
+              detectedInputLang ||
+              payload.detectedInputLang ||
+              detectDocumentLanguage(trimmedPrompt).language;
+            const resolvedOutputLangs: Language[] =
+              outputSelectionMode === 'all_3'
+                ? ['om', 'am', 'en']
+                : (payload.outputLanguages && payload.outputLanguages.length > 0
+                    ? payload.outputLanguages
+                    : [outputLanguage]);
+
             const formattedResult: GenerateResponse = {
               content: finalClean,
               separatedVersions: cleanedSeparated,
-              detectedInputLang: payload.detectedInputLang || currentLang,
-              outputLanguages: payload.outputLanguages || [outputLanguage],
+              detectedInputLang: resolvedInputLang,
+              outputLanguages: resolvedOutputLangs,
             };
             setResult(formattedResult);
 
@@ -358,6 +415,18 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
             showNotification(t.actions.notificationTitle, t.actions.notificationBody);
 
             if (finalClean) {
+              recordInteractionHistory({
+                module: 'explain_law',
+                title: trimmedPrompt.slice(0, 80) || 'Legal Explanation',
+                prompt: trimmedPrompt,
+                inputLanguage: resolvedInputLang,
+                selectedOutputLanguages: resolvedOutputLangs,
+                outputSelectionMode,
+                content: finalClean,
+                separatedVersions: cleanedSeparated,
+                tags: ['explain_law', responseFormat],
+                modelUsed: payload.modelUsed,
+              });
               autoArchiveAnsweredLegalQA(
                 trimmedPrompt,
                 {
@@ -479,7 +548,6 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
         {/* Left Column: Input, Presets & Recent Searches (Hidden in Reading Mode when viewing an answer) */}
         {!(isReadingMode && result) && (
         <div className={`${isReadingMode ? 'lg:col-span-12' : 'lg:col-span-6'} space-y-6`}>
-          <VectorSearchUI />
           {/* Quick Presets & Search History Toggle Card */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
             <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2.5">
@@ -539,7 +607,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
             )}
           </div>
 
-          {/* AI Output Language Selector (Strictly 3 options, independent from UI Display Language) */}
+          {/* AI Output Language Selector */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
             <AiOutputLanguageSelector
               currentLang={currentLang}
@@ -547,6 +615,18 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
               onChange={(nextLang) => {
                 setOutputLanguage(nextLang);
                 setSummaryLang(nextLang);
+              }}
+              allowAllThree={true}
+              outputSelectionMode={outputSelectionMode}
+              onOutputSelectionChange={(sel) => {
+                setOutputLanguage(sel.primaryLang);
+                setSummaryLang(sel.primaryLang);
+                setOutputSelectionMode(sel.mode);
+                try {
+                  localStorage.setItem('seera_ai_output_selection_mode', sel.mode);
+                } catch {
+                  // Ignore storage failure
+                }
               }}
               variant="compact"
             />
@@ -606,46 +686,119 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
               </div>
             </div>
 
-            {/* Phone or PC File Upload & Copy-Paste Bar */}
+            {/* Phone or PC File Upload & Real Text/OCR Extraction Bar */}
             <div className="flex items-center justify-between gap-3 p-3 bg-slate-950 border border-slate-800 rounded-2xl shadow-inner">
               <div className="flex items-center gap-2.5">
-                <span className="text-lg">📱💻</span>
+                <span className="text-lg">📄</span>
                 <div>
                   <div className="text-xs font-bold text-slate-200">
-                    {currentLang === 'om' ? 'Faayila Telefonii/Komputeraa Fe\'i ykn Copy-Paste' : 'Upload Phone/PC File or Paste Text'}
+                    {currentLang === 'om' ? 'Faayila Telefonii/Komputeraa Fe\'i' : currentLang === 'am' ? 'ፋይል ይጫኑ (PDF / DOCX / ምስል)' : 'Upload Legal Document or Image'}
                   </div>
-                  <div className="text-[10px] text-slate-400">PDF, TXT, Suuraa (Image) ykn barreeffama kopshaa kallattiidhaan galchaa.</div>
+                  <div className="text-[10px] text-slate-400">
+                    {currentLang === 'om'
+                      ? 'PDF, DOCX, TXT ykn Suuraa irraa barreeffama dhugaa OCR/Extractor tiin baasa.'
+                      : currentLang === 'am'
+                        ? 'ከPDF፣ DOCX፣ TXT ወይም ምስል ጽሑፍን በOCR በትክክል ያወጣል።'
+                        : 'Extracts real text from PDF, DOCX, TXT, or scanned images via OCR.'}
+                  </div>
                 </div>
               </div>
 
-              <div className="relative group/upload">
+              <div className="relative group/upload shrink-0">
                 <input
                   type="file"
+                  disabled={isExtractingFile}
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const text = await file.text();
-                      const newContent = inputQuery ? `${inputQuery}\n\n${text}` : text;
-                      setInputQuery(newContent);
-                      if (onQueryChange) onQueryChange(newContent);
-                      window.dispatchEvent(new CustomEvent('seera:show_toast', {
-                        detail: { message: currentLang === 'om' ? `Faayilni "${file.name}" milkaa'inaan galfameera!` : `File "${file.name}" uploaded successfully!`, emoji: '📄' }
-                      }));
-                    } catch (err) {
-                      console.error(err);
-                      window.dispatchEvent(new CustomEvent('seera:show_toast', {
-                        detail: { message: 'Failed to read file.', emoji: '⚠️' }
-                      }));
-                    }
                     e.target.value = '';
+                    if (!file) return;
+                    setError(null);
+                    setIsExtractingFile(true);
+                    try {
+                      const lowerName = file.name.toLowerCase();
+                      const isPlainText = file.type === 'text/plain' || lowerName.endsWith('.txt') || lowerName.endsWith('.md');
+                      let extractedText = '';
+
+                      if (isPlainText) {
+                        extractedText = (await file.text()).trim();
+                      } else {
+                        const fileData = await new Promise<string>((resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                          reader.onerror = () => reject(new Error('Failed to read selected file from device.'));
+                          reader.readAsDataURL(file);
+                        });
+                        if (!fileData) {
+                          throw new Error(`Could not read binary data from "${file.name}".`);
+                        }
+
+                        const ocrRes = await fetch('/api/ocr-convert', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            fileData,
+                            mimeType: file.type || 'application/octet-stream',
+                            fileName: file.name,
+                            language: 'auto',
+                          }),
+                        });
+                        const ocrPayload = await ocrRes.json().catch(() => ({} as Record<string, any>));
+                        if (!ocrRes.ok || !ocrPayload?.extractedText?.trim()) {
+                          throw new Error(
+                            ocrPayload?.error ||
+                              `Text extraction failed for "${file.name}" (HTTP ${ocrRes.status}).`
+                          );
+                        }
+                        extractedText = String(ocrPayload.extractedText).trim();
+                      }
+
+                      if (!extractedText) {
+                        throw new Error(`No readable text was found inside "${file.name}".`);
+                      }
+
+                      const newContent = inputQuery ? `${inputQuery}\n\n${extractedText}` : extractedText;
+                      handleInputChange(newContent);
+                      window.dispatchEvent(new CustomEvent('seera:show_toast', {
+                        detail: {
+                          message:
+                            currentLang === 'om'
+                              ? `Barreeffamni "${file.name}" milkaa'inaan baafameera.`
+                              : currentLang === 'am'
+                                ? `ከ"${file.name}" ጽሑፍ በትክክል ወጥቷል።`
+                                : `Extracted text from "${file.name}".`,
+                          emoji: '📄',
+                        },
+                      }));
+                    } catch (err: any) {
+                      const msg = err?.message || `Failed to extract text from "${file.name}".`;
+                      console.error('File extraction error:', err);
+                      setError(msg);
+                      window.dispatchEvent(new CustomEvent('seera:show_toast', {
+                        detail: { message: msg, emoji: '⚠️' },
+                      }));
+                    } finally {
+                      setIsExtractingFile(false);
+                    }
                   }}
-                  className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                  accept=".pdf,.txt,.doc,.docx,.jpg,.jpeg,.png"
+                  className="absolute inset-0 opacity-0 cursor-pointer z-10 disabled:cursor-not-allowed"
+                  accept=".pdf,.txt,.md,.doc,.docx,.jpg,.jpeg,.png"
                 />
-                <button className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Faayila Filadhu (Browse)</span>
+                <button
+                  type="button"
+                  disabled={isExtractingFile}
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  {isExtractingFile ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>{currentLang === 'om' ? 'Baasaa jira...' : currentLang === 'am' ? 'በማውጣት ላይ...' : 'Extracting...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{currentLang === 'om' ? 'Faayila Filadhu' : currentLang === 'am' ? 'ፋይል ምረጥ' : 'Upload File'}</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -897,6 +1050,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 )}
               </button>
 
+              {isOpenAiReady && (
               <button
                 onClick={async () => {
                   if (!inputQuery.trim()) return;
@@ -911,14 +1065,20 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                     const wf = await runSeeraAIWorkflow({
                       prompt: promptText,
                       mode: 'dual',
-                      outputLanguage,
+                      ...(outputSelectionMode === 'all_3'
+                        ? { outputLanguages: 'all' as const }
+                        : { outputLanguage, outputLanguages: [outputLanguage] }),
                       saveToFirebase: saveWorkflowToFirebase,
                     });
 
                     setWorkflowResult(wf);
                     setSplitResults({
-                      gemini: cleanLegalArtifacts(wf.geminiResponse || ''),
-                      openai: cleanLegalArtifacts(wf.openaiResponse || ''),
+                      gemini: wf.geminiResponse?.startsWith('[Gemini Notice]:')
+                        ? wf.geminiResponse
+                        : cleanLegalArtifacts(wf.geminiResponse || ''),
+                      openai: wf.openaiResponse?.startsWith('[OpenAI Notice]:')
+                        ? wf.openaiResponse
+                        : cleanLegalArtifacts(wf.openaiResponse || ''),
                     });
                     if (wf.synthesis && wf.synthesis.trim()) {
                       setConsolidatedResult(cleanLegalArtifacts(wf.synthesis));
@@ -940,7 +1100,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 }}
                 disabled={isSplitLoading || !inputQuery.trim()}
                 className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                title="Trigger parallel requests to Gemini & ChatGPT (GPT-4o) side-by-side comparison"
+                title="Trigger parallel requests to Gemini & OpenAI ChatGPT side-by-side comparison"
               >
                 {isSplitLoading ? (
                   <>
@@ -950,10 +1110,11 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 ) : (
                   <>
                     <span>⚡</span>
-                    <span>Split-Screen (Gemini vs GPT-4o)</span>
+                    <span>Split-Screen (Gemini vs ChatGPT)</span>
                   </>
                 )}
               </button>
+              )}
             </div>
           </div>
 
@@ -1108,7 +1269,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="text-xl">⚡</span>
                   <div>
-                    <h3 className="font-bold text-white text-sm font-serif-legal">Split-Screen Dual AI Comparison (Gemini Flash vs OpenAI GPT-4o)</h3>
+                    <h3 className="font-bold text-white text-sm font-serif-legal">Split-Screen Dual AI Comparison (Gemini 4 Hydrogen vs OpenAI ChatGPT)</h3>
                     <p className="text-[11px] text-slate-400">Parallel hard-thinking statutory analysis side-by-side</p>
                   </div>
                 </div>
@@ -1200,10 +1361,23 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                         type="button"
                         disabled={isSendingTelegram || !telegramChatIdInput.trim()}
                         onClick={async () => {
+                          const candidateGemini = !isWorkflowNotice(splitResults.gemini) ? splitResults.gemini : '';
+                          const candidateOpenAi = !isWorkflowNotice(splitResults.openai) ? splitResults.openai : '';
+                          const payloadText =
+                            (consolidatedResult && !isWorkflowNotice(consolidatedResult) ? consolidatedResult : '') ||
+                            candidateGemini ||
+                            candidateOpenAi;
+                          if (!payloadText) {
+                            setTelegramStatusMsg(
+                              currentLang === 'om'
+                                ? 'Xiinxalli mirkanaa\'e ergamu hin argamne.'
+                                : 'No verified analysis available to send.'
+                            );
+                            return;
+                          }
                           setIsSendingTelegram(true);
                           setTelegramStatusMsg(null);
                           try {
-                            const payloadText = consolidatedResult || splitResults.gemini || splitResults.openai;
                             await sendWorkflowSummaryToTelegram(telegramChatIdInput.trim(), payloadText);
                             setTelegramStatusMsg(currentLang === 'om' ? 'Telegram irratti ergameera!' : 'Sent to Telegram!');
                           } catch (tgErr: any) {
@@ -1231,7 +1405,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
               {isSplitLoading ? (
                 <div className="p-16 text-center space-y-4 bg-slate-900/50 rounded-2xl border border-slate-800">
                   <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs text-amber-400 font-mono animate-pulse">Running parallel requests to Gemini & GPT-4o...</p>
+                  <p className="text-xs text-amber-400 font-mono animate-pulse">Running parallel requests to Gemini 4 &amp; ChatGPT...</p>
                 </div>
               ) : splitResults ? (
                 <div className="space-y-6">
@@ -1242,13 +1416,19 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                         <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-full bg-amber-400 animate-pulse" />
-                            <h4 className="font-bold text-amber-300 text-sm font-serif-legal">Google Gemini AI (Hard Thinking)</h4>
+                            <h4 className="font-bold text-amber-300 text-sm font-serif-legal">Google Gemini 4 Hydrogen</h4>
                           </div>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">Gemini Flash</span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">Gemini 4 Hydrogen</span>
                         </div>
-                        <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap font-sans max-h-[500px] overflow-y-auto pr-2">
-                          {splitResults.gemini}
-                        </div>
+                        {isWorkflowNotice(splitResults.gemini) ? (
+                          <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
+                            {splitResults.gemini}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap font-sans max-h-[500px] overflow-y-auto pr-2">
+                            {splitResults.gemini}
+                          </div>
+                        )}
                       </div>
                       <div className="pt-4 border-t border-slate-800 flex justify-end">
                         <button
@@ -1260,19 +1440,27 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                       </div>
                     </div>
 
-                    {/* OpenAI ChatGPT GPT-4o Card */}
+                    {/* OpenAI ChatGPT Card */}
                     <div className="bg-slate-900 border-2 border-sky-500/50 rounded-3xl p-6 space-y-4 shadow-2xl flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
                           <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-sky-400 animate-pulse" />
-                            <h4 className="font-bold text-sky-300 text-sm font-serif-legal">OpenAI ChatGPT (GPT-4o Hard Thinking)</h4>
+                            <span className={`w-3 h-3 rounded-full ${isWorkflowNotice(splitResults.openai) ? 'bg-rose-400' : 'bg-sky-400 animate-pulse'}`} />
+                            <h4 className="font-bold text-sky-300 text-sm font-serif-legal">OpenAI ChatGPT ({workflowResult?.providers?.openaiModel || 'gpt-4o'})</h4>
                           </div>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">GPT-4o</span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">
+                            {workflowResult?.providers?.openaiModel || 'gpt-4o'}
+                          </span>
                         </div>
-                        <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap font-sans max-h-[500px] overflow-y-auto pr-2">
-                          {splitResults.openai}
-                        </div>
+                        {isWorkflowNotice(splitResults.openai) ? (
+                          <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
+                            {splitResults.openai}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap font-sans max-h-[500px] overflow-y-auto pr-2">
+                            {splitResults.openai}
+                          </div>
+                        )}
                       </div>
                       <div className="pt-4 border-t border-slate-800 flex justify-end">
                         <button
@@ -1305,7 +1493,9 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                             <h4 className="font-bold text-white text-base font-serif-legal">
                               {currentLang === 'om' ? 'Gorsa Seeraa Consolidation (Unified Recommendation)' : 'Unified Consolidate Legal Recommendation'}
                             </h4>
-                            <p className="text-xs text-slate-400">Synthesized best-of-both consensus between Gemini & GPT-4o</p>
+                            <p className="text-xs text-slate-400">
+                              Synthesized best-of-both consensus between Gemini &amp; ChatGPT ({workflowResult?.providers?.openaiModel || 'OpenAI'})
+                            </p>
                           </div>
                         </div>
 
@@ -1494,7 +1684,15 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 currentLang={currentLang}
                 content={result.content}
                 separatedVersions={result.separatedVersions}
-                outputLanguages={result.outputLanguages}
+                outputLanguages={
+                  outputSelectionMode === 'all_3' ? ['om', 'am', 'en'] : result.outputLanguages
+                }
+                inputLanguage={
+                  detectedInputLang ||
+                  result.detectedInputLang ||
+                  detectDocumentLanguage(activeStreamQuery || inputQuery).language
+                }
+                outputSelectionMode={outputSelectionMode}
                 title="Ibsa Seeraa / የሕግ ማብራሪያ / Legal Explanation"
                 taskType="explain_law"
                 promptUsed={activeStreamQuery || inputQuery}

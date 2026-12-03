@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { getSafeAdminAuth, getSafeAdminFirestore } from "../firebase-admin-config";
 import { answerLegalQuestion } from "./legalAnswerService";
 import { searchLegalSources } from "./legalSearch";
+import { fetchLiveAmendmentGrounding } from "./liveAmendmentGrounding";
 import {
   stageLegalSource,
   reviewLegalSource,
@@ -234,9 +235,15 @@ router.post("/search", async (req: Request, res: Response) => {
     }
 
     const db = getSafeAdminFirestore();
-    const result = await searchLegalSources(db, {
+    const useLiveGrounding = Boolean(body.liveGrounding);
+    const searchRequest: LegalSearchRequest = {
       query: body.query || "",
       languages: body.languages,
+      outputLanguage:
+        typeof body.outputLanguage === "string" &&
+        (body.outputLanguage === "om" || body.outputLanguage === "am" || body.outputLanguage === "en")
+          ? body.outputLanguage
+          : body.languages?.[0],
       jurisdiction: body.jurisdiction,
       dateRange: body.dateRange,
       topics: body.topics,
@@ -248,12 +255,35 @@ router.post("/search", async (req: Request, res: Response) => {
       keyword: body.keyword,
       verificationFilter: body.verificationFilter,
       mode: body.mode,
+      liveGrounding: useLiveGrounding,
       includeTelegramArchive: body.includeTelegramArchive,
       callerInstitutionId: caller.institutionId,
       maxResults: body.maxResults || 20,
-    });
+    };
 
-    return res.status(result.ok ? 200 : 500).json(result);
+    const [repoResult, liveResult] = await Promise.all([
+      searchLegalSources(db, searchRequest),
+      useLiveGrounding ? fetchLiveAmendmentGrounding(searchRequest) : Promise.resolve(null),
+    ]);
+
+    if (!useLiveGrounding || !liveResult) {
+      return res.status(repoResult.ok ? 200 : 500).json(repoResult);
+    }
+
+    const mergedResults = [...liveResult.results, ...repoResult.results];
+    const ok = repoResult.ok || liveResult.used;
+
+    return res.status(ok ? 200 : 500).json({
+      ...repoResult,
+      ok,
+      results: mergedResults,
+      totalCount: repoResult.totalCount + liveResult.results.length,
+      liveGroundingUsed: liveResult.used,
+      liveGroundingError: liveResult.error,
+      liveSearchQueries: liveResult.searchQueries,
+      liveGroundingSources: liveResult.webSources,
+      liveAmendmentSummary: liveResult.summary,
+    });
   } catch (error) {
     console.error("[SEERAAI search route error]", error);
     return res.status(500).json({ ok: false, error: "SEARCH_FAILED", requestId });

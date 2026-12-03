@@ -43,6 +43,7 @@ export const LegislationRepositoryView: React.FC<LegislationRepositoryViewProps>
   onNavigateToCassation,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'all_laws' | 'advanced_search' | 'telegram_harvester' | 'source_management'>('all_laws');
+  const [liveGroundingDefault, setLiveGroundingDefault] = useState<boolean>(false);
   const [stats, setStats] = useState<SyncStats>(getLegislationSyncStats());
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
 
@@ -765,6 +766,8 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
         <div className="animate-in fade-in duration-200">
           <AdvancedLegalSearch 
             currentLang={currentLang}
+            initialQuery={searchQuery}
+            initialLiveGrounding={liveGroundingDefault}
             onSelectResult={(doc) => {
               // When a document is selected from search, we could navigate or expand
               // For now we rely on the component's internal results display
@@ -786,20 +789,39 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
           {/* Search & Filter Controls */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
             {/* Search Input */}
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  currentLang === 'om'
-                    ? 'Lakkoofsa labsii, dambii, murtii ijibbaataa, ykn mata duree barreessaa (fkn: "242/2014", "1156/2019", "lafa", "kireeffataa")...'
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    currentLang === 'om'
+                      ? 'Lakkoofsa labsii, dambii, murtii ijibbaataa, ykn mata duree barreessaa (fkn: "242/2014", "1156/2019", "lafa", "kireeffataa")...'
+                      : currentLang === 'am'
+                      ? 'የአዋጅ ቁጥር፣ ደንብ፣ የሰበር መዝገብ ወይም ርዕስ ይፈልጉ (ምሳሌ፡ "1156/2019", "መሬት", "ውርስ")...'
+                      : 'Search by proclamation number, title, keyword (e.g. "1156/2019", "land", "labor", "242/2014")...'
+                  }
+                  className="w-full px-5 py-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 text-sm font-sans"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setLiveGroundingDefault(true);
+                  setActiveSubTab('advanced_search');
+                }}
+                className="px-4 py-3 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>
+                  {currentLang === 'om'
+                    ? 'Live Grounding (Fooyya\'insa Haaraa)'
                     : currentLang === 'am'
-                    ? 'የአዋጅ ቁጥር፣ ደንብ፣ የሰበር መዝገብ ወይም ርዕስ ይፈልጉ (ምሳሌ፡ "1156/2019", "መሬት", "ውርስ")...'
-                    : 'Search by proclamation number, title, keyword (e.g. "1156/2019", "land", "labor", "242/2014")...'
-                }
-                className="w-full px-5 py-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 text-sm font-sans"
-              />
+                    ? 'Live Grounding (አዳዲስ ማሻሻያዎች)'
+                    : 'Live Grounding (Amendments)'}
+                </span>
+              </button>
             </div>
 
             {/* Filters Row */}

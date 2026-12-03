@@ -2,6 +2,7 @@ import { Language } from '../i18n/translations';
 import { getApiHeaders } from './api';
 import { getStoredAiOutputLanguage } from './storage';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
+import { extractTrilingualSeparatedVersions } from '../shared/trilingualParser';
 import type {
   AnswerQualityChecklist,
   CassationComparison,
@@ -24,6 +25,9 @@ export interface StreamLegalSource {
   channelHandle?: string;
   telegramPostUrl?: string;
   summary: string;
+  matchedTerms?: string[];
+  whyRelevant?: string;
+  relevanceScore?: number;
 }
 
 export interface StreamIntelligencePayload {
@@ -100,19 +104,29 @@ export async function streamLegalAnalysis(
   const headers = await getApiHeaders();
   headers['Accept'] = 'text/event-stream';
 
+  const isAllThree =
+    params.outputLanguages === 'all' ||
+    (Array.isArray(params.outputLanguages) && params.outputLanguages.length > 1);
   const storedLang = getStoredAiOutputLanguage();
   const explicitFromArray = Array.isArray(params.outputLanguages) ? params.outputLanguages[0] : undefined;
   const activeOutputLanguage = normalizeAiOutputLanguage(
-    params.outputLanguage ?? params.language ?? explicitFromArray,
+    params.outputLanguage ?? params.language ?? (explicitFromArray as AiOutputLanguage | undefined),
     storedLang
   ).language;
 
-  const requestBody: StreamLegalAnalysisParams = {
+  const requestBody: Record<string, any> = {
     ...params,
-    outputLanguage: activeOutputLanguage,
-    language: activeOutputLanguage,
-    outputLanguages: params.outputLanguages === 'all' ? 'all' : [activeOutputLanguage],
+    outputLanguages: isAllThree
+      ? (params.outputLanguages === 'all' ? 'all' : params.outputLanguages)
+      : [activeOutputLanguage],
   };
+  if (isAllThree) {
+    delete requestBody.outputLanguage;
+    delete requestBody.language;
+  } else {
+    requestBody.outputLanguage = activeOutputLanguage;
+    requestBody.language = activeOutputLanguage;
+  }
 
   const res = await fetch('/api/legal/stream', {
     method: 'POST',
@@ -187,7 +201,12 @@ export async function streamLegalAnalysis(
         callbacks.onChunk?.(delta, accumulated, parsed.model);
       }
     } else if (eventName === 'done') {
-      finalPayload = parsed as StreamDonePayload;
+      const rawDone = parsed as StreamDonePayload;
+      rawDone.separatedVersions = extractTrilingualSeparatedVersions(
+        rawDone.fullText || accumulated || '',
+        rawDone.separatedVersions
+      );
+      finalPayload = rawDone;
       callbacks.onDone?.(finalPayload);
     } else if (eventName === 'error') {
       const err = new Error(parsed?.message || 'Streaming error occurred.');

@@ -9,6 +9,8 @@
  * legal search retrieval, and user interface translation.
  */
 
+import { buildFoundationalGlossaryPromptBlock } from '../shared/foundationalLegalGlossary';
+
 export type TerminologyLanguage = 'om' | 'am' | 'en';
 
 export type LegalDomain =
@@ -1060,6 +1062,11 @@ export function getAiTerminologyConsistencyPrompt(targetLanguage: TerminologyLan
         ? 'አማርኛ'
         : 'English';
 
+  const foundationalBlock = buildFoundationalGlossaryPromptBlock({
+    targetLanguages: ['om', 'am', 'en'],
+    maxEntries: 16,
+  });
+
   const courtExamples = COURT_NAME_MAPPINGS.slice(0, 8)
     .map((c) => `• ${c.terms.en} => "${c.terms[targetLanguage]}"`)
     .join('\n');
@@ -1075,6 +1082,8 @@ export function getAiTerminologyConsistencyPrompt(targetLanguage: TerminologyLan
   return `
 AUTHORITATIVE TRILINGUAL LEGAL TERMINOLOGY MANDATE (${langLabel}):
 When producing legal analyses, citations, and court rulings in ${langLabel}, strictly use the authoritative Ethiopian Federal and Oromia Regional statutory terms. Never invent informal translations.
+
+${foundationalBlock}
 
 1. Official Court Names:
 ${courtExamples}

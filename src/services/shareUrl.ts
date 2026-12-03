@@ -28,7 +28,7 @@ export function saveCreatorName(name: string): void {
  * If running on Cloud Run or in local preview, uses the live working domain (converting ais-dev- to ais-pre- for public access).
  */
 export function getAppBaseUrl(): string {
-  const FALLBACK_PRE_URL = 'https://ais-pre-jb7bcd5dvmwn4zolxoq73v-551578258786.europe-west3.run.app';
+  const FALLBACK_PRE_URL = 'https://ais-pre-xzwimedqi24aks652sacj3-551578258786.europe-west3.run.app';
   
   if (typeof window !== 'undefined' && window.location.origin) {
     let origin = window.location.origin;
@@ -328,6 +328,9 @@ export function syncBrowserUrlWithState(state: ShareableAppState, push: boolean 
       return;
     }
 
+    const currentSearch = new URLSearchParams(window.location.search);
+    const existingWisdom = currentSearch.get('wisdom');
+
     const creator = state.creator || getSavedCreatorName();
     const params = new URLSearchParams();
     if (creator) params.set('by', creator);
@@ -335,6 +338,9 @@ export function syncBrowserUrlWithState(state: ShareableAppState, push: boolean 
     if (state.query) params.set('q', state.query);
     if (state.caseId) params.set('caseId', state.caseId);
     if (state.lang) params.set('lang', state.lang);
+    if (existingWisdom && (!state.tab || state.tab === 'home')) {
+      params.set('wisdom', existingWisdom);
+    }
 
     const queryStr = params.toString();
     const newUrl = queryStr ? `${window.location.pathname}?${queryStr}` : window.location.pathname;

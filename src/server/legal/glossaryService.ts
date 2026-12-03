@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import { LEGAL_GLOSSARY_DATA } from '../../data/legalGlossary';
+import { FOUNDATIONAL_ETHIOPIAN_LEGAL_GLOSSARY } from '../../shared/foundationalLegalGlossary';
 import {
   buildGlossarySearchTokens,
   detectIncompleteLanguages,
@@ -65,31 +65,19 @@ export function canSubmitGlossaryProposal(caller: GlossaryCallerIdentity): boole
 }
 
 // ---------------------------------------------------------------------------
-// Baseline Entries Mapped Strictly from Existing Verified Repository Data
+// Baseline Entries Mapped Strictly from Foundational Trilingual Legal Glossary
 // ---------------------------------------------------------------------------
-function mapCategoryToDomain(category: string): GlossaryDomain {
-  if (category === 'constitutional') return 'constitutional';
-  if (category === 'labor') return 'labour';
-  if (category === 'commercial') return 'commercial';
-  if (category === 'civilCourt') return 'civil_procedure';
-  return 'other';
-}
-
 function buildBaselineGlossaryEntries(): GlossaryEntryRecord[] {
   const baselineTimestamp = '2026-01-01T00:00:00.000Z';
-  return LEGAL_GLOSSARY_DATA.map((item) => {
-    const jurisdiction =
-      item.id === 'proclamation'
-        ? ['Federal Ethiopia', 'Oromia']
-        : ['Federal Ethiopia'];
-
+  return FOUNDATIONAL_ETHIOPIAN_LEGAL_GLOSSARY.map((item) => {
     const base: Omit<GlossaryEntryRecord, 'searchTokens'> = {
       termId: `term_${item.id}`,
       conceptId: `concept_${item.id}`,
+      entryType: item.entryType,
       terms: {
-        om: { preferred: item.om.term, synonyms: [] },
-        am: { preferred: item.am.term, synonyms: [] },
-        en: { preferred: item.en.term, synonyms: [] },
+        om: { preferred: item.om.term, synonyms: item.om.synonyms || [] },
+        am: { preferred: item.am.term, synonyms: item.am.synonyms || [] },
+        en: { preferred: item.en.term, synonyms: item.en.synonyms || [] },
       },
       definitions: {
         om: item.om.definition,
@@ -101,20 +89,18 @@ function buildBaselineGlossaryEntries(): GlossaryEntryRecord[] {
         am: item.am.usage,
         en: item.en.usage,
       },
-      domain: mapCategoryToDomain(item.category),
-      jurisdiction,
-      sourceReferences: [
-        {
-          sourceType: item.sourceReference.toLowerCase().includes('constitution')
-            ? 'constitution'
-            : item.sourceReference.toLowerCase().includes('proclamation')
-            ? 'proclamation'
-            : item.sourceReference.toLowerCase().includes('code')
-            ? 'code'
-            : 'other',
-          title: item.sourceReference,
-        },
-      ],
+      ...(item.om.translationNote || item.am.translationNote || item.en.translationNote
+        ? {
+            translationNotes: {
+              ...(item.om.translationNote ? { om: item.om.translationNote } : {}),
+              ...(item.am.translationNote ? { am: item.am.translationNote } : {}),
+              ...(item.en.translationNote ? { en: item.en.translationNote } : {}),
+            },
+          }
+        : {}),
+      domain: item.domain as GlossaryDomain,
+      jurisdiction: item.jurisdiction,
+      sourceReferences: [item.sourceDetails],
       status: 'approved',
       version: 1,
       createdAt: baselineTimestamp,
@@ -174,12 +160,25 @@ async function loadAllEntries(db: Firestore | null): Promise<GlossaryEntryRecord
       const snap = await db.collection(GLOSSARY_COLLECTION).get();
       if (!snap.empty) {
         const merged = new Map<string, GlossaryEntryRecord>(localEntriesMap);
+        const firestoreIds = new Set<string>();
         for (const docSnap of snap.docs) {
           const data = docSnap.data() as GlossaryEntryRecord;
           if (data && data.termId) {
+            firestoreIds.add(data.termId);
             merged.set(data.termId, data);
             localEntriesMap.set(data.termId, data);
           }
+        }
+        // Best-effort backfill of any newly added foundational baseline terms missing from Firestore (never overwrites existing docs)
+        const missingBaselines = Array.from(localEntriesMap.values()).filter(
+          (entry) => entry.createdBy === 'seeraai_verified_baseline' && !firestoreIds.has(entry.termId)
+        );
+        if (missingBaselines.length > 0) {
+          const backfillBatch = db.batch();
+          for (const missing of missingBaselines) {
+            backfillBatch.set(db.collection(GLOSSARY_COLLECTION).doc(missing.termId), missing);
+          }
+          await backfillBatch.commit().catch(() => {});
         }
         return Array.from(merged.values());
       }

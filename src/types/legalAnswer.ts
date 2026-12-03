@@ -148,6 +148,9 @@ export interface LegalCitation {
   channelHandle?: string;
   telegramPostUrl?: string;
   pinpointCitation?: string;
+  matchedTerms?: string[];
+  whyRelevant?: string;
+  relevanceScore?: number;
 }
 
 export interface LegalAnswerResponse {
@@ -174,9 +177,15 @@ export interface LegalAnswerResponse {
   requestId: string;
 }
 
+export interface LiveGroundingWebSource {
+  title: string;
+  url: string;
+}
+
 export interface LegalSearchRequest {
   query: string;
   languages?: LegalLanguage[];
+  outputLanguage?: LegalLanguage;
   jurisdiction?: LegalJurisdiction;
   dateRange?: {
     start?: string;
@@ -191,6 +200,7 @@ export interface LegalSearchRequest {
   keyword?: string;
   verificationFilter?: "all" | "verified" | "unverified";
   mode?: ResearchMode;
+  liveGrounding?: boolean;
   maxResults?: number;
 }
 
@@ -204,6 +214,11 @@ export interface LegalSearchResponse {
   latencyMs?: number;
   indexVersion?: string;
   requestId: string;
+  liveGroundingUsed?: boolean;
+  liveGroundingError?: string;
+  liveSearchQueries?: string[];
+  liveGroundingSources?: LiveGroundingWebSource[];
+  liveAmendmentSummary?: string;
 }
 
 export interface RetrievedLegalSource {
@@ -238,8 +253,13 @@ export interface RetrievedLegalSource {
   ocrConfidence?: number;
   needsHumanReview?: boolean;
   whyRelevant?: string;
+  matchedTerms?: string[];
+  matchedPhrases?: string[];
   matchedPassages?: MatchedPassage[];
   isContraryAuthority?: boolean;
+  isLiveGrounded?: boolean;
+  amendmentStatus?: string;
+  groundedSources?: LiveGroundingWebSource[];
   score: number;
 }
 
