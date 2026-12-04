@@ -1157,25 +1157,39 @@ export const TelegramStatusDashboard: React.FC<TelegramStatusDashboardProps> = (
                 { key: 'TELEGRAM_WEBHOOK_SECRET', label: 'TELEGRAM_WEBHOOK_SECRET', required: false },
                 { key: 'TELEGRAM_SETUP_SECRET', label: 'TELEGRAM_SETUP_SECRET', required: false },
                 { key: 'TELEGRAM_SERVERLESS_TOKEN', label: 'TELEGRAM_SERVERLESS_TOKEN', required: false },
-                { key: 'OPENAI_API_KEY', label: 'OPENAI_API_KEY', required: false },
+                { key: 'OPENAI_API_KEY', label: statusData.openAiStatus?.openaiEnvVar || 'OPENAI_API_KEY', required: false },
               ].map((item) => {
                 const isSet = Boolean(statusData.secretsStatus[item.key]);
+                const oa = item.key === 'OPENAI_API_KEY' ? statusData.openAiStatus : null;
+                const badgeText =
+                  item.key === 'OPENAI_API_KEY' && isSet && oa
+                    ? oa.openaiBillingBlocked
+                      ? 'Saved • 429 No Credits'
+                      : oa.openaiLiveVerified
+                        ? 'Configured • Live Ready'
+                        : 'Configured'
+                    : isSet
+                      ? 'Configured'
+                      : item.required
+                        ? 'Recommended'
+                        : 'Optional';
+                const badgeClass =
+                  item.key === 'OPENAI_API_KEY' && isSet && oa?.openaiBillingBlocked
+                    ? 'text-amber-300'
+                    : isSet
+                      ? 'text-emerald-400'
+                      : item.required
+                        ? 'text-amber-400'
+                        : 'text-slate-500';
                 return (
                   <div
                     key={item.key}
+                    title={item.key === 'OPENAI_API_KEY' && oa?.openaiStatusNote ? oa.openaiStatusNote : undefined}
                     className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800"
                   >
                     <span className="font-mono text-[11px] text-slate-300 truncate">{item.label}</span>
-                    <span
-                      className={`text-[10px] font-mono font-semibold shrink-0 ${
-                        isSet
-                          ? 'text-emerald-400'
-                          : item.required
-                            ? 'text-amber-400'
-                            : 'text-slate-500'
-                      }`}
-                    >
-                      {isSet ? 'Configured' : item.required ? 'Recommended' : 'Optional'}
+                    <span className={`text-[10px] font-mono font-semibold shrink-0 ${badgeClass}`}>
+                      {badgeText}
                     </span>
                   </div>
                 );

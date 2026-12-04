@@ -151,6 +151,7 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
   const [modelTier, setModelTier] = useState<GeminiModelChoice>('gemini-4-hydrogen');
   const [aiModelProvider, setAiModelProvider] = useState<'gemini' | 'openai' | 'hybrid'>('gemini');
   const [openAiEngineStatus, setOpenAiEngineStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
+  const [refreshingOpenAiStatus, setRefreshingOpenAiStatus] = useState<boolean>(false);
   const [showChatGPTModal, setShowChatGPTModal] = useState<boolean>(false);
   const isOpenAiReady = Boolean(
     openAiEngineStatus?.openaiAvailable &&
@@ -158,18 +159,23 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
       !openAiEngineStatus?.openaiBillingBlocked
   );
 
-  useEffect(() => {
-    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
-      .then((s) => {
-        setOpenAiEngineStatus(s);
-        if (!(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked)) {
-          setAiModelProvider('gemini');
-          setShowChatGPTModal(false);
-        }
-      })
-      .catch(() => {
+  const refreshOpenAiStatus = async (forceRefresh = false) => {
+    setRefreshingOpenAiStatus(true);
+    try {
+      const s = await getSeeraAIWorkflowStatus({ live: true, refresh: forceRefresh, lang: currentLang });
+      setOpenAiEngineStatus(s);
+      if (!(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked)) {
         setAiModelProvider('gemini');
-      });
+      }
+    } catch {
+      setAiModelProvider('gemini');
+    } finally {
+      setRefreshingOpenAiStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshOpenAiStatus(false);
   }, [currentLang]);
   const [analysisType, setAnalysisType] = useState<
     'risk_analysis' | 'compliance' | 'plain_explanation' | 'translate_document' | 'summarize' | 'extract_text' | 'court_case_analysis_v2'
@@ -1778,7 +1784,6 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                 <Brain className="w-4 h-4 text-amber-400" />
                 <span>Moodeela AI Filadhaa (Engine):</span>
               </label>
-              {isOpenAiReady && (
               <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
                 <button
                   type="button"
@@ -1793,18 +1798,70 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAiModelProvider('openai')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                    aiModelProvider === 'openai'
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'text-slate-400 hover:text-slate-200'
+                  disabled={!isOpenAiReady}
+                  onClick={() => {
+                    if (isOpenAiReady) setAiModelProvider('openai');
+                  }}
+                  title={
+                    !isOpenAiReady
+                      ? openAiEngineStatus?.openaiStatusNote ||
+                        (currentLang === 'om'
+                          ? 'OpenAI (ChatGPT) yeroof hin argamu; haala isaa armaan gaditti ilaalaa.'
+                          : 'OpenAI (ChatGPT) is currently unavailable.')
+                      : `Use OpenAI ChatGPT (${openAiEngineStatus?.openaiModel || 'gpt-4o'})`
+                  }
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${
+                    !isOpenAiReady
+                      ? 'text-slate-500 cursor-not-allowed opacity-75'
+                      : aiModelProvider === 'openai'
+                        ? 'bg-sky-500 text-slate-950 cursor-pointer'
+                        : 'text-slate-400 hover:text-slate-200 cursor-pointer'
                   }`}
                 >
-                  OpenAI ChatGPT
+                  <span>OpenAI ChatGPT</span>
+                  {openAiEngineStatus && !isOpenAiReady && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
+                      {openAiEngineStatus.openaiAvailable
+                        ? openAiEngineStatus.openaiBillingBlocked
+                          ? '429'
+                          : 'Paused'
+                        : 'Not Set'}
+                    </span>
+                  )}
                 </button>
               </div>
-              )}
             </div>
+
+            {openAiEngineStatus && !isOpenAiReady && (
+              <div className="px-3 py-2 rounded-xl bg-amber-950/40 border border-amber-500/35 text-[11px] text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex-1 min-w-[200px]">
+                  <span className="font-semibold text-amber-300">
+                    {openAiEngineStatus.openaiAvailable
+                      ? currentLang === 'om'
+                        ? `ChatGPT Secret (${openAiEngineStatus.openaiEnvVar || 'OPENAI_API_KEY'}) argameera:`
+                        : `ChatGPT Secret (${openAiEngineStatus.openaiEnvVar || 'OPENAI_API_KEY'}) saved:`
+                      : currentLang === 'om'
+                        ? 'ChatGPT Secret (OPENAI_API_KEY) hin argamne:'
+                        : 'ChatGPT Secret not loaded:'}
+                  </span>{' '}
+                  <span className="text-amber-100/90">
+                    {openAiEngineStatus.openaiStatusNote ||
+                      (currentLang === 'om'
+                        ? 'Settings > Secrets keessatti erga galchitanii booda app haaromsaa (Refresh).'
+                        : 'Save OPENAI_API_KEY in Settings > Secrets and refresh status.')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={refreshingOpenAiStatus}
+                  onClick={() => refreshOpenAiStatus(true)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-[10px] flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className={`w-3 h-3 ${refreshingOpenAiStatus ? 'animate-spin' : ''}`} />
+                  <span>{currentLang === 'om' ? 'Haaromsi' : 'Refresh'}</span>
+                </button>
+              </div>
+            )}
 
             {isOpenAiReady && aiModelProvider === 'openai' ? (
               <div className="p-3 rounded-xl bg-sky-950/40 border border-sky-500/40 text-xs text-sky-200">
@@ -2894,18 +2951,33 @@ Himatamaan maallaqa liqeeffate Birrii 500,000 hin kaffalle. Manni murtii dhimma 
                 <span className="text-base">⏱️</span>
               </button>
 
-              {/* CHATGPT LEGAL COLLABORATOR BUTTON (Shown only when OpenAI is live verified) */}
-              {isOpenAiReady && (
+              {/* CHATGPT LEGAL COLLABORATOR BUTTON (Always accessible for status diagnostics & Gemini workflow; live OpenAI gated inside modal) */}
               <button
                 type="button"
                 onClick={() => setShowChatGPTModal(true)}
-                className="flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs tracking-wide shadow-lg shadow-teal-950/40 transition-all hover:scale-[1.01] cursor-pointer min-h-[50px]"
-                title="Collaborative Legal Analysis with ChatGPT"
+                className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-bold text-xs tracking-wide shadow-lg transition-all hover:scale-[1.01] cursor-pointer min-h-[50px] ${
+                  isOpenAiReady
+                    ? 'bg-teal-600 hover:bg-teal-500 text-white shadow-teal-950/40'
+                    : 'bg-slate-800 hover:bg-slate-700 text-teal-200 border border-teal-500/40 shadow-slate-950/40'
+                }`}
+                title={
+                  isOpenAiReady
+                    ? 'Collaborative Legal Analysis with ChatGPT'
+                    : openAiEngineStatus?.openaiStatusNote || 'Open Dual-AI & ChatGPT Diagnostics'
+                }
               >
                 <span className="text-base">💬</span>
                 <span>CHATGPT COLLAB</span>
+                {openAiEngineStatus && !isOpenAiReady && (
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">
+                    {openAiEngineStatus.openaiAvailable
+                      ? openAiEngineStatus.openaiBillingBlocked
+                        ? '429'
+                        : 'Paused'
+                      : 'Off'}
+                  </span>
+                )}
               </button>
-              )}
             </div>
             </div>
 

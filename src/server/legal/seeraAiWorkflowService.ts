@@ -8,6 +8,7 @@ import { COMPACT_PRECEDENTS_DATA } from '../../data/compactPrecedents';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from '../../data/legislationDatabase';
 import { SDFHH_ARTICLES_DATABASE } from '../../data/sdfhhCodeDatabase';
 import { searchLegalSources } from './legalSearch';
+import { synthesizeAuthoritativeLegalAnswer } from './authoritativeLegalEngine';
 import { analyzeQueryTokens, scoreTextAgainstQuery } from '../../shared/legalKeywordMatcher';
 import {
   AiOutputLanguage,
@@ -60,6 +61,7 @@ export interface SeeraAIWorkflowResult {
     geminiModel: string;
     openaiModel: string;
     openaiAvailable: boolean;
+    openaiEnvVar?: string;
     openaiBillingBlocked?: boolean;
     openaiStatusNote?: string;
     geminiAvailable: boolean;
@@ -109,6 +111,17 @@ let lastLiveProbeResult: {
 } | null = null;
 const OPENAI_NOTICE_CACHE_MS = 10 * 60 * 1000;
 const OPENAI_LIVE_PROBE_CACHE_MS = 60 * 1000;
+const geminiWorkflowCooldownUntil = new Map<string, number>();
+let geminiWorkflowCooldownKeySuffix = '';
+
+function resetWorkflowGeminiCooldownIfKeyChanged() {
+  const activeKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+  const suffix = activeKey ? activeKey.slice(-6) : '';
+  if (suffix !== geminiWorkflowCooldownKeySuffix) {
+    geminiWorkflowCooldownUntil.clear();
+    geminiWorkflowCooldownKeySuffix = suffix;
+  }
+}
 
 export function sanitizeOpenAiApiKey(rawKey?: string): string {
   const trimmed = String(rawKey || '').trim();
@@ -116,6 +129,29 @@ export function sanitizeOpenAiApiKey(rawKey?: string): string {
   const fromSk = trimmed.includes('sk-') ? trimmed.substring(trimmed.indexOf('sk-')) : trimmed;
   const cleaned = fromSk.replace(/["'`\s]+/g, '');
   return cleaned.startsWith('sk-') ? cleaned : '';
+}
+
+const OPENAI_SECRET_ENV_CANDIDATES = [
+  'OPENAI_API_KEY',
+  'CHATGPT_API_KEY',
+  'OPENAI_KEY',
+  'OPENAI_API',
+  'OPENAI_SECRET_KEY',
+  'VITE_OPENAI_API_KEY',
+] as const;
+
+export function resolveServerOpenAiConfig(): { apiKey: string; envVarName?: string } {
+  for (const envName of OPENAI_SECRET_ENV_CANDIDATES) {
+    const cleaned = sanitizeOpenAiApiKey(process.env[envName]);
+    if (cleaned) {
+      return { apiKey: cleaned, envVarName: envName };
+    }
+  }
+  return { apiKey: '' };
+}
+
+export function getServerOpenAiApiKey(): string {
+  return resolveServerOpenAiConfig().apiKey;
 }
 
 export function supportsOpenAiTemperature(model: string): boolean {
@@ -129,6 +165,14 @@ export function redactProviderSecrets(text: string): string {
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]');
 }
 
+export function flattenSingleLineErrorText(raw: unknown, maxLen = 320): string {
+  const collapsed = redactProviderSecrets(String(raw ?? ''))
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return maxLen > 0 ? collapsed.slice(0, maxLen) : collapsed;
+}
+
 export function extractOpenAiErrorDetail(err: any): OpenAiErrorDetail {
   const httpStatus = Number(err?.status ?? err?.response?.status) || undefined;
   const code = String(err?.code || err?.error?.code || '').trim() || undefined;
@@ -138,8 +182,173 @@ export function extractOpenAiErrorDetail(err: any): OpenAiErrorDetail {
     ...(httpStatus ? { httpStatus } : {}),
     ...(code ? { code } : {}),
     ...(type ? { type } : {}),
-    message: redactProviderSecrets(rawMessage).slice(0, 320),
+    message: flattenSingleLineErrorText(rawMessage, 320),
   };
+}
+
+export interface GeminiErrorDetail {
+  httpStatus?: number;
+  isDailyFreeTierExhausted: boolean;
+  isQuotaOrRateLimit: boolean;
+  isOverloaded503: boolean;
+  isInvalidKey: boolean;
+  model?: string;
+  retryDelay?: string;
+  message: string;
+}
+
+function tryParseJsonFragment(raw: string): any | null {
+  const jsonStart = raw.indexOf('{');
+  if (jsonStart === -1) return null;
+  try {
+    return JSON.parse(raw.slice(jsonStart));
+  } catch {
+    return null;
+  }
+}
+
+export function extractGeminiErrorDetail(err: any): GeminiErrorDetail {
+  const initialRaw = redactProviderSecrets(String(err?.error?.message || err?.message || err || 'Gemini API error'));
+  const explicitStatus = Number(err?.status ?? err?.code ?? err?.error?.code) || undefined;
+
+  let currentText = initialRaw;
+  let innerStatus = explicitStatus;
+  const quotaMetrics: string[] = [];
+  let retryDelay: string | undefined;
+  let model: string | undefined;
+  const combinedParts: string[] = [initialRaw.toLowerCase()];
+
+  // Google GenAI SDK often nests JSON inside error.message multiple levels deep; unwrap up to 4 layers.
+  for (let depth = 0; depth < 4; depth++) {
+    const parsed = tryParseJsonFragment(currentText);
+    if (!parsed || typeof parsed !== 'object') break;
+    const innerErr = parsed?.error && typeof parsed.error === 'object' ? parsed.error : parsed;
+    if (Number(innerErr?.code)) {
+      innerStatus = Number(innerErr.code);
+    }
+    if (typeof innerErr?.status === 'string') {
+      combinedParts.push(innerErr.status.toLowerCase());
+    }
+    if (Array.isArray(innerErr?.details)) {
+      for (const d of innerErr.details) {
+        if (d?.retryDelay) retryDelay = String(d.retryDelay);
+        if (Array.isArray(d?.violations)) {
+          for (const v of d.violations) {
+            if (v?.quotaMetric) quotaMetrics.push(String(v.quotaMetric));
+            if (v?.quotaId) quotaMetrics.push(String(v.quotaId));
+            if (v?.quotaDimensions?.model) model = String(v.quotaDimensions.model);
+          }
+        }
+      }
+    }
+    if (typeof innerErr?.message === 'string' && innerErr.message.trim() && innerErr.message !== currentText) {
+      currentText = redactProviderSecrets(innerErr.message);
+      combinedParts.push(currentText.toLowerCase());
+    } else {
+      break;
+    }
+  }
+
+  // If still raw JSON without an extracted message field, produce a clean summary instead of multi-line JSON
+  const cleanedMessage = flattenSingleLineErrorText(
+    currentText.startsWith('{') && innerStatus
+      ? `Gemini API error (HTTP ${innerStatus}): ${currentText}`
+      : currentText,
+    320
+  );
+
+  const combined = `${combinedParts.join(' ')} ${quotaMetrics.join(' ').toLowerCase()}`;
+  const retrySecondsMatch = retryDelay?.match(/^(\d+)s$/i);
+  const retryHoursMatch = combined.match(/retry in\s+(\d+)h/i);
+  const isLongRetryDelay = Boolean(
+    (retrySecondsMatch && Number(retrySecondsMatch[1]) >= 120) ||
+      (retryHoursMatch && Number(retryHoursMatch[1]) >= 1)
+  );
+
+  const isDailyFreeTierExhausted =
+    combined.includes('generaterequestsperday') ||
+    combined.includes('free_tier_requests') ||
+    combined.includes('perdayperprojectpermodel-freetier') ||
+    isLongRetryDelay;
+
+  const isQuotaOrRateLimit =
+    innerStatus === 429 ||
+    combined.includes('resource_exhausted') ||
+    combined.includes('quota exceeded') ||
+    combined.includes('rate-limit') ||
+    combined.includes('rate limit') ||
+    isDailyFreeTierExhausted;
+
+  const isOverloaded503 =
+    !isQuotaOrRateLimit &&
+    (innerStatus === 503 ||
+      combined.includes('503') ||
+      combined.includes('unavailable') ||
+      combined.includes('high demand') ||
+      combined.includes('overloaded'));
+
+  const isInvalidKey =
+    innerStatus === 401 ||
+    innerStatus === 403 ||
+    combined.includes('api_key_invalid') ||
+    combined.includes('api key not valid') ||
+    combined.includes('permission_denied') ||
+    combined.includes('gemini_api_key is not configured');
+
+  return {
+    ...(innerStatus ? { httpStatus: innerStatus } : {}),
+    isDailyFreeTierExhausted,
+    isQuotaOrRateLimit,
+    isOverloaded503,
+    isInvalidKey,
+    ...(model ? { model } : {}),
+    ...(retryDelay ? { retryDelay } : {}),
+    message: cleanedMessage || 'Gemini API error',
+  };
+}
+
+export function formatGeminiLocalizedError(
+  err: any,
+  lang: AiOutputLanguage = DEFAULT_AI_OUTPUT_LANGUAGE
+): string {
+  const detail = extractGeminiErrorDetail(err);
+  if (detail.isDailyFreeTierExhausted) {
+    if (lang === 'am') {
+      return 'የGoogle Gemini ነጻ የቀን ኮታ (Free Tier: 20 requests/day) አልቋል (429 RESOURCE_EXHAUSTED)። አገልግሎቱን ለመቀጠል በAI Studio Settings > Secrets ውስጥ billing ያለው GEMINI_API_KEY ያስገቡ ወይም ቆይተው ይሞክሩ።';
+    }
+    if (lang === 'en') {
+      return 'Google Gemini Free Tier daily quota (20 requests/day) is exhausted (429 RESOURCE_EXHAUSTED). Add a billing-enabled GEMINI_API_KEY in AI Studio Settings > Secrets or retry later.';
+    }
+    return 'Kootaan guyyaa bilisaa Google Gemini (Free Tier: 20 requests/day) xumurameera (429 RESOURCE_EXHAUSTED). Tajaajila itti fufsiisuuf AI Studio Settings > Secrets keessatti GEMINI_API_KEY billing qabu galchaa ykn yeroo muraasa booda yaalaa.';
+  }
+  if (detail.isQuotaOrRateLimit) {
+    if (lang === 'am') {
+      return 'የGoogle Gemini የጥያቄ ገደብ (429 Quota/Rate Limit) ለጊዜው ተሞልቷል። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ ወይም በSettings > Secrets ውስጥ GEMINI_API_KEY ያረጋግጡ።';
+    }
+    if (lang === 'en') {
+      return 'Google Gemini rate/quota limit reached (429). Please retry shortly or verify GEMINI_API_KEY in AI Studio Settings > Secrets.';
+    }
+    return 'Daangaan gaaffii Google Gemini (429 Quota) yeroof guutameera. Maaloo sekondii muraasa booda irra deebi\'aa yaalaa ykn AI Studio Settings > Secrets keessatti GEMINI_API_KEY mirkaneessaa.';
+  }
+  if (detail.isOverloaded503) {
+    if (lang === 'am') {
+      return 'የGoogle Gemini አገልጋይ ለጊዜው ከፍተኛ ጫና ላይ ነው (503 High Demand)። እባክዎ ትንሽ ቆይተው ይሞክሩ።';
+    }
+    if (lang === 'en') {
+      return 'Google Gemini is experiencing high demand (503 UNAVAILABLE). Please retry in a few seconds.';
+    }
+    return 'Tajaajilli Google Gemini yeroof dhiibbaa ol\'aanaa irra jira (503 High Demand). Maaloo sekondii muraasa booda irra deebi\'aa yaalaa.';
+  }
+  if (detail.isInvalidKey) {
+    if (lang === 'am') {
+      return 'የGoogle Gemini API Key አልተገኘም ወይም ተቀባይነት አላገኘም። እባክዎ በAI Studio Settings > Secrets ውስጥ GEMINI_API_KEY ያረጋግጡ።';
+    }
+    if (lang === 'en') {
+      return 'GEMINI_API_KEY is missing or rejected. Please verify GEMINI_API_KEY in AI Studio Settings > Secrets.';
+    }
+    return 'GEMINI_API_KEY hin galmoofne ykn fudhatama hin arganne. Maaloo AI Studio Settings > Secrets keessatti mirkaneessaa.';
+  }
+  return detail.message;
 }
 
 export function isOpenAiBillingOrQuotaError(err: any): boolean {
@@ -180,7 +389,7 @@ export function formatOpenAiLocalizedError(err: any, lang: AiOutputLanguage = DE
 }
 
 export function recordOpenAiBillingFailure(err: any, lang: AiOutputLanguage = DEFAULT_AI_OUTPUT_LANGUAGE): void {
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  const apiKey = getServerOpenAiApiKey();
   const formatted = formatOpenAiLocalizedError(err, lang);
   const errorDetail = extractOpenAiErrorDetail(err);
   const keySuffix = apiKey ? apiKey.slice(-6) : '';
@@ -208,7 +417,7 @@ export function recordOpenAiBillingFailure(err: any, lang: AiOutputLanguage = DE
 
 export function clearOpenAiBillingNotice(resolvedModel?: string): void {
   cachedOpenAiBillingNotice = null;
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  const apiKey = getServerOpenAiApiKey();
   lastLiveProbeResult = {
     checkedAt: Date.now(),
     apiKeySuffix: apiKey ? apiKey.slice(-6) : '',
@@ -458,7 +667,7 @@ async function getGroundedContextSnippet(query: string): Promise<GroundedContext
 }
 
 export function getWorkflowEngineStatus() {
-  const normalizedOpenAi = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  const { apiKey: normalizedOpenAi, envVarName } = resolveServerOpenAiConfig();
   const hasOpenAI = Boolean(normalizedOpenAi);
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim());
   const hasTelegram = Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim());
@@ -486,6 +695,7 @@ export function getWorkflowEngineStatus() {
   return {
     geminiAvailable: hasGemini,
     openaiAvailable: hasOpenAI,
+    ...(envVarName ? { openaiEnvVar: envVarName } : {}),
     openaiBillingBlocked: hasFreshBillingNotice || Boolean(hasFreshProbeIssue && lastLiveProbeResult?.billingBlocked),
     openaiStatusNote: hasFreshBillingNotice
       ? cachedOpenAiBillingNotice?.message
@@ -508,16 +718,19 @@ export async function probeWorkflowEngineStatus(
   lang: AiOutputLanguage = DEFAULT_AI_OUTPUT_LANGUAGE,
   forceRefresh = false
 ) {
-  const current = getWorkflowEngineStatus();
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  const apiKey = getServerOpenAiApiKey();
   if (!apiKey) {
-    return current;
+    cachedOpenAiBillingNotice = null;
+    lastLiveProbeResult = null;
+    return getWorkflowEngineStatus();
   }
 
   const keySuffix = apiKey.slice(-6);
   const configuredModel = (process.env.OPENAI_MODEL || '').trim() || 'gpt-4o';
-  if (
-    !forceRefresh &&
+  if (forceRefresh) {
+    cachedOpenAiBillingNotice = null;
+    lastLiveProbeResult = null;
+  } else if (
     lastLiveProbeResult &&
     lastLiveProbeResult.apiKeySuffix === keySuffix &&
     Date.now() - lastLiveProbeResult.checkedAt < OPENAI_LIVE_PROBE_CACHE_MS
@@ -649,7 +862,7 @@ CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decisio
   const status = getWorkflowEngineStatus();
 
   const callOpenAI = async (): Promise<string> => {
-    const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+    const apiKey = getServerOpenAiApiKey();
     if (!apiKey) {
       const err: any = new Error('OPENAI_API_KEY server-side Secrets keessatti hin galmoofne.');
       err.status = 503;
@@ -701,7 +914,13 @@ CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decisio
 
   const callGemini = async (): Promise<string> => {
     const ai = getServerGeminiClient();
-    const candidates = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+    resetWorkflowGeminiCooldownIfKeyChanged();
+    const baseCandidates = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+    const now = Date.now();
+    const candidates = [
+      ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) <= now),
+      ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) > now),
+    ];
     let lastErr: any = null;
     for (const modelName of candidates) {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -725,18 +944,31 @@ CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decisio
           break;
         } catch (err: any) {
           lastErr = err;
-          const msg = String(err?.message || err || '').toLowerCase();
-          const status = Number(err?.status ?? err?.code);
-          const isTransient503 = status === 503 || msg.includes('503') || msg.includes('unavailable') || msg.includes('high demand');
-          if (isTransient503 && attempt === 0) {
+          const detail = extractGeminiErrorDetail(err);
+          if (detail.isDailyFreeTierExhausted) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 10 * 60 * 1000);
+            break;
+          }
+          if (detail.isQuotaOrRateLimit) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 15 * 1000);
+            break;
+          }
+          if (detail.isOverloaded503 && attempt === 0) {
             await new Promise((r) => setTimeout(r, 600));
             continue;
+          }
+          if (detail.isOverloaded503) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 15 * 1000);
           }
           break;
         }
       }
     }
-    throw lastErr || new Error('Gemini returned an empty response.');
+    const detail = extractGeminiErrorDetail(lastErr);
+    const wrapped: any = new Error(formatGeminiLocalizedError(lastErr, outputLang));
+    wrapped.status = detail.isQuotaOrRateLimit ? 429 : detail.isOverloaded503 ? 503 : detail.httpStatus || 503;
+    wrapped.isUpstreamQuotaOrOverload = Boolean(detail.isQuotaOrRateLimit || detail.isOverloaded503);
+    throw wrapped;
   };
 
   let openaiResponse = '';
@@ -749,8 +981,29 @@ CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decisio
     openaiResponse = await callOpenAI();
     oaFulfilled = true;
   } else if (mode === 'gemini') {
-    geminiResponse = await callGemini();
-    gemFulfilled = true;
+    try {
+      geminiResponse = await callGemini();
+      gemFulfilled = true;
+    } catch (gemErr: any) {
+      if (!gemErr?.isUpstreamQuotaOrOverload && gemErr?.status !== 429 && gemErr?.status !== 503) {
+        throw gemErr;
+      }
+      const localFallback = synthesizeAuthoritativeLegalAnswer({
+        prompt: cleanPrompt,
+        context,
+        language: outputLang,
+        targets,
+        noBillingMode: true,
+      });
+      geminiResponse = localFallback.text;
+      gemFulfilled = true;
+      synthesis =
+        outputLang === 'am'
+          ? 'Google Gemini ለጊዜው የ429/503 ገደብ ስለደረሰበት፣ ከአካባቢው የተረጋገጠ የኢትዮጵያ የሕግ ማህደር (No-Billing Archive) መልስ ተዘጋጅቷል።'
+          : outputLang === 'en'
+            ? 'Cloud Gemini hit quota/demand limits (429/503); served grounded response from the local Ethiopian Legal Archive (No-Billing Mode).'
+            : 'Google Gemini yeroof daangaa (429/503) waan ga\'eef, deebiin kun kuusaa seeraa Itoophiyaa mirkanaa\'aa (No-Billing Archive) irraa dhiyaateera.';
+    }
   } else {
     const [oaRes, gemRes] = await Promise.allSettled([callOpenAI(), callGemini()]);
     oaFulfilled = oaRes.status === 'fulfilled';
@@ -823,6 +1076,15 @@ Structure each version with 4 clear headings:
           : outputLang === 'en'
             ? 'OpenAI ChatGPT legal analysis completed. Google Gemini was unavailable for this request.'
             : "Xiinxalli OpenAI ChatGPT milkaa'inaan qophaa'eera. Google Gemini yeroof hin argamne.";
+    } else {
+      const localFallback = synthesizeAuthoritativeLegalAnswer({
+        prompt: cleanPrompt,
+        context,
+        language: outputLang,
+        targets,
+        noBillingMode: true,
+      });
+      synthesis = localFallback.text;
     }
   }
 

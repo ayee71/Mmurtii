@@ -9,6 +9,7 @@ import {
   saveSeeraAIAnalysisToFirestore,
   sendWorkflowSummaryToTelegram,
   SeeraAIWorkflowClientResult,
+  SeeraAIWorkflowEngineStatus,
 } from '../services/seeraAiWorkflowClient';
 import { DocumentViewer } from '../components/DocumentViewer';
 import { RecentSearches } from '../components/RecentSearches';
@@ -74,6 +75,8 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const [isThinkingMode, setIsThinkingMode] = useState<boolean>(true);
   const [responseFormat, setResponseFormat] = useState<'direct_full' | 'bullets' | 'provisions_only' | 'advice_steps'>('direct_full');
   const [isSplitScreen, setIsSplitScreen] = useState(false);
+  const [openAiStatus, setOpenAiStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
+  const [refreshingOpenAiStatus, setRefreshingOpenAiStatus] = useState(false);
   const [isOpenAiReady, setIsOpenAiReady] = useState(false);
   const [splitResults, setSplitResults] = useState<{ gemini: string; openai: string } | null>(null);
   const [workflowResult, setWorkflowResult] = useState<SeeraAIWorkflowClientResult | null>(null);
@@ -120,12 +123,21 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const inputQueryRef = useRef<HTMLTextAreaElement>(null);
   const followUpInputRef = useRef<HTMLInputElement>(null);
 
+  const refreshOpenAiStatus = async (forceRefresh = false) => {
+    setRefreshingOpenAiStatus(true);
+    try {
+      const s = await getSeeraAIWorkflowStatus({ live: true, refresh: forceRefresh, lang: currentLang });
+      setOpenAiStatus(s);
+      setIsOpenAiReady(Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked));
+    } catch {
+      setIsOpenAiReady(false);
+    } finally {
+      setRefreshingOpenAiStatus(false);
+    }
+  };
+
   useEffect(() => {
-    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
-      .then((s) => {
-        setIsOpenAiReady(Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked));
-      })
-      .catch(() => setIsOpenAiReady(false));
+    void refreshOpenAiStatus(false);
   }, [currentLang]);
 
   useEffect(() => {
@@ -1050,10 +1062,9 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 )}
               </button>
 
-              {isOpenAiReady && (
               <button
                 onClick={async () => {
-                  if (!inputQuery.trim()) return;
+                  if (!isOpenAiReady || !inputQuery.trim()) return;
                   setIsSplitLoading(true);
                   setIsSplitScreen(true);
                   setError(null);
@@ -1098,9 +1109,13 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                     setIsSplitLoading(false);
                   }
                 }}
-                disabled={isSplitLoading || !inputQuery.trim()}
+                disabled={!isOpenAiReady || isSplitLoading || !inputQuery.trim()}
                 className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                title="Trigger parallel requests to Gemini & OpenAI ChatGPT side-by-side comparison"
+                title={
+                  !isOpenAiReady
+                    ? openAiStatus?.openaiStatusNote || 'OpenAI (ChatGPT) is currently paused or not configured'
+                    : 'Trigger parallel requests to Gemini & OpenAI ChatGPT side-by-side comparison'
+                }
               >
                 {isSplitLoading ? (
                   <>
@@ -1111,11 +1126,50 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                   <>
                     <span>⚡</span>
                     <span>Split-Screen (Gemini vs ChatGPT)</span>
+                    {openAiStatus && !isOpenAiReady && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950/70 text-amber-300 border border-amber-400/40 font-mono">
+                        {openAiStatus.openaiAvailable
+                          ? openAiStatus.openaiBillingBlocked
+                            ? '429'
+                            : 'Paused'
+                          : 'Off'}
+                      </span>
+                    )}
                   </>
                 )}
               </button>
-              )}
             </div>
+
+            {openAiStatus && !isOpenAiReady && (
+              <div className="px-3 py-2 rounded-xl bg-amber-950/40 border border-amber-500/35 text-[11px] text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex-1 min-w-[200px]">
+                  <span className="font-semibold text-amber-300">
+                    {openAiStatus.openaiAvailable
+                      ? currentLang === 'om'
+                        ? `ChatGPT Secret (${openAiStatus.openaiEnvVar || 'OPENAI_API_KEY'}) argameera:`
+                        : `ChatGPT Secret (${openAiStatus.openaiEnvVar || 'OPENAI_API_KEY'}) saved:`
+                      : currentLang === 'om'
+                        ? 'ChatGPT Secret (OPENAI_API_KEY) hin argamne:'
+                        : 'ChatGPT Secret not loaded:'}
+                  </span>{' '}
+                  <span className="text-amber-100/90">
+                    {openAiStatus.openaiStatusNote ||
+                      (currentLang === 'om'
+                        ? 'Settings > Secrets keessatti erga galchitanii booda haaromsaa (Refresh).'
+                        : 'Save OPENAI_API_KEY in Settings > Secrets and refresh status.')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={refreshingOpenAiStatus}
+                  onClick={() => refreshOpenAiStatus(true)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-[10px] flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className={`w-3 h-3 ${refreshingOpenAiStatus ? 'animate-spin' : ''}`} />
+                  <span>{currentLang === 'om' ? 'Haaromsi' : 'Refresh'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {error && (

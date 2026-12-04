@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Bot,
   Sparkles,
@@ -43,7 +43,8 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
       : `As an expert in Ethiopian Federal and Oromia law, perform an exhaustive legal analysis of this court document.`
   );
 
-  const [engineMode, setEngineMode] = useState<'dual' | 'openai' | 'gemini'>('dual');
+  const [engineMode, setEngineMode] = useState<'dual' | 'openai' | 'gemini'>('gemini');
+  const userPickedModeRef = useRef(false);
   const [chatGptResponse, setChatGptResponse] = useState<string>('');
   const [geminiResponse, setGeminiResponse] = useState<string>('');
   const [synthesisResponse, setSynthesisResponse] = useState<string>('');
@@ -57,6 +58,7 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
   const [telegramNotice, setTelegramNotice] = useState<string | null>(null);
   const [sendingTelegram, setSendingTelegram] = useState(false);
   const [engineStatus, setEngineStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [outputLanguage, setOutputLanguage] = useState<AiOutputLanguage>(() => getStoredAiOutputLanguage());
   const [outputSelectionMode, setOutputSelectionMode] = useState<'single' | 'all_3'>(() => {
     try {
@@ -66,10 +68,32 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
     }
   });
 
+  const isOpenAiReady = Boolean(
+    engineStatus?.openaiAvailable &&
+      engineStatus?.openaiLiveVerified &&
+      !engineStatus?.openaiBillingBlocked
+  );
+
+  const refreshOpenAiStatus = async (forceRefresh = false) => {
+    setRefreshingStatus(true);
+    try {
+      const s = await getSeeraAIWorkflowStatus({ live: true, refresh: forceRefresh, lang: currentLang });
+      setEngineStatus(s);
+      const ready = Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked);
+      if (!ready) {
+        setEngineMode('gemini');
+      } else if (!userPickedModeRef.current) {
+        setEngineMode('dual');
+      }
+    } catch {
+      setEngineMode('gemini');
+    } finally {
+      setRefreshingStatus(false);
+    }
+  };
+
   useEffect(() => {
-    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
-      .then(setEngineStatus)
-      .catch(() => {});
+    void refreshOpenAiStatus(false);
   }, [currentLang]);
 
   const isErrorNotice = (txt: string) =>
@@ -79,11 +103,15 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
     setLoading(true);
     setSaveNotice(null);
     setTelegramNotice(null);
+    const effectiveMode: 'dual' | 'openai' | 'gemini' = isOpenAiReady ? engineMode : 'gemini';
+    if (!isOpenAiReady && engineMode !== 'gemini') {
+      setEngineMode('gemini');
+    }
     try {
       const wf = await runSeeraAIWorkflow({
         prompt: customPrompt,
         context: `DOCUMENT (${documentTitle}):\n${documentText.slice(0, 12000)}`,
-        mode: engineMode,
+        mode: effectiveMode,
         ...(outputSelectionMode === 'all_3'
           ? { outputLanguages: 'all' as const }
           : { outputLanguage, outputLanguages: [outputLanguage] }),
@@ -94,7 +122,7 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
 
       setChatGptResponse(
         wf.openaiResponse ||
-          (engineMode === 'gemini'
+          (effectiveMode === 'gemini'
             ? ''
             : isOm
               ? 'Deebiin OpenAI hin argamne.'
@@ -113,12 +141,16 @@ export const ChatGPTLegalCollaboratorModal: React.FC<ChatGPTLegalCollaboratorMod
         setSaveNotice(wf.firebaseNotice);
       }
     } catch (e: any) {
-      console.error('Dual AI Legal Collaboration error:', e);
-      getSeeraAIWorkflowStatus().then(setEngineStatus).catch(() => {});
-      setChatGptResponse(
-        `[OpenAI Notice]: ${e?.message || (isOm ? 'Dogoggora tajaajilaa' : 'Service unavailable')}`
-      );
-      setGeminiResponse('');
+      console.warn('SEERAAI Legal Collaboration notice:', e?.message || e);
+      getSeeraAIWorkflowStatus({ live: false, lang: currentLang }).then(setEngineStatus).catch(() => {});
+      const errMsg = e?.message || (isOm ? 'Tajaajilli AI yeroof hin argamu.' : 'Service unavailable');
+      if (effectiveMode === 'gemini') {
+        setChatGptResponse('');
+        setGeminiResponse(`[Gemini Notice]: ${errMsg}`);
+      } else {
+        setChatGptResponse(`[OpenAI Notice]: ${errMsg}`);
+        setGeminiResponse('');
+      }
       setSynthesisResponse('');
     } finally {
       setLoading(false);
@@ -278,24 +310,42 @@ ${customPrompt}`;
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
-                    { id: 'dual', label: isOm ? 'Dual AI (Gemini + ChatGPT)' : 'Dual AI (Gemini + ChatGPT)' },
-                    { id: 'openai', label: 'ChatGPT Only (OpenAI)' },
-                    { id: 'gemini', label: 'Gemini 4 Only' },
+                    { id: 'dual', label: isOm ? 'Dual AI (Gemini + ChatGPT)' : 'Dual AI (Gemini + ChatGPT)', requiresOpenAi: true },
+                    { id: 'openai', label: 'ChatGPT Only (OpenAI)', requiresOpenAi: true },
+                    { id: 'gemini', label: 'Gemini 4 Only', requiresOpenAi: false },
                   ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setEngineMode(opt.id)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                      engineMode === opt.id
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                ).map((opt) => {
+                  const disabled = opt.requiresOpenAi && !isOpenAiReady;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={disabled}
+                      title={
+                        disabled
+                          ? engineStatus?.openaiStatusNote ||
+                            (isOm
+                              ? 'OpenAI (ChatGPT) yeroof hin argamu; Gemini 4 fayyadamaa.'
+                              : 'OpenAI is unavailable; using Gemini 4.')
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (disabled) return;
+                        userPickedModeRef.current = true;
+                        setEngineMode(opt.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                        disabled
+                          ? 'bg-slate-900/50 border-slate-800/60 text-slate-600 cursor-not-allowed opacity-60'
+                          : engineMode === opt.id
+                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 cursor-pointer'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <textarea
@@ -321,9 +371,9 @@ ${customPrompt}`;
                     <span>
                       {loading
                         ? isOm ? 'Xiinxalaa Jira...' : 'Analyzing...'
-                        : engineMode === 'openai'
+                        : engineMode === 'openai' && isOpenAiReady
                           ? isOm ? 'ChatGPT Qofaan Qoradhu' : 'Run ChatGPT Only'
-                          : engineMode === 'gemini'
+                          : engineMode === 'gemini' || !isOpenAiReady
                             ? isOm ? 'Gemini 4 Qofaan Qoradhu' : 'Run Gemini 4 Only'
                             : isOm ? 'Dual AI (Gemini + ChatGPT) n Qoradhu' : 'Run Dual AI Analysis'}
                     </span>
@@ -351,18 +401,31 @@ ${customPrompt}`;
               </div>
             </div>
 
-            {engineStatus?.openaiBillingBlocked && engineStatus?.openaiStatusNote && engineMode !== 'gemini' && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center justify-between gap-3 flex-wrap">
-                <span>{engineStatus.openaiStatusNote}</span>
-                {engineMode === 'openai' && (
-                  <button
-                    type="button"
-                    onClick={() => setEngineMode('gemini')}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer"
-                  >
-                    {isOm ? 'Gara Gemini 4 Jijjiiri' : 'Switch to Gemini 4'}
-                  </button>
-                )}
+            {engineStatus && !isOpenAiReady && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3 flex-wrap">
+                <div className="space-y-0.5 flex-1 min-w-[200px]">
+                  <div className="font-semibold text-amber-300">
+                    {engineStatus.openaiAvailable
+                      ? isOm
+                        ? `ChatGPT Secret (${engineStatus.openaiEnvVar || 'OPENAI_API_KEY'}) argameera — garuu hojiif qophii miti:`
+                        : `ChatGPT Secret (${engineStatus.openaiEnvVar || 'OPENAI_API_KEY'}) detected — paused:`
+                      : isOm
+                        ? 'OPENAI_API_KEY ykn CHATGPT_API_KEY Settings > Secrets keessatti hin argamne.'
+                        : 'OPENAI_API_KEY / CHATGPT_API_KEY is not detected on the server.'}
+                  </div>
+                  {engineStatus.openaiStatusNote && (
+                    <div className="text-amber-100/90">{engineStatus.openaiStatusNote}</div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={refreshingStatus}
+                  onClick={() => refreshOpenAiStatus(true)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                  <span>{isOm ? 'Irra Deebi\'i Mirkaneessi' : 'Refresh Status'}</span>
+                </button>
               </div>
             )}
 
@@ -464,16 +527,27 @@ ${customPrompt}`;
         {/* Tab 3: Server Engine Status & Telegram Dispatch */}
         {activeTab === 'workflow' && (
           <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
-            <div>
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                <Database className="w-4 h-4 text-emerald-400" />
-                <span>Server Engine Status & Telegram Dispatch</span>
-              </h4>
-              <p className="text-xs text-slate-400 mt-1">
-                {isOm
-                  ? 'Haala tajaajila AI fi Telegram server irratti jiru.'
-                  : 'Live server availability for AI and Telegram engines.'}
-              </p>
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Database className="w-4 h-4 text-emerald-400" />
+                  <span>Server Engine Status &amp; Telegram Dispatch</span>
+                </h4>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isOm
+                    ? 'Haala tajaajila AI fi Telegram server irratti jiru.'
+                    : 'Live server availability for AI and Telegram engines.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={refreshingStatus}
+                onClick={() => refreshOpenAiStatus(true)}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                <span>{isOm ? 'Haaromsi (Live Check)' : 'Refresh Live Status'}</span>
+              </button>
             </div>
 
             {engineStatus && (
@@ -485,25 +559,34 @@ ${customPrompt}`;
                       {engineStatus.geminiAvailable ? 'Ready' : 'Not Set'}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                    <span className="text-slate-300">OpenAI ({engineStatus.openaiModel})</span>
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-slate-300 truncate">OpenAI ({engineStatus.openaiModel})</div>
+                      {engineStatus.openaiAvailable && engineStatus.openaiEnvVar && (
+                        <div className="text-[10px] font-mono text-slate-500 truncate">
+                          Secret: {engineStatus.openaiEnvVar}
+                        </div>
+                      )}
+                    </div>
                     <span
-                      className={
+                      className={`shrink-0 ${
                         !engineStatus.openaiAvailable
                           ? 'text-amber-400'
                           : engineStatus.openaiBillingBlocked
                             ? 'text-rose-400 font-bold'
-                            : 'text-emerald-400 font-bold'
-                      }
+                            : engineStatus.openaiLiveVerified
+                              ? 'text-emerald-400 font-bold'
+                              : 'text-amber-300 font-bold'
+                      }`}
                     >
                       {!engineStatus.openaiAvailable
                         ? 'Not Set'
                         : engineStatus.openaiBillingBlocked
-                          ? 'No Credits (429)'
+                          ? 'Key Saved • No Credits (429)'
                           : engineStatus.openaiLiveVerified
                             ? 'Live Ready'
                             : engineStatus.openaiStatusNote
-                              ? 'Issue Detected'
+                              ? 'Key Saved • Issue'
                               : 'Key Set'}
                     </span>
                   </div>
@@ -514,7 +597,7 @@ ${customPrompt}`;
                     </span>
                   </div>
                 </div>
-                {engineStatus.openaiBillingBlocked && engineStatus.openaiStatusNote && (
+                {!isOpenAiReady && engineStatus.openaiStatusNote && (
                   <div className="px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs">
                     {engineStatus.openaiStatusNote}
                   </div>

@@ -45,24 +45,35 @@ function getGroundingClient(): GoogleGenAI {
 function redactError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || "Unknown error");
   let formatted = raw;
-  try {
-    const parsed = JSON.parse(raw);
-    const apiErr = parsed?.error || parsed;
-    if (apiErr && typeof apiErr.message === "string") {
-      if (apiErr.code === 429 || apiErr.status === "RESOURCE_EXHAUSTED") {
-        formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
-      } else {
+  for (let depth = 0; depth < 4; depth++) {
+    const idx = formatted.indexOf("{");
+    if (idx === -1) break;
+    try {
+      const parsed = JSON.parse(formatted.slice(idx));
+      const apiErr = parsed?.error || parsed;
+      if (apiErr && typeof apiErr.message === "string" && apiErr.message !== formatted) {
+        if (apiErr.code === 429 || apiErr.status === "RESOURCE_EXHAUSTED") {
+          formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
+          break;
+        }
         formatted = apiErr.message;
+      } else {
+        break;
       }
+    } catch {
+      break;
     }
-  } catch {
-    if (raw.includes("429") || raw.includes("RESOURCE_EXHAUSTED")) {
-      formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
-    }
+  }
+  if (formatted.includes("429") || formatted.includes("RESOURCE_EXHAUSTED")) {
+    formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
   }
   return formatted
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]")
-    .replace(/sk-[0-9A-Za-z_-]{16,}/g, "[REDACTED_SECRET]");
+    .replace(/sk-[0-9A-Za-z_-]{16,}/g, "[REDACTED_SECRET]")
+    .replace(/\r?\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 320);
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {

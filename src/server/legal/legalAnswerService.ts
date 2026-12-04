@@ -23,6 +23,7 @@ import {
   normalizeAiOutputLanguage,
   withResponseLanguagePolicy,
 } from "../../shared/aiOutputLanguage";
+import { extractGeminiErrorDetail } from "./seeraAiWorkflowService";
 
 const DEFAULT_MODEL = "gemini-4-hydrogen";
 const FAST_MODEL = "gemini-3.1-flash-lite";
@@ -288,12 +289,12 @@ export async function generateGroundedLegalAnswer(
       searchSuggestionsHtml,
     };
   } catch (error: any) {
-    const errMessage = error instanceof Error ? error.message : String(error);
-    const isQuotaExhausted = errMessage.includes('429') || errMessage.includes('RESOURCE_EXHAUSTED') || errMessage.includes('Quota');
+    const detail = extractGeminiErrorDetail(error);
+    const isQuotaExhausted = detail.isQuotaOrRateLimit || detail.httpStatus === 429;
     if (isQuotaExhausted) {
       console.info("[SEERAAI] Gemini API quota limit reached; serving offline authoritative legal database engine.");
     } else {
-      console.warn("[SEERAAI] Grounded legal answer generation failed:", errMessage);
+      console.warn(`[SEERAAI] Grounded legal answer generation notice (${detail.httpStatus || 503}):`, detail.message);
     }
 
     if (isQuotaExhausted) {
@@ -725,11 +726,11 @@ export async function answerLegalQuestion(
 
       answerText = response.text?.trim() || "";
     } catch (genErr) {
-      const msg = genErr instanceof Error ? genErr.message : String(genErr);
-      if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+      const detail = extractGeminiErrorDetail(genErr);
+      if (detail.isQuotaOrRateLimit) {
         console.info("[answerLegalQuestion] Gemini quota cooldown active; using deterministic legal engine.");
       } else {
-        console.warn("[answerLegalQuestion] Gemini synthesis fallback to structured engine:", msg);
+        console.warn(`[answerLegalQuestion] Gemini synthesis fallback to structured engine (${detail.httpStatus || 503}):`, detail.message);
       }
     }
 
@@ -778,7 +779,8 @@ export async function answerLegalQuestion(
       disclaimer,
     };
   } catch (error: any) {
-    console.error("[answerLegalQuestion critical error]:", error);
+    const detail = extractGeminiErrorDetail(error);
+    console.error("[answerLegalQuestion critical error]:", detail.message);
     return {
       ok: false,
       requestId,

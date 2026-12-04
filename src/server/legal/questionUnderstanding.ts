@@ -253,7 +253,7 @@ const LEGAL_CONCEPT_GRAPH: ConceptDefinition[] = [
     concept: "tax_customs_revenues",
     domain: "Administrative and Constitutional Law",
     om: [
-      "gibira", "taaksii", "galiiwwan", "gumuruka", "kaffaltii gibiraa", "983/2016",
+      "gibira", "taaksii", "abbaa taayitaa galiiwwanii", "gumuruka", "kaffaltii gibiraa", "983/2016",
     ],
     am: [
       "ታክስ", "ግብር", "የገቢዎች ባለሥልጣን", "ጉምሩክ", "የታክስ ይግባኝ",
@@ -281,18 +281,19 @@ const LEGAL_CONCEPT_GRAPH: ConceptDefinition[] = [
     domain: "Civil Code and Civil Procedure Materials",
     om: [
       "miidhaa", "dirqama al-waliigaltee", "balleessaa", "beenyaa miidhaa", "beenyaa du'aa",
-      "beenyaa hamilee", "baasii awwaalchaa", "baasii yaalaa", "qalkaba", "qallaba",
-      "bineensa", "kanniisa", "cinninsa", "du'a", "2027", "2035", "2071", "2095", "2146", "2147",
-      "itti gaafatamummaa", "balaa",
+      "beenyaa qallaba", "qallaba daa'imaa", "beenyaa hamilee", "baasii awwaalchaa", "baasii yaalaa",
+      "qalkaba", "qallaba", "galii du'aa", "bineensa", "kanniisa", "cinninsa", "du'a",
+      "2027", "2035", "2071", "2090", "2091", "2092", "2095", "2102", "2146", "2147",
+      "itti gaafatamummaa", "balaa", "799/2005",
     ],
     am: [
       "ከውል ውጭ ኃላፊነት", "ጉዳት", "ቸልተኝነት", "ጥፋት", "ካሳ", "የሞት ካሳ", "የቀብር ወጪ",
-      "የሕክምና ወጪ", "የሞራል ካሳ", "ቀለብ", "እንስሳ", "ንብ", "2071", "2095", "2146", "2147",
+      "የሕክምና ወጪ", "የሞራል ካሳ", "ቀለብ", "የልጅ ቀለብ", "እንስሳ", "ንብ", "2071", "2091", "2092", "2095", "2146", "2147",
     ],
     en: [
       "tort", "extra-contractual", "negligence", "fault", "liability", "strict liability",
-      "animal liability", "bee sting", "wrongful death", "fatal injury", "funeral expenses",
-      "medical expenses", "moral damages", "dependents maintenance", "compensation for injury",
+      "animal liability", "bee sting", "wrongful death", "death compensation", "fatal injury", "funeral expenses",
+      "medical expenses", "moral damages", "dependents maintenance", "child maintenance", "compensation for injury",
     ],
   },
   {
@@ -404,7 +405,22 @@ export function expandLegalSynonymsAndConcepts(queryText: string): {
   const synSet = new Set<string>();
   const termSet = new Set<string>();
 
+  const hasExplicitInheritanceTerms =
+    /\b(dhaala|dhaaltuu|dhaaltota|dhaaltummaa|dhaamoo|qabeenya dhaalaa|mirga dhaalaa|inherit|inheritance|succession|heir|estate|testament|will)\b/i.test(normalized) ||
+    /(ውርስ|ወራሽ|ኑዛዜ)/.test(queryText);
+  const hasWrongfulDeathOrMaintenanceTortTerms =
+    /(beenyaa\s+du\s*a|beenyaa\s+du'aa|qallaba\s+daa|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/i.test(queryText) ||
+    /(beenyaa\s+du\s*aa|qallaba)/.test(normalized);
+
   for (const node of LEGAL_CONCEPT_GRAPH) {
+    if (
+      node.concept === "inheritance_succession" &&
+      hasWrongfulDeathOrMaintenanceTortTerms &&
+      !hasExplicitInheritanceTerms
+    ) {
+      // Do not classify a wrongful-death / child-maintenance tort claim as succession just because it refers to the deceased ("du'aa").
+      continue;
+    }
     const allTerms = [...node.om, ...node.am, ...node.en];
     const matchedTerms = allTerms.filter((t) => {
       const tNorm = normalizeLegalText(t);

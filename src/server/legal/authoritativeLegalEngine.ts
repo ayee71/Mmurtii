@@ -1,9 +1,17 @@
 import { findRelevantTelegramPrecedents, MasterLegalFile } from '../../data/telegramMasterArchive';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../../data/cassationPrecedents';
+import { CASSATION_VOL_1_TO_25_DATA } from '../../data/cassationVol1To25Data';
+import { BINDING_STATUTORY_INTERPRETATIONS_DB } from '../../data/statutoryInterpretationsData';
+import { COMPACT_PRECEDENTS_DATA } from '../../data/compactPrecedents';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB, LegalEnactment } from '../../data/legislationDatabase';
 import { findSDFHHArticle, SDFHH_ARTICLES_DATABASE, SDFHHArticle } from '../../data/sdfhhCodeDatabase';
 import { analyzeQueryTokens, scoreTextAgainstQuery } from '../../shared/legalKeywordMatcher';
+import {
+  getLocalizedDisclaimer,
+  getLocalizedInsufficientSourcesMessage,
+} from '../../shared/aiOutputLanguage';
 import { expandLegalSynonymsAndConcepts } from './questionUnderstanding';
+import type { RetrievedLegalSource } from './legalTypes';
 
 export interface SynthesizeLegalParams {
   prompt: string;
@@ -11,6 +19,8 @@ export interface SynthesizeLegalParams {
   language?: 'om' | 'am' | 'en';
   targets?: ('om' | 'am' | 'en')[];
   taskType?: string;
+  hybridSources?: RetrievedLegalSource[];
+  noBillingMode?: boolean;
 }
 
 export interface SynthesizedLegalResult {
@@ -28,19 +38,47 @@ export interface SynthesizedLegalResult {
     principle: string;
     articles: string;
   }>;
+  sourceCount: number;
+  hasVerifiedEvidence: boolean;
+}
+
+interface MatchedVolCassation {
+  fileNumber: string;
+  date: string;
+  issueOm: string;
+  issueAm: string;
+  statutes: string;
+}
+
+interface MatchedInterpretation {
+  fileNumber: string;
+  volume: string;
+  provisionLabel: string;
+  interpretationOm: string;
+  interpretationAm: string;
+  interpretationEn: string;
 }
 
 interface LegalContextPackage {
   matchedPrecedents: MasterLegalFile[];
   matchedCassations: CassationPrecedent[];
+  matchedVolCassations: MatchedVolCassation[];
+  matchedInterpretations: MatchedInterpretation[];
   matchedEnactments: LegalEnactment[];
   matchedSdfhh: SDFHHArticle[];
+  hybridExtras: RetrievedLegalSource[];
   detectedTopic: string;
+  totalSourceCount: number;
 }
 
-function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
+function detectTopicAndCollectSources(
+  queryText: string,
+  hybridSources: RetrievedLegalSource[] = []
+): LegalContextPackage {
   const query = queryText.toLowerCase();
   const queryInfo = analyzeQueryTokens(queryText);
+  const seenFileNumbers = new Set<string>();
+  const seenProclamations = new Set<string>();
 
   // 1. Extract explicit & topic-matched SDFHH articles
   const matchedSdfhh: SDFHHArticle[] = [];
@@ -48,7 +86,7 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
     const parsed = parseInt(artNo, 10);
     if (!Number.isNaN(parsed)) {
       const art = findSDFHHArticle(parsed);
-      if (art && !matchedSdfhh.some(a => a.number === art.number)) {
+      if (art && !matchedSdfhh.some((a) => a.number === art.number)) {
         matchedSdfhh.push(art);
       }
     }
@@ -70,17 +108,20 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
       .filter((x) => x.evalRes.score >= 7 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
       .sort((a, b) => b.evalRes.score - a.evalRes.score);
     for (const s of scoredSdfhh) {
-      if (!matchedSdfhh.some(a => a.number === s.art.number)) {
+      if (!matchedSdfhh.some((a) => a.number === s.art.number)) {
         matchedSdfhh.push(s.art);
         if (matchedSdfhh.length >= 3) break;
       }
     }
   }
 
-  // 2. Precedents from Master Archive
+  // 2. Precedents from Telegram Master Archive (@seeraai_ethio)
   const matchedPrecedents = findRelevantTelegramPrecedents(queryText, 4);
+  for (const mp of matchedPrecedents) {
+    if (mp.fileNumber) seenFileNumbers.add(String(mp.fileNumber).trim());
+  }
 
-  // 3. Precedents from Cassation DB scored strictly by question words, stems & numbers
+  // 3. Precedents from Cassation DB
   const matchedCassations: CassationPrecedent[] = CASSATION_PRECEDENTS_DATA
     .map((cas) => ({
       cas,
@@ -102,8 +143,119 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
     .sort((a, b) => b.evalRes.score - a.evalRes.score)
     .slice(0, 3)
     .map((x) => x.cas);
+  for (const mc of matchedCassations) {
+    if (mc.fileNumber) seenFileNumbers.add(String(mc.fileNumber).trim());
+  }
 
-  // 4. Enactments from Legislation DB scored strictly by question words, stems & numbers
+  // 4. Binding Statutory Interpretations DB
+  const matchedInterpretations: MatchedInterpretation[] = [];
+  if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
+    const scoredInterp = BINDING_STATUTORY_INTERPRETATIONS_DB
+      .map((it) => {
+        const cleanFn = String(it.fileNumber || '').replace(/^Galmee\s*Lakk\.?\s*/i, '').trim();
+        const evalRes = scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: 'file', text: it.fileNumber, weight: 10 },
+            {
+              label: 'prov',
+              text: `${it.statutoryProvisionInterpreted.codeOrProclamation} ${it.statutoryProvisionInterpreted.om} ${it.statutoryProvisionInterpreted.am} ${it.statutoryProvisionInterpreted.en}`,
+              weight: 9,
+            },
+            {
+              label: 'hold',
+              text: `${it.bindingInterpretationGiven.om} ${it.bindingInterpretationGiven.am} ${it.bindingInterpretationGiven.en}`,
+              weight: 8,
+            },
+          ],
+          { candidateDecisionNumber: cleanFn, candidateArticleNumbers: it.specificArticles || [] }
+        );
+        return { it, cleanFn, evalRes };
+      })
+      .filter((x) => x.evalRes.exactIdHits > 0 || (x.evalRes.substantiveHitCount >= 1 && x.evalRes.score >= 8))
+      .sort((a, b) => b.evalRes.score - a.evalRes.score)
+      .slice(0, 3);
+
+    for (const h of scoredInterp) {
+      if (h.cleanFn) seenFileNumbers.add(h.cleanFn);
+      matchedInterpretations.push({
+        fileNumber: h.it.fileNumber,
+        volume: String(h.it.volume || ''),
+        provisionLabel: `${h.it.statutoryProvisionInterpreted.codeOrProclamation} (${h.it.statutoryProvisionInterpreted.om})`,
+        interpretationOm: h.it.bindingInterpretationGiven.om,
+        interpretationAm: h.it.bindingInterpretationGiven.am || h.it.bindingInterpretationGiven.om,
+        interpretationEn: h.it.bindingInterpretationGiven.en || h.it.bindingInterpretationGiven.om,
+      });
+    }
+  }
+
+  // 5. Cassation Vol 1-25 (742 cases) + Compact Precedents
+  const volCandidates: Array<{ item: MatchedVolCassation; score: number }> = [];
+  if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+    for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+      for (const m of cat.murtiilee || []) {
+        const fn = String(m.lakk_galmee || '').trim();
+        if (!fn || seenFileNumbers.has(fn)) continue;
+        const evalRes = scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: 'file', text: fn, weight: 10 },
+            { label: 'statutes', text: m.seera_caqasame || '', weight: 9 },
+            { label: 'issue', text: `${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`, weight: 8 },
+          ],
+          { candidateDecisionNumber: fn }
+        );
+        if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 10)) {
+          volCandidates.push({
+            score: evalRes.score,
+            item: {
+              fileNumber: fn,
+              date: m.guyyaa_murtii || '',
+              issueOm: m.qabxii_ijoo_om || m.qabxii_ijoo || '',
+              issueAm: m.qabxii_ijoo || m.qabxii_ijoo_om || '',
+              statutes: m.seera_caqasame || '',
+            },
+          });
+        }
+      }
+    }
+  }
+  if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
+    for (const cp of COMPACT_PRECEDENTS_DATA) {
+      const fn = String(cp.caseNumber || '').trim();
+      if (!fn || seenFileNumbers.has(fn)) continue;
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: 'file', text: fn, weight: 10 },
+          { label: 'tags', text: (cp.tags || []).join(' '), weight: 8 },
+          { label: 'issue', text: `${cp.legalIssueOm} ${cp.legalIssueAm}`, weight: 8 },
+          { label: 'holding', text: `${cp.holdingOm} ${cp.holdingAm}`, weight: 7 },
+        ],
+        { candidateDecisionNumber: fn }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 10)) {
+        volCandidates.push({
+          score: evalRes.score,
+          item: {
+            fileNumber: `${fn} (Compact Vol. ${cp.volume})`,
+            date: '',
+            issueOm: `${cp.titleOm}: ${cp.holdingOm}`,
+            issueAm: `${cp.titleAm}: ${cp.holdingAm}`,
+            statutes: (cp.tags || []).join(', '),
+          },
+        });
+      }
+    }
+  }
+  volCandidates.sort((a, b) => b.score - a.score);
+  const matchedVolCassations: MatchedVolCassation[] = [];
+  for (const vc of volCandidates.slice(0, 4)) {
+    seenFileNumbers.add(vc.item.fileNumber);
+    matchedVolCassations.push(vc.item);
+  }
+
+  // 6. Enactments from Legislation DB
   const matchedEnactments: LegalEnactment[] = OROMIA_AND_FEDERAL_LEGISLATION_DB
     .map((leg) => ({
       leg,
@@ -115,7 +267,9 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
           { label: 'summary', text: `${leg.summary?.om || ''} ${leg.summary?.am || ''} ${leg.summary?.en || ''}`, weight: 5 },
           {
             label: 'articles',
-            text: (leg.fullTextArticles || []).map((a) => `${a.articleNumber} ${a.title || ''} ${a.content?.om || ''} ${a.content?.en || ''}`).join(' '),
+            text: (leg.fullTextArticles || [])
+              .map((a) => `${a.articleNumber} ${a.title || ''} ${a.content?.om || ''} ${a.content?.en || ''}`)
+              .join(' '),
             weight: 4,
           },
         ],
@@ -129,6 +283,22 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
     .sort((a, b) => b.evalRes.score - a.evalRes.score)
     .slice(0, 3)
     .map((x) => x.leg);
+  for (const me of matchedEnactments) {
+    if (me.number) seenProclamations.add(String(me.number).trim());
+  }
+
+  // 7. Extra verified hybrid results not already included
+  const hybridExtras: RetrievedLegalSource[] = [];
+  for (const hs of hybridSources) {
+    const fn = hs.decisionNumber ? String(hs.decisionNumber).trim() : '';
+    const proc = hs.proclamationNumber ? String(hs.proclamationNumber).trim() : '';
+    if (fn && seenFileNumbers.has(fn)) continue;
+    if (proc && seenProclamations.has(proc)) continue;
+    if (fn) seenFileNumbers.add(fn);
+    if (proc) seenProclamations.add(proc);
+    hybridExtras.push(hs);
+    if (hybridExtras.length >= 4) break;
+  }
 
   // Detect dominant topic using concept graph + trilingual keywords
   const { detectedConcepts } = expandLegalSynonymsAndConcepts(queryText);
@@ -147,138 +317,232 @@ function detectTopicAndCollectSources(queryText: string): LegalContextPackage {
     detectedTopic = 'contract';
   }
 
+  const totalSourceCount =
+    matchedSdfhh.length +
+    matchedEnactments.length +
+    matchedInterpretations.length +
+    matchedCassations.length +
+    matchedVolCassations.length +
+    matchedPrecedents.length +
+    hybridExtras.length;
+
   return {
     matchedPrecedents,
     matchedCassations,
+    matchedVolCassations,
+    matchedInterpretations,
     matchedEnactments,
     matchedSdfhh,
+    hybridExtras,
     detectedTopic,
+    totalSourceCount,
   };
 }
 
-function buildOromoContent(prompt: string, pkg: LegalContextPackage): string {
-  const p = pkg.matchedPrecedents[0];
-  const postUrl = p ? (p.postUrl || (p.postNumber ? `https://t.me/${p.channelHandle || 'seeraai_ethio'}/${p.postNumber}` : '')) : '';
-  const articles = p?.keyArticles?.om || '';
-
-  const secondPrecedent = pkg.matchedPrecedents[1] ? `
-• Galmee Lakkoofsa: Galmee Lakk. ${pkg.matchedPrecedents[1].fileNumber}
-• Mana Murtii & Jildii: Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa (${pkg.matchedPrecedents[1].volume})
-• Madda Telegram: @${pkg.matchedPrecedents[1].channelHandle || 'seeraai_ethio'}${pkg.matchedPrecedents[1].postUrl || pkg.matchedPrecedents[1].postNumber ? `\n• Linkii Postii Telegram: ${pkg.matchedPrecedents[1].postUrl || `https://t.me/${pkg.matchedPrecedents[1].channelHandle || 'seeraai_ethio'}/${pkg.matchedPrecedents[1].postNumber}`}` : ''}
-• Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${pkg.matchedPrecedents[1].principle.om}${pkg.matchedPrecedents[1].keyArticles?.om ? `\n• Wabii Seeraa: ${pkg.matchedPrecedents[1].keyArticles.om}` : ''}` : '';
-
-  let specificStatutes = '';
-  if (pkg.matchedSdfhh.length > 0) {
-    specificStatutes += `\n- Tumaalee Seera Adeemsa Falmii Hariiroo Hawaasaa (SDFHH):\n` +
-      pkg.matchedSdfhh.map(a => `  • ${a.articleLabel} (${a.titleOm}): ${a.summaryOm}`).join('\n');
+function buildNoBillingBanner(lang: 'om' | 'am' | 'en'): string {
+  if (lang === 'am') {
+    return `📚 የተረጋገጠ የሕግ ማህደር ምላሽ (ያለ ክፍያ / No-Billing Local Archive)\nየነጻ AI አገልግሎት ለጊዜው በኮታ ወይም በከፍተኛ ጫና ምክንያት ስለተገደበ፣ ይህ ምላሽ ከተረጋገጠው የSEERAAI የሕግና የሰበር ውሳኔ ማህደር የተገኙ ትክክለኛ ምንጮችን ብቻ በቀጥታ ያቀርባል።\n\n`;
   }
+  if (lang === 'en') {
+    return `📚 VERIFIED LOCAL LEGAL ARCHIVE (No-Billing Mode)\nFree Tier AI models are currently at temporary quota or capacity limits. Below are the exact verified Ethiopian/Oromia statutes and Cassation decisions retrieved directly from the SEERAAI repository without fabrication.\n\n`;
+  }
+  return `📚 DEEBII KUUSAA SEERAA MIRKANAA'AA (Billing Malee / Free Local Archive)\nTajaajilli AI bilisaa yeroof daangaa quota ykn dhiibbaa irra waan jiruuf, deebiin kun maddoota seeraa fi murtiiwwan dhaddacha ijibbaataa kuusaa SEERAAI mirkanaa'e keessaa argaman qofa bu'uura godhachuun dhiyaateera.\n\n`;
+}
+
+function formatPrecedentEntry(p: MasterLegalFile, lang: 'om' | 'am' | 'en'): string {
+  const postUrl = p.postUrl || (p.postNumber ? `https://t.me/${p.channelHandle || 'seeraai_ethio'}/${p.postNumber}` : '');
+  const titleObj = p.title as { om: string; en: string; am?: string };
+  const principleObj = p.principle as { om: string; en: string; am?: string };
+  const articlesObj = p.keyArticles as { om: string; en: string; am?: string } | undefined;
+  const title = (lang === 'am' ? titleObj.am : lang === 'en' ? titleObj.en : titleObj.om) || titleObj.om;
+  const principle = (lang === 'am' ? principleObj.am : lang === 'en' ? principleObj.en : principleObj.om) || principleObj.om;
+  const articles = (lang === 'am' ? articlesObj?.am : lang === 'en' ? articlesObj?.en : articlesObj?.om) || articlesObj?.om || '';
+
+  if (lang === 'am') {
+    return `• መዝገብ ቁጥር ${p.fileNumber} (${p.volume}) — ${title}\n  - የቴሌግራም ምንጭ፡ @${p.channelHandle || 'seeraai_ethio'}${postUrl ? ` (${postUrl})` : ''}\n  - አስገዳጅ መርህ (Ratio Decidendi)፡ ${principle}${articles ? `\n  - የሕግ ድንጋጌዎች፡ ${articles}` : ''}`;
+  }
+  if (lang === 'en') {
+    return `• File No. ${p.fileNumber} (${p.volume}) — ${title}\n  - Telegram Source: @${p.channelHandle || 'seeraai_ethio'}${postUrl ? ` (${postUrl})` : ''}\n  - Binding Principle (Ratio Decidendi): ${principle}${articles ? `\n  - Statutory Basis: ${articles}` : ''}`;
+  }
+  return `• Galmee Lakk. ${p.fileNumber} (${p.volume}) — ${title}\n  - Madda Telegram: @${p.channelHandle || 'seeraai_ethio'}${postUrl ? ` (${postUrl})` : ''}\n  - Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${principle}${articles ? `\n  - Wabii Seeraa: ${articles}` : ''}`;
+}
+
+function buildOromoContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
+  const banner = noBillingMode ? buildNoBillingBanner('om') : '';
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}${getLocalizedInsufficientSourcesMessage('om')}\n\nGaaffii: "${prompt.trim().slice(0, 220)}"\n\nIbsa Waliigalaa (Madda Kuusaa Alaa): Kuusaa seeraa SEERAAI keessatti gaaffii kanaaf labsii, keewwata ykn galmee ijibbaataa kallattiin walsimu hin argamne. Lakkoofsa labsii, keewwata (fakkeenyaaf: Labsii 1156/2019, SDFHH Kwt 244, Seera Lafa Baadiyyaa 130/1999) ykn ibsa bal'aa galchuun irra deebi'aa yaalaa.\n\n${getLocalizedDisclaimer('om')}`;
+  }
+
+  let statutoryLines = '';
   if (pkg.matchedEnactments.length > 0) {
-    specificStatutes += `\n- Labsii fi Dambiiwwan Rogummaa Qaban:\n` +
-      pkg.matchedEnactments.map(e => `  • ${e.title.om} (${e.number}): ${e.summary.om}`).join('\n');
+    statutoryLines += `\n• Labsiiwwan & Seerota Rogummaa Qaban:\n` +
+      pkg.matchedEnactments.map((e) => `  - ${e.title.om} (${e.number} · ${e.jurisdiction}): ${e.summary.om}`).join('\n');
   }
-  if (pkg.matchedCassations.length > 0) {
-    specificStatutes += `\n- Murtiilee Dhaddacha Ijibbaataa Kuusaa keessatti argaman:\n` +
-      pkg.matchedCassations.map(c => `  • Galmee Lakk. ${c.fileNumber} (Jildii ${c.volume}): ${c.bindingPrinciple?.om || c.legalIssue?.om || ''}`).join('\n');
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `\n• Tumaalee SDFHH (Seera Adeemsa Falmii Hariiroo Hawaasaa):\n` +
+      pkg.matchedSdfhh.map((a) => `  - ${a.articleLabel} (${a.titleOm}): ${a.summaryOm}`).join('\n');
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `\n• Hiika Seeraa Dirqisiisaa Dhaddacha Ijibbaataa:\n` +
+      pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (Jildii ${i.volume}) · ${i.provisionLabel}: ${i.interpretationOm}`).join('\n');
   }
 
-  const precedentSection = p
-    ? `🏛️ MURTIILEE DHADDACHA IJIBBAATAA DIRQISIISOO (BINDING CASSATION PRECEDENTS):
-• Galmee Lakkoofsa: Galmee Lakk. ${p.fileNumber}
-• Mana Murtii & Jildii: Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa (${p.volume})
-• Madda Telegram: @${p.channelHandle || 'seeraai_ethio'}${postUrl ? `\n• Linkii Postii Telegram: ${postUrl}` : ''}
-• Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${p.principle.om}${articles ? `\n• Wabii Seeraa: ${articles}` : ''}${secondPrecedent}`
-    : `🏛️ MURTIILEE DHADDACHA IJIBBAATAA:
-• Murtii Dhaddacha Ijibbaataa kallattiin gaaffii kana waliin wal-simu kuusaa naannawaa keessatti hin argamne (Maddi seeraa dabalataa ni barbaachisa).`;
+  const precedentLines: string[] = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, 'om'));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`• Galmee Lakk. ${c.fileNumber} (Jildii ${c.volume}): ${c.bindingPrinciple?.om || c.legalIssue?.om || ''}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`• Galmee Lakk. ${v.fileNumber}${v.date ? ` (${v.date})` : ''}: ${v.issueOm}${v.statutes ? ` [Seera: ${v.statutes}]` : ''}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref = h.decisionNumber ? `Galmee Lakk. ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`• ${h.title} (${ref}): ${String(h.holdingOrRule || h.legalIssueSummary || '').slice(0, 280)}`);
+  }
 
-  return `1. Ibsa Gabaabaa:
-Dhimmi seeraa dhiyaate kun gaaffii: "${prompt.trim().slice(0, 180)}${prompt.length > 180 ? '...' : ''}" irratti kan xiyyeeffatu yoo ta'u; mirga, dirqama fi qajeeltoowwan seeraa kuusaa seeraa keessatti argaman bu'uureffatee xiinxalameera.
+  const precedentSection = precedentLines.length > 0
+    ? `3. Murtiiwwan Dhaddacha Ijibbaataa & Maddoota Dabalataa:\n${precedentLines.join('\n')}`
+    : `3. Murtiiwwan Dhaddacha Ijibbaataa:\n• Murtii Dhaddacha Ijibbaataa dabalataa hin argamne; tumaaleen labsii armaan olii irratti hundaa'aa.`;
 
-2. Xiinxala Seeraa:
-Bu'uura Heera Mootummaa Federaalawaa Dimokraatawaa Rippaablikii Itoophiyaa (RDFI), seera hariiroo hawaasaa, fi labsiiwwan rogummaa qabaniin, dhimmi dhiyaate kun ragaalee fi sanadoota seera duratti dhiyaatan qulqulleessuun ilaalamuu qaba.${specificStatutes}
+  return `${banner}1. Gaaffii ykn Dhimma Seeraa:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? '...' : ''}"
+
+2. Seera & Tumaalee Madda Mirkanaa'e Irraa Argaman (${pkg.totalSourceCount} maddoota):${statutoryLines || '\n• Maddi seeraa murtii dhaddacha ijibbaataa gadii keessatti mul\'ata.'}
 
 ${precedentSection}
 
-3. Furmaata / Tarkaanfii:
-1. Ragaalee fi Sanadoota Qopheeffachuu: Sanadoota, waraqaa ragaa mirkaneessaa, waliigalteewwan barreeffamaa fi ragaalee namaa dhimma kana deeggaran qindeessuun barbaachisaadha.
-2. Sadarkaa Mana Murtiitti Iyyannoo Dhiyeessuu: Bu'uura seera adeemsa falmiitiin mana murtii aangoo qabutti iyyannoo ykn deebii seeraa qabxiiwwan mirkanaa'an caqasuun dhiyeessuu.
-3. Darbiinsa Yeroo Eeguu: Mirga ofii eegsisuuf yeroo seeraan murtaa'e keessatti tarkaanfii seeraa fudhachuu.
+4. Tarkaanfiiwwan Qabatamaa (Legal Guidance):
+• Ragaalee barreeffamaa, waraqaa mirkaneessaa, fi sanadoota dhimmicha deeggaran qindeessaa.
+• Bu'uura SDFHH fi keewwattoota labsii armaan oliitiin mana murtii aangoo qabutti iyyannoo ykn deebii dhiyeessaa, darbiinsa yeroo mirkaneessaa.
 
-4. Akeekkachiisa:
-Kun hubannoo seeraatiif kan qophaa'e qofa; gorsa ogeessa seeraa (abukaatoo) bakka hin bu'u.`;
+5. Akeekkachiisa:
+${getLocalizedDisclaimer('om')}`;
 }
 
-function buildAmharicContent(prompt: string, pkg: LegalContextPackage): string {
-  const p = pkg.matchedPrecedents[0];
-  const postUrl = p ? (p.postUrl || (p.postNumber ? `https://t.me/${p.channelHandle || 'seeraai_ethio'}/${p.postNumber}` : '')) : '';
-  const articles = p?.keyArticles?.om || '';
+function buildAmharicContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
+  const banner = noBillingMode ? buildNoBillingBanner('am') : '';
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}${getLocalizedInsufficientSourcesMessage('am')}\n\nጥያቄ፡ "${prompt.trim().slice(0, 220)}"\n\nጠቅላላ ማብራሪያ፡ ከዚህ ጥያቄ ጋር በቀጥታ የሚዛመድ አዋጅ፣ አንቀጽ ወይም የሰበር ውሳኔ በSEERAAI ማህደር ውስጥ አልተገኘም። እባክዎ የአዋጅ ቁጥር ወይም አንቀጽ (ለምሳሌ፡ አዋጅ 1156/2019፣ ፍ/ሥ/ሥ/ሕግ አንቀጽ 244) በመጥቀስ እንደገና ይፈልጉ።\n\n${getLocalizedDisclaimer('am')}`;
+  }
 
-  const precedentSection = p
-    ? `🏛️ አስገዳጅ የሰበር ችሎት ውሳኔዎች (BINDING CASSATION PRECEDENTS):
-• የመዝገብ ቁጥር፡ መዝገብ ቁጥር ${p.fileNumber}
-• ፍርድ ቤትና ቅጽ፡ የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት (${p.volume})
-• የቴሌግራም ምንጭ፡ @${p.channelHandle || 'seeraai_ethio'}${postUrl ? `\n• የቴሌግራም ፖስት ሊንክ፡ ${postUrl}` : ''}
-• አስገዳጅ የሕግ ትርጉም (Ratio Decidendi)፡ ${p.principle.om}${articles ? `\n• የሕግ ድንጋጌዎች፡ ${articles}` : ''}`
-    : `🏛️ የሰበር ችሎት ውሳኔዎች:
-• ከዚህ ጥያቄ ጋር በቀጥታ የሚገናኝ የተመዘገበ የሰበር ውሳኔ በአካባቢያዊ ማህደር ውስጥ አልተገኘም (ተጨማሪ የሕግ ምንጭ ያስፈልጋል)።`;
+  let statutoryLines = '';
+  if (pkg.matchedEnactments.length > 0) {
+    statutoryLines += `\n• አግባብነት ያላቸው አዋጆችና ሕጎች:\n` +
+      pkg.matchedEnactments.map((e) => `  - ${e.title.am || e.title.en || e.title.om} (${e.number} · ${e.jurisdiction}): ${e.summary.am || e.summary.en || e.summary.om}`).join('\n');
+  }
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `\n• የፍትሐብሔር ሥነ-ሥርዓት ሕግ (SDFHH) ድንጋጌዎች:\n` +
+      pkg.matchedSdfhh.map((a) => `  - አንቀጽ ${a.number} (${a.titleAm || a.titleOm}): ${a.summaryAm || a.summaryOm}`).join('\n');
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `\n• አስገዳጅ የሕግ ትርጉሞች:\n` +
+      pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (ቅጽ ${i.volume}) · ${i.provisionLabel}: ${i.interpretationAm}`).join('\n');
+  }
 
-  return `1. አጭር ማብራሪያ:
-የቀረበው የሕግ ጉዳይ: "${prompt.trim().slice(0, 180)}${prompt.length > 180 ? '...' : ''}" በሚለው ጥያቄ ላይ ያተኮረ ሲሆን፤ በማህደሩ ውስጥ የተገኙ የሕግ መብቶችና መርሆዎችን መሠረት በማድረግ የተተነተነ ነው።
+  const precedentLines: string[] = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, 'am'));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`• መዝገብ ቁጥር ${c.fileNumber} (ቅጽ ${c.volume}): ${c.bindingPrinciple?.am || c.bindingPrinciple?.om || c.legalIssue?.am || ''}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`• መዝገብ ቁጥር ${v.fileNumber}${v.date ? ` (${v.date})` : ''}: ${v.issueAm}${v.statutes ? ` [ሕግ: ${v.statutes}]` : ''}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref = h.decisionNumber ? `መዝገብ ቁጥር ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`• ${h.title} (${ref}): ${String(h.holdingOrRule || h.legalIssueSummary || '').slice(0, 280)}`);
+  }
 
-2. የሕግ ትንታኔ:
-በኢትዮጵያ ፌዴራላዊ ዴሞክራሲያዊ ሪፐብሊክ ሕገ-መንግሥት፣ በፍትሐብሔር ሕግ እና አግባብነት ባላቸው አዋጆች መሠረት ማንኛውም የሕግ ግንኙነትና ማስረጃ በሕጉ የተደነገገውን የአሰራር ሥርዓትና የይርጋ ጊዜ ማሟላት ይኖርበታል።
+  const precedentSection = precedentLines.length > 0
+    ? `3. የሰበር ችሎት ውሳኔዎችና ተጨማሪ ምንጮች:\n${precedentLines.join('\n')}`
+    : `3. የሰበር ችሎት ውሳኔዎች:\n• ተጨማሪ የሰበር ውሳኔ አልተገኘም፤ ከላይ በተጠቀሱት የሕግ ድንጋጌዎች ይመሩ።`;
+
+  return `${banner}1. የቀረበው የሕግ ጥያቄ:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? '...' : ''}"
+
+2. ከተረጋገጠው ማህደር የተገኙ ሕጎችና ድንጋጌዎች (${pkg.totalSourceCount} ምንጮች):${statutoryLines || '\n• ዝርዝር ምንጮች ከታች በቀረቡት የሰበር ውሳኔዎች ውስጥ ይገኛሉ።'}
 
 ${precedentSection}
 
-3. የመፍትሔ እርምጃዎች:
-1. ተጨባጭ ማስረጃዎችን ማደራጀት፡ የጽሑፍ ውሎችን፣ የይዞታ ማረጋገጫዎችን እና ደጋፊ የሰው ማስረጃዎችን ማሟላት።
-2. ሥልጣን ላለው ፍርድ ቤት ማመልከቻ ማቅረብ፡ የተረጋገጡ የሕግ ድንጋጌዎችንና የሰበር ውሳኔዎችን በመጥቀስ ጥያቄን ማቅረብ።
-3. የይርጋ ጊዜን ማክበር፡ መብትን ለማስከበር በሕግ የተወሰነውን የጊዜ ገደብ ጠብቆ እርምጃ መውሰድ።
+4. ተግባራዊ የመፍትሔ እርምጃዎች:
+• ተጨባጭ የጽሑፍ ማስረጃዎችን፣ ውሎችንና የይዞታ ሰነዶችን ያደራጁ።
+• ከላይ የተጠቀሱትን የሕግ ድንጋጌዎችና የሰበር ውሳኔዎች በመጥቀስ ሥልጣን ላለው ፍርድ ቤት ማመልከቻ ያቅርቡ።
 
-4. ማሳሰቢያ:
-ይህ ለሕግ ግንዛቤ የተዘጋጀ ብቻ ሲሆን፤ የሕግ ባለሙያ (ጠበቃ) ቀጥተኛ ምክርን አይተካም።`;
+5. ማሳሰቢያ:
+${getLocalizedDisclaimer('am')}`;
 }
 
-function buildEnglishContent(prompt: string, pkg: LegalContextPackage): string {
-  const p = pkg.matchedPrecedents[0];
-  const postUrl = p ? (p.postUrl || (p.postNumber ? `https://t.me/${p.channelHandle || 'seeraai_ethio'}/${p.postNumber}` : '')) : '';
-  const articles = p?.keyArticles?.en || p?.keyArticles?.om || '';
+function buildEnglishContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
+  const banner = noBillingMode ? buildNoBillingBanner('en') : '';
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}${getLocalizedInsufficientSourcesMessage('en')}\n\nQuery: "${prompt.trim().slice(0, 220)}"\n\nGeneral Note: No matching proclamation, code article, or Cassation decision was retrieved from the verified SEERAAI repository for these terms. Try including a specific Proclamation/Article reference (e.g., Proc. 1156/2019, Civil Procedure Code Art. 244, Oromia Rural Land Proc. 130/1999) or retry shortly.\n\n${getLocalizedDisclaimer('en')}`;
+  }
 
-  const precedentSection = p
-    ? `🏛️ BINDING CASSATION PRECEDENT:
-• File Number: File No. ${p.fileNumber}
-• Court & Volume: Federal Supreme Court Cassation Division (${p.volume})
-• Official Telegram Source: @${p.channelHandle || 'seeraai_ethio'}${postUrl ? `\n• Telegram Direct Post Link: ${postUrl}` : ''}
-• Binding Principle (Ratio Decidendi): ${p.principle.en || p.principle.om}${articles ? `\n• Statutory Citations: ${articles}` : ''}`
-    : `🏛️ CASSATION PRECEDENTS:
-• No directly matching Cassation decision was found in the local archive for this specific query (additional statutory or judicial sources required).`;
+  let statutoryLines = '';
+  if (pkg.matchedEnactments.length > 0) {
+    statutoryLines += `\n• Retrieved Proclamations & Statutes:\n` +
+      pkg.matchedEnactments.map((e) => `  - ${e.title.en || e.title.om} (${e.number} · ${e.jurisdiction}): ${e.summary.en || e.summary.om}`).join('\n');
+  }
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `\n• Civil Procedure Code (SDFHH) Provisions:\n` +
+      pkg.matchedSdfhh.map((a) => `  - ${a.articleLabel} (${a.titleEn || a.titleOm}): ${a.summaryEn || a.summaryOm}`).join('\n');
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `\n• Binding Statutory Interpretations:\n` +
+      pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (Vol. ${i.volume}) · ${i.provisionLabel}: ${i.interpretationEn}`).join('\n');
+  }
 
-  return `1. Executive Summary:
-This legal analysis addresses the inquiry regarding: "${prompt.trim().slice(0, 180)}${prompt.length > 180 ? '...' : ''}". The matter is evaluated against verified constitutional principles, statutory proclamations, and archived precedent records.
+  const precedentLines: string[] = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, 'en'));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`• File No. ${c.fileNumber} (Vol. ${c.volume}): ${c.bindingPrinciple?.en || c.bindingPrinciple?.om || c.legalIssue?.en || ''}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`• File No. ${v.fileNumber}${v.date ? ` (${v.date})` : ''}: ${v.issueOm}${v.statutes ? ` [Statutes: ${v.statutes}]` : ''}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref = h.decisionNumber ? `File No. ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`• ${h.title} (${ref}): ${String(h.holdingOrRule || h.legalIssueSummary || '').slice(0, 280)}`);
+  }
 
-2. Legal Analysis & Cassation Precedents:
-Under the Constitution of the Federal Democratic Republic of Ethiopia (FDRE) and applicable federal and regional enactments:
-- Documentary and statutory compliance: Rights and claims must conform strictly to formal registration, procedural thresholds, and valid certification.
-- Statutory limitation and judicial enforceability: Claims must be asserted within the prescribed statutory period of limitation.
+  const precedentSection = precedentLines.length > 0
+    ? `3. Binding Cassation Decisions & Retrieved Precedents:\n${precedentLines.join('\n')}`
+    : `3. Cassation Decisions:\n• No additional Cassation decision matched; rely on the retrieved statutory provisions above.`;
+
+  return `${banner}1. Legal Inquiry:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? '...' : ''}"
+
+2. Verified Statutes & Provisions Retrieved (${pkg.totalSourceCount} sources):${statutoryLines || '\n• Statutory authorities appear within the Cassation precedents below.'}
 
 ${precedentSection}
 
-3. Actionable Remedies & Procedural Steps:
-1. Evidence Compilation: Organize primary documentary records, contracts, certifications, and witness affidavits.
-2. Court/Administrative Filing: File appropriate pleadings or statements of defense before the competent jurisdiction citing verified statutes and precedents.
-3. Observance of Limitation Periods: Ensure statutory limitation periods are respected to preclude summary procedural dismissal.
+4. Practical Next Steps:
+• Compile primary documentary evidence, contracts, official registrations, and witness affidavits.
+• Present verified statutory citations and Cassation file numbers before the competent court while observing statutory limitation periods.
 
-4. Mandatory Disclaimer:
-This analysis is provided for legal informational and judicial guidance purposes only; it does not substitute formal licensed attorney consultation.`;
+5. Disclaimer:
+${getLocalizedDisclaimer('en')}`;
 }
 
 export function synthesizeAuthoritativeLegalAnswer(params: SynthesizeLegalParams): SynthesizedLegalResult {
-  const { prompt, context = '', targets = ['om'] } = params;
+  const {
+    prompt,
+    context = '',
+    targets = ['om'],
+    hybridSources = [],
+    noBillingMode = false,
+  } = params;
   const fullQuery = `${prompt} ${context}`.trim();
-  const pkg = detectTopicAndCollectSources(fullQuery);
+  const pkg = detectTopicAndCollectSources(fullQuery, hybridSources);
 
-  const omText = buildOromoContent(prompt, pkg);
-  const amText = buildAmharicContent(prompt, pkg);
-  const enText = buildEnglishContent(prompt, pkg);
+  const omText = buildOromoContent(prompt, pkg, noBillingMode);
+  const amText = buildAmharicContent(prompt, pkg, noBillingMode);
+  const enText = buildEnglishContent(prompt, pkg, noBillingMode);
 
   let outputText = '';
   const separatedVersions: { om?: string; am?: string; en?: string } = {};
@@ -295,7 +559,6 @@ export function synthesizeAuthoritativeLegalAnswer(params: SynthesizeLegalParams
       separatedVersions.om = omText;
     }
   } else {
-    // Multi-language output
     const parts: string[] = [];
     if (targets.includes('om')) {
       parts.push(`━━━━━━━━━━━━━━━━━━\nAFAN OROMOO\n━━━━━━━━━━━━━━━━━━\n${omText}`);
@@ -312,7 +575,7 @@ export function synthesizeAuthoritativeLegalAnswer(params: SynthesizeLegalParams
     outputText = parts.join('\n\n');
   }
 
-  const citations = pkg.matchedPrecedents.map(f => ({
+  const citations = pkg.matchedPrecedents.map((f) => ({
     fileNumber: f.fileNumber,
     volume: f.volume,
     postNumber: f.postNumber,
@@ -325,5 +588,7 @@ export function synthesizeAuthoritativeLegalAnswer(params: SynthesizeLegalParams
     text: outputText,
     separatedVersions,
     citations,
+    sourceCount: pkg.totalSourceCount,
+    hasVerifiedEvidence: pkg.totalSourceCount > 0,
   };
 }

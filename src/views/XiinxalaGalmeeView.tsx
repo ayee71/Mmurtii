@@ -28,6 +28,7 @@ import {
   getSeeraAIWorkflowStatus,
   runSeeraAIWorkflow,
   SeeraAIWorkflowClientResult,
+  SeeraAIWorkflowEngineStatus,
 } from '../services/seeraAiWorkflowClient';
 import { getStoredAiOutputLanguage } from '../services/storage';
 import { saveDocument } from '../services/storage';
@@ -218,6 +219,8 @@ export const XiinxalaGalmeeView: React.FC<XiinxalaGalmeeViewProps> = ({
   });
 
   const [reportText, setReportText] = useState<string>('');
+  const [openAiStatus, setOpenAiStatus] = useState<SeeraAIWorkflowEngineStatus | null>(null);
+  const [refreshingOpenAiStatus, setRefreshingOpenAiStatus] = useState<boolean>(false);
   const [isOpenAiReady, setIsOpenAiReady] = useState<boolean>(false);
   const [dualResult, setDualResult] = useState<SeeraAIWorkflowClientResult | null>(null);
   const [dualTab, setDualTab] = useState<'synthesis' | 'gemini' | 'openai'>('synthesis');
@@ -253,19 +256,26 @@ export const XiinxalaGalmeeView: React.FC<XiinxalaGalmeeViewProps> = ({
     }
   }, [aiEngine, caseType, aanaaCaseText, olaaCaseText, ragaaText, falmiiText, yaadaText]);
 
-  useEffect(() => {
-    getSeeraAIWorkflowStatus({ live: true, lang: currentLang })
-      .then((s) => {
-        const ready = Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked);
-        setIsOpenAiReady(ready);
-        if (!ready) {
-          setAiEngine((prev) => (prev === 'dual-ai' ? 'gemini-4-hydrogen' : prev));
-        }
-      })
-      .catch(() => {
-        setIsOpenAiReady(false);
+  const refreshOpenAiStatus = async (forceRefresh = false) => {
+    setRefreshingOpenAiStatus(true);
+    try {
+      const s = await getSeeraAIWorkflowStatus({ live: true, refresh: forceRefresh, lang: currentLang });
+      setOpenAiStatus(s);
+      const ready = Boolean(s.openaiAvailable && s.openaiLiveVerified && !s.openaiBillingBlocked);
+      setIsOpenAiReady(ready);
+      if (!ready) {
         setAiEngine((prev) => (prev === 'dual-ai' ? 'gemini-4-hydrogen' : prev));
-      });
+      }
+    } catch {
+      setIsOpenAiReady(false);
+      setAiEngine((prev) => (prev === 'dual-ai' ? 'gemini-4-hydrogen' : prev));
+    } finally {
+      setRefreshingOpenAiStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshOpenAiStatus(false);
   }, [currentLang]);
 
   useEffect(() => {
@@ -748,9 +758,34 @@ ${yaada || 'Hin ibsamne.'}`;
                 >
                   <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Streaming &amp; RAG)</option>
                   <option value="deep_thinking">Gemini Deep Thinking (Gadi Fagoo)</option>
-                  {isOpenAiReady && <option value="dual-ai">Dual AI (Gemini + ChatGPT)</option>}
+                  <option value="dual-ai" disabled={!isOpenAiReady}>
+                    {isOpenAiReady
+                      ? 'Dual AI (Gemini + ChatGPT)'
+                      : openAiStatus?.openaiAvailable
+                        ? `Dual AI (Gemini + ChatGPT) — ${openAiStatus.openaiBillingBlocked ? 'Key Saved (429 No Credits)' : 'Key Saved (Paused)'}`
+                        : 'Dual AI (Gemini + ChatGPT) — Secret Not Set'}
+                  </option>
                   <option value="offline-template">Offline / Quick 8-Part Template</option>
                 </select>
+                {openAiStatus && (
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                    <span className={isOpenAiReady ? 'text-emerald-400' : openAiStatus.openaiAvailable ? 'text-amber-300' : 'text-slate-400'}>
+                      {isOpenAiReady
+                        ? `ChatGPT (${openAiStatus.openaiModel}) Ready`
+                        : openAiStatus.openaiAvailable
+                          ? `${openAiStatus.openaiEnvVar || 'OPENAI_API_KEY'} saved (${openAiStatus.openaiBillingBlocked ? '429 No Credits' : 'Unverified'})`
+                          : 'ChatGPT Secret not loaded'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={refreshingOpenAiStatus}
+                      onClick={() => refreshOpenAiStatus(true)}
+                      className="text-sky-300 hover:text-sky-200 underline cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {refreshingOpenAiStatus ? 'Checking...' : currentLang === 'om' ? 'Haaromsi' : 'Refresh'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div>

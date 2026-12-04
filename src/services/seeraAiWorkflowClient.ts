@@ -29,6 +29,7 @@ export interface SeeraAIWorkflowClientRequest {
 export interface SeeraAIWorkflowEngineStatus {
   geminiAvailable: boolean;
   openaiAvailable: boolean;
+  openaiEnvVar?: string;
   openaiBillingBlocked?: boolean;
   openaiStatusNote?: string;
   openaiErrorDetail?: {

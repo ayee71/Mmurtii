@@ -52,9 +52,14 @@ import { detectDocumentLanguage } from './src/utils/languageDetect';
 import {
   clearOpenAiBillingNotice,
   executeSeeraAIWorkflow,
+  extractGeminiErrorDetail,
+  formatGeminiLocalizedError,
+  getServerOpenAiApiKey,
   getWorkflowEngineStatus,
+  isOpenAiBillingOrQuotaError,
   probeWorkflowEngineStatus,
   recordOpenAiBillingFailure,
+  redactProviderSecrets,
   sanitizeOpenAiApiKey,
   sendTelegramMessage,
   AIProviderMode,
@@ -976,12 +981,13 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
     }
 
     if (!data) {
+      const detail = extractGeminiErrorDetail(lastWisdomErr);
       const msg =
-        redactGeminiError(lastWisdomErr) ||
+        detail.message ||
         (liveGrounding
           ? 'Live Google Search Grounding for Daily Legal Wisdom is temporarily unavailable.'
           : 'Daily Legal Wisdom AI service is temporarily unavailable.');
-      const status = msg.includes('429') || msg.toLowerCase().includes('quota') ? 429 : 503;
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
       return res.status(status).json({
         ok: false,
         liveGroundingUsed: false,
@@ -996,9 +1002,10 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
     }
     return res.json({ ok: true, cached: false, liveGroundingUsed: liveGrounding, wisdom: data });
   } catch (err: any) {
-    const safeMsg = redactGeminiError(err);
-    console.warn('[Daily Legal Wisdom Notice]:', safeMsg);
-    const isQuota = safeMsg.includes('429') || safeMsg.toLowerCase().includes('quota');
+    const detail = extractGeminiErrorDetail(err);
+    const safeMsg = detail.message || redactGeminiError(err);
+    console.warn('[Daily Legal Wisdom Notice]:', safeMsg.slice(0, 200));
+    const isQuota = detail.isQuotaOrRateLimit || safeMsg.includes('429');
     return res.status(isQuota ? 429 : 503).json({
       ok: false,
       liveGroundingUsed: false,
@@ -1015,10 +1022,19 @@ let googleSearchCooldownUntil = 0;
 const groundedLegalNewsCache = new Map<string, { payload: any; expiresAt: number }>();
 
 function redactGeminiError(err: any): string {
-  const raw = String(err?.message || err || '');
-  return raw
+  if (!err) return '';
+  const detail = extractGeminiErrorDetail(err);
+  const base =
+    detail.message && !detail.message.startsWith('{')
+      ? detail.message
+      : String(err?.error?.message || err?.message || err || '');
+  return redactProviderSecrets(base)
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]')
-    .replace(/([?&]key=)[^&\s]+/gi, '$1[REDACTED]');
+    .replace(/([?&]key=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 320);
 }
 
 function isGoogleSearchInCooldown(): boolean {
@@ -1051,17 +1067,10 @@ function isModelInCooldown(model: string): boolean {
 function markModelCooldown(model: string, err: any, usedGoogleSearch = false): boolean {
   const msg = redactGeminiError(err);
   const lower = msg.toLowerCase();
-  const isQuota =
-    lower.includes('429') ||
-    lower.includes('resource_exhausted') ||
-    lower.includes('quota') ||
-    lower.includes('rate-limit') ||
-    lower.includes('rate limit');
+  const detail = extractGeminiErrorDetail(err);
+  const isQuota = detail.isQuotaOrRateLimit;
   const isNotFound = lower.includes('404') || lower.includes('not_found');
-  const isOverloaded503 =
-    lower.includes('503') ||
-    lower.includes('unavailable') ||
-    lower.includes('high demand');
+  const isOverloaded503 = detail.isOverloaded503;
 
   if (usedGoogleSearch && (isQuota || lower.includes('search') || lower.includes('grounding') || lower.includes('tool') || lower.includes('400'))) {
     // Do NOT blacklist the core model when Google Search Grounding itself failed/rate-limited
@@ -1070,13 +1079,24 @@ function markModelCooldown(model: string, err: any, usedGoogleSearch = false): b
   }
 
   if (isQuota || isNotFound || isOverloaded503) {
-    // Short cooldown so transient limits recover fast and move immediately to fallback models
-    const durationMs = isNotFound ? 5 * 60 * 1000 : isOverloaded503 ? 10 * 1000 : 15 * 1000;
+    // Daily Free Tier exhaustion (e.g. 20 req/day) gets a 10m cooldown (cleared automatically if GEMINI_API_KEY rotates)
+    const durationMs = detail.isDailyFreeTierExhausted
+      ? 10 * 60 * 1000
+      : isNotFound
+        ? 5 * 60 * 1000
+        : 15 * 1000;
+    const reason = detail.isDailyFreeTierExhausted
+      ? '429/daily-free-tier'
+      : isNotFound
+        ? '404'
+        : isOverloaded503
+          ? '503/high-demand'
+          : '429/quota';
     const wasAlreadyCooling = isModelInCooldown(model);
     geminiModelCooldownUntil.set(model, Date.now() + durationMs);
     if (!wasAlreadyCooling) {
       console.info(
-        `[Gemini Quota Manager] Placed ${model} on ${Math.round(durationMs / 1000)}s cooldown (${isNotFound ? '404' : isOverloaded503 ? '503/high-demand' : '429/quota'}).`
+        `[Gemini Quota Manager] Placed ${model} on ${Math.round(durationMs / 1000)}s cooldown (${reason}).`
       );
     }
     return true;
@@ -1148,15 +1168,19 @@ Return ONLY the raw JSON array without markdown backticks.`;
         lastNewsErr = modelErr;
         // Pass usedGoogleSearch=true so Search Grounding errors do NOT poison non-search Gemini endpoints
         markModelCooldown(model, modelErr, true);
-        console.info(`[Grounded Legal News] Model ${model} skipped:`, redactGeminiError(modelErr).slice(0, 250));
+        const detail = extractGeminiErrorDetail(modelErr);
+        console.info(
+          `[Grounded Legal News] Model ${model} skipped (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+        );
       }
     }
 
     if (!responseText) {
-      return res.status(503).json({
+      const detail = extractGeminiErrorDetail(lastNewsErr);
+      return res.status(detail.isQuotaOrRateLimit ? 429 : 503).json({
         ok: false,
         grounded: false,
-        error: redactGeminiError(lastNewsErr) || 'Live Google Search legal news service is temporarily unavailable or rate-limited.',
+        error: detail.message || 'Live Google Search legal news service is temporarily unavailable or rate-limited.',
       });
     }
 
@@ -1198,11 +1222,12 @@ Return ONLY the raw JSON array without markdown backticks.`;
 
     return res.json(successPayload);
   } catch (err: any) {
-    console.warn('[Grounded Legal News Error]:', err?.message || err);
+    const safeMsg = redactGeminiError(err) || 'Grounded legal news service unavailable.';
+    console.warn('[Grounded Legal News Error]:', safeMsg);
     return res.status(503).json({
       ok: false,
       grounded: false,
-      error: err?.message || 'Grounded legal news service unavailable.',
+      error: safeMsg,
     });
   }
 });
@@ -1515,7 +1540,7 @@ function getConfiguredGeminiApiKey(): string {
 }
 
 function getConfiguredOpenAiApiKey(): string {
-  return sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  return sanitizeOpenAiApiKey(getServerOpenAiApiKey());
 }
 
 function getConfiguredOpenAiModel(): string {
@@ -1644,8 +1669,68 @@ function formatOpenAiRouteError(err: any, lang: AiOutputLanguage = DEFAULT_AI_OU
           : 'Tajaajilli OpenAI (ChatGPT) yeroof hin argamu (429 insufficient_quota — kaffaltiin/credit OpenAI API dhumateera ykn hin guutamne). Maaloo Google Gemini fayyadamaa.';
     return { status: 429, message: msg };
   }
-  const safeMsg = String(err?.message || 'OpenAI API error').replace(/sk-[A-Za-z0-9_-]{8,}/g, '[REDACTED_KEY]');
+  const safeMsg = redactProviderSecrets(String(err?.message || 'OpenAI API error')).slice(0, 320);
   return { status: Number(err?.status) >= 400 ? Number(err.status) : 502, message: safeMsg };
+}
+
+function handleAiRouteError(
+  routeTag: string,
+  err: any,
+  res: Response,
+  lang: AiOutputLanguage = DEFAULT_AI_OUTPUT_LANGUAGE,
+  options: { envelope?: 'plain' | 'successFalse'; extraBody?: Record<string, any> } = {}
+) {
+  const safeRaw = redactProviderSecrets(redactGeminiError(err));
+  const isOpenAiErr =
+    Boolean(err?.isOpenAiError) ||
+    isOpenAiBillingError(err) ||
+    isOpenAiBillingOrQuotaError(err) ||
+    safeRaw.toLowerCase().includes('openai');
+  const gemDetail = extractGeminiErrorDetail(err);
+
+  let statusCode = Number(err?.status) >= 400 && Number(err?.status) < 600 ? Number(err.status) : 0;
+  let clientMessage = safeRaw;
+
+  if (isOpenAiErr) {
+    const mapped = formatOpenAiRouteError(err, lang);
+    statusCode = statusCode || mapped.status;
+    clientMessage = mapped.message;
+  } else if (
+    gemDetail.isDailyFreeTierExhausted ||
+    gemDetail.isQuotaOrRateLimit ||
+    gemDetail.isOverloaded503 ||
+    gemDetail.isInvalidKey
+  ) {
+    statusCode = gemDetail.isQuotaOrRateLimit
+      ? 429
+      : gemDetail.isOverloaded503
+        ? 503
+        : gemDetail.httpStatus || 503;
+    clientMessage = formatGeminiLocalizedError(err, lang);
+  } else {
+    statusCode = statusCode || 500;
+    clientMessage = safeRaw.slice(0, 320) || getLocalizedAiUnavailableMessage(lang);
+  }
+
+  const isExpectedUpstreamNotice =
+    statusCode === 429 ||
+    statusCode === 503 ||
+    Boolean(err?.isUpstreamQuotaOrOverload) ||
+    gemDetail.isQuotaOrRateLimit ||
+    gemDetail.isOverloaded503;
+
+  if (isExpectedUpstreamNotice) {
+    console.warn(`[${routeTag}] Upstream AI notice (${statusCode}): ${clientMessage.slice(0, 220)}`);
+  } else {
+    console.error(`[${routeTag}] Execution error (${statusCode}):`, safeRaw.slice(0, 320));
+  }
+
+  const body: Record<string, any> = {
+    ...(options.envelope === 'successFalse' ? { success: false } : {}),
+    error: clientMessage,
+    ...(options.extraBody || {}),
+  };
+  return res.status(statusCode).json(body);
 }
 
 // Multi-Tier Gemini Model Engine with Thinking Mode & Strict Error Propagation (No Fake Fallbacks)
@@ -1706,111 +1791,133 @@ async function generateWithModelFallback(
 
     for (let idx = 0; idx < attemptConfigs.length; idx++) {
       const attemptCfg = attemptConfigs[idx];
-      try {
-        const isGemini4 = model.startsWith('gemini-4');
-        const config: any = {
-          systemInstruction: effectiveSystemInstruction,
-          ...(options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}),
-        };
+      const maxTransientTries = attemptCfg.useGoogleSearch ? 1 : 2;
+      for (let transientTry = 0; transientTry < maxTransientTries; transientTry++) {
+        try {
+          const isGemini4 = model.startsWith('gemini-4');
+          const config: any = {
+            systemInstruction: effectiveSystemInstruction,
+            ...(options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}),
+          };
 
-        // Never pass deprecated sampling parameters (temperature) to gemini-4-*
-        if (!isGemini4) {
-          config.temperature = options.temperature ?? 0.2;
-        }
-
-        if (attemptCfg.useGoogleSearch) {
-          config.tools = [{ googleSearch: {} }];
-        }
-
-        if (attemptCfg.useThinking) {
-          if (isGemini4) {
-            config.thinkingConfig = {
-              thinkingLevel: isThinkingRequested
-                ? options.thinkingLevel || ThinkingLevel.HIGH
-                : options.thinkingLevel || ThinkingLevel.LOW,
-            };
-          } else if (model === 'gemini-3.1-flash-lite') {
-            config.thinkingConfig = {
-              thinkingLevel: ThinkingLevel.MINIMAL,
-            };
+          // Never pass deprecated sampling parameters (temperature) to gemini-4-*
+          if (!isGemini4) {
+            config.temperature = options.temperature ?? 0.2;
           }
-        }
 
-        const activeAi = getAiClient(req);
-        const attemptTimeoutMs = attemptCfg.useGoogleSearch
-          ? Math.min(options.perAttemptTimeoutMs || 12000, 12000)
-          : options.perAttemptTimeoutMs || 45000;
+          if (attemptCfg.useGoogleSearch) {
+            config.tools = [{ googleSearch: {} }];
+          }
 
-        let attemptTimer: ReturnType<typeof setTimeout> | undefined;
-        const response = await Promise.race([
-          activeAi.models.generateContent({
-            model,
-            contents,
-            config,
-          }),
-          new Promise<never>((_, reject) => {
-            attemptTimer = setTimeout(
-              () => reject(new Error(`${model}${attemptCfg.useGoogleSearch ? '+search' : ''} timed out after ${attemptTimeoutMs}ms`)),
-              attemptTimeoutMs
-            );
-          }),
-        ]).finally(() => {
-          if (attemptTimer) clearTimeout(attemptTimer);
-        });
-
-        if (response && response.text && response.text.trim().length > 0) {
-          const isJson = options.responseMimeType === 'application/json';
-          let finalText =
-            isJson || options.skipProseCleaning
-              ? response.text.trim()
-              : cleanProseAndFormatting(response.text);
-
-          // Extract live Google Search Grounding citations only when search grounding is enabled
-          const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-          if (
-            attemptCfg.useGoogleSearch &&
-            chunks &&
-            Array.isArray(chunks) &&
-            chunks.length > 0
-          ) {
-            const citations = chunks
-              .map((c: any) => c.web?.uri ? `• [${c.web.title || 'Madda Web/Grounding'}](${c.web.uri})` : null)
-              .filter(Boolean);
-            if (citations.length > 0 && !isJson && !finalText.includes('MADDOOTA SAKATTA\'INSA LIVE')) {
-              finalText += `\n\n🌐 **MADDOOTA SAKATTA'INSA LIVE (GOOGLE SEARCH GROUNDING CITATIONS):**\n${citations.join('\n')}`;
+          if (attemptCfg.useThinking) {
+            if (isGemini4) {
+              config.thinkingConfig = {
+                thinkingLevel: isThinkingRequested
+                  ? options.thinkingLevel || ThinkingLevel.HIGH
+                  : options.thinkingLevel || ThinkingLevel.LOW,
+              };
+            } else if (model === 'gemini-3.1-flash-lite') {
+              config.thinkingConfig = {
+                thinkingLevel: ThinkingLevel.MINIMAL,
+              };
             }
           }
 
-          return {
-            text: finalText,
-            modelUsed: model,
-          };
+          const activeAi = getAiClient(req);
+          const attemptTimeoutMs = attemptCfg.useGoogleSearch
+            ? Math.min(options.perAttemptTimeoutMs || 12000, 12000)
+            : options.perAttemptTimeoutMs || 45000;
+
+          let attemptTimer: ReturnType<typeof setTimeout> | undefined;
+          const response = await Promise.race([
+            activeAi.models.generateContent({
+              model,
+              contents,
+              config,
+            }),
+            new Promise<never>((_, reject) => {
+              attemptTimer = setTimeout(
+                () => reject(new Error(`${model}${attemptCfg.useGoogleSearch ? '+search' : ''} timed out after ${attemptTimeoutMs}ms`)),
+                attemptTimeoutMs
+              );
+            }),
+          ]).finally(() => {
+            if (attemptTimer) clearTimeout(attemptTimer);
+          });
+
+          if (response && response.text && response.text.trim().length > 0) {
+            const isJson = options.responseMimeType === 'application/json';
+            let finalText =
+              isJson || options.skipProseCleaning
+                ? response.text.trim()
+                : cleanProseAndFormatting(response.text);
+
+            // Extract live Google Search Grounding citations only when search grounding is enabled
+            const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+            if (
+              attemptCfg.useGoogleSearch &&
+              chunks &&
+              Array.isArray(chunks) &&
+              chunks.length > 0
+            ) {
+              const citations = chunks
+                .map((c: any) => c.web?.uri ? `• [${c.web.title || 'Madda Web/Grounding'}](${c.web.uri})` : null)
+                .filter(Boolean);
+              if (citations.length > 0 && !isJson && !finalText.includes('MADDOOTA SAKATTA\'INSA LIVE')) {
+                finalText += `\n\n🌐 **MADDOOTA SAKATTA'INSA LIVE (GOOGLE SEARCH GROUNDING CITATIONS):**\n${citations.join('\n')}`;
+              }
+            }
+
+            return {
+              text: finalText,
+              modelUsed: model,
+            };
+          }
+          break;
+        } catch (err: any) {
+          lastError = err;
+          const msg = redactGeminiError(err);
+          const detail = extractGeminiErrorDetail(err);
+          const isTimeout = msg.toLowerCase().includes('timed out');
+          if (attemptCfg.useGoogleSearch && isTimeout) {
+            markGoogleSearchCooldown(err, 5 * 60 * 1000);
+          }
+          if (!attemptCfg.useGoogleSearch && detail.isOverloaded503 && transientTry === 0) {
+            console.info(`[Gemini Model Engine] Model ${model} transient 503; retrying once after 500ms backoff.`);
+            await sleep(500);
+            continue;
+          }
+          const isModelQuota = markModelCooldown(model, err, attemptCfg.useGoogleSearch);
+          if (attemptCfg.useGoogleSearch && !isModelQuota) {
+            console.info(`[Gemini Model Engine] Model ${model} bypassed googleSearch and is retrying directly.`);
+          } else {
+            console.info(
+              `[Gemini Model Engine] Model ${model} attempt ${idx + 1} (search=${attemptCfg.useGoogleSearch}, thinking=${attemptCfg.useThinking}) fallback (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+            );
+          }
+          if (isModelQuota || isTimeout) {
+            idx = attemptConfigs.length; // Move promptly to next candidate model on 429/404/503 or direct timeout
+          }
+          break;
         }
-      } catch (err: any) {
-        lastError = err;
-        const msg = redactGeminiError(err);
-        const isTimeout = msg.toLowerCase().includes('timed out');
-        if (attemptCfg.useGoogleSearch && isTimeout) {
-          markGoogleSearchCooldown(err, 5 * 60 * 1000);
-        }
-        const isModelQuota = markModelCooldown(model, err, attemptCfg.useGoogleSearch);
-        if (attemptCfg.useGoogleSearch && !isModelQuota) {
-          console.info(`[Gemini Model Engine] Model ${model} bypassed googleSearch and is retrying directly.`);
-        } else {
-          console.info(
-            `[Gemini Model Engine] Model ${model} attempt ${idx + 1} (search=${attemptCfg.useGoogleSearch}, thinking=${attemptCfg.useThinking}) fallback: ${msg.slice(0, 180)}`
-          );
-        }
-        if (isModelQuota || isTimeout) break; // Move promptly to next candidate model on 429/404 or direct timeout
       }
     }
   }
 
-  const errMsg =
-    redactGeminiError(lastError) ||
-    'AI model failed to generate a response. Please verify GEMINI_API_KEY in Settings > Secrets.';
-  const serviceErr: any = new Error(errMsg);
-  serviceErr.status = lastError?.status || (String(errMsg).includes('429') ? 429 : 503);
+  const finalDetail = extractGeminiErrorDetail(lastError);
+  const localizedErrMsg = formatGeminiLocalizedError(
+    lastError,
+    options.outputLanguage || DEFAULT_AI_OUTPUT_LANGUAGE
+  );
+  const serviceErr: any = new Error(localizedErrMsg);
+  serviceErr.status = finalDetail.isQuotaOrRateLimit
+    ? 429
+    : finalDetail.isOverloaded503
+      ? 503
+      : Number(lastError?.status) || 503;
+  serviceErr.isUpstreamQuotaOrOverload = Boolean(
+    finalDetail.isQuotaOrRateLimit || finalDetail.isOverloaded503
+  );
   throw serviceErr;
 }
 
@@ -2216,11 +2323,11 @@ app.post('/api/extract-metadata', aiLimiter, async (req: Request, res: Response)
       const metadata = JSON.parse(result.text);
       return res.json(metadata);
     } catch (parseError) {
-      console.error('Failed to parse metadata JSON:', result.text);
+      console.error('Failed to parse metadata JSON:', String(result.text || '').replace(/\s+/g, ' ').slice(0, 180));
       return res.status(500).json({ error: 'Failed to extract structured metadata' });
     }
   } catch (error: any) {
-    return res.status(500).json({ error: error.message || 'Metadata extraction failed' });
+    return handleAiRouteError('Metadata Extraction', error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 
@@ -2230,6 +2337,22 @@ app.post('/api/extract-metadata', aiLimiter, async (req: Request, res: Response)
  * Criminal Code 414/2004, Family Code 83/1995 & 213/2000, Land Proc 130/1999 & 248/2015),
  * and Federal & Oromia Supreme Court Cassation Precedents (Volumes 1-28) to provide verified ground truth.
  */
+function isOffTopicForTortDeathQuery(queryText: string, candidateText: string): boolean {
+  const qLower = (queryText || '').toLowerCase();
+  const isTortDeath = /(beenyaa\s+du|qallaba|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/.test(qLower);
+  if (!isTortDeath) return false;
+  const mentionsExpropOrLease = /(gadhiisiis|faayidaa\s+ummataa|misooma|invastimant|kiraa\s+lafa|lease|expropriat|1161|455|472|242\/2014)/.test(qLower);
+  const mentionsInheritance = /(dhaala|dhaalt|dhaamoo|ውርስ|ወራሽ|inherit|succession)/.test(qLower);
+  const cLower = (candidateText || '').toLowerCase();
+  const isExpropOrLease =
+    !mentionsExpropOrLease &&
+    /(1161\/2011|1161\/2019|472\/2012|472\/2020|242\/2014|05\/2015|expropriat|gadhiisiis|faayidaa uummaataa|faayidaa ummataa|lafa misooma|lafa invastimant|kiraa lafa magaal|ልማት|መነሳት)/.test(cLower);
+  const isInheritance =
+    !mentionsInheritance &&
+    /(16568|138286|90543|\bdhaala\b|\bdhaaltummaa\b|\bdhaamoo\b|ውርስ)/.test(cLower);
+  return isExpropOrLease || isInheritance;
+}
+
 function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): string {
   const combinedQuery = `${prompt} ${context || ''}`.trim();
   if (!combinedQuery) return '';
@@ -2299,6 +2422,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
       );
 
       if (evalRes.exactIdHits === 0 && evalRes.substantiveHitCount === 0) continue;
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${item.number} ${item.title?.om || ''} ${item.title?.en || ''} ${item.summary?.om || ''}`)) continue;
 
       let adjustedScore = evalRes.score;
       const isRepealed = item.status === 'repealed';
@@ -2355,6 +2479,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
   if (Array.isArray(CASSATION_PRECEDENTS_DATA)) {
     const cassHits: Array<{ prec: (typeof CASSATION_PRECEDENTS_DATA)[number]; score: number; matchedTerms: string[] }> = [];
     for (const prec of CASSATION_PRECEDENTS_DATA) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${prec.fileNumber} ${prec.legalIssue?.om || ''} ${prec.legalIssue?.en || ''} ${prec.bindingPrinciple?.om || ''}`)) continue;
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
         [
@@ -2394,6 +2519,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
   if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
     const interpHits: Array<{ item: (typeof BINDING_STATUTORY_INTERPRETATIONS_DB)[number]; score: number; matchedTerms: string[] }> = [];
     for (const item of BINDING_STATUTORY_INTERPRETATIONS_DB) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${item.fileNumber} ${item.statutoryProvisionInterpreted.om} ${item.bindingInterpretationGiven.om}`)) continue;
       const cleanFn = String(item.fileNumber || '').replace(/^Galmee\s*Lakk\.?\s*/i, '').trim();
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
@@ -2433,6 +2559,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
     for (const cat of CASSATION_VOL_1_TO_25_DATA) {
       if (!Array.isArray(cat.murtiilee)) continue;
       for (const m of cat.murtiilee) {
+        if (isOffTopicForTortDeathQuery(combinedQuery, `${m.lakk_galmee} ${cat.categoryOm} ${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`)) continue;
         const evalRes = scoreTextAgainstQuery(
           queryTokens,
           [
@@ -2466,6 +2593,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
 
   if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
     for (const cp of COMPACT_PRECEDENTS_DATA) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${cp.caseNumber} ${cp.titleOm} ${cp.legalIssueOm || ''}`)) continue;
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
         [
@@ -2495,6 +2623,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
   try {
     const archiveMatches = findRelevantTelegramPrecedents(combinedQuery, 4);
     for (const af of archiveMatches) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${af.fileNumber} ${af.title?.om || ''} ${af.title?.en || ''} ${af.summary?.om || ''}`)) continue;
       const fnKey = `fn_${af.fileNumber}`;
       if (!scoredSnippets.some((s) => s.key === fnKey || s.snippet.includes(af.fileNumber))) {
         const channel = (af.channelHandle || 'seeraai_ethio').replace(/^@/, '');
@@ -2719,11 +2848,8 @@ Follow these strict rules:
       });
     }
   } catch (error: any) {
-    console.error('Dual AI legal analyze error:', error?.message || error);
-    const status = error?.status || (String(error?.message || '').includes('429') ? 429 : 503);
-    return res.status(status).json({
-      success: false,
-      error: error?.message || getLocalizedAiUnavailableMessage(outputLang),
+    return handleAiRouteError('Dual AI Legal Analyze', error, res, outputLang, {
+      envelope: 'successFalse',
     });
   }
 });
@@ -2915,18 +3041,53 @@ ${legalGrounding}
         ? withResponseLanguagePolicy(baseSystemInstructionForTask, primaryLang)
         : baseSystemInstructionForTask;
 
-    const response = await generateWithModelFallback(
-      fullPrompt,
-      systemInstructionForTask,
-      {
-        modelTier,
-        enableGoogleSearch: taskType === 'explain_law' || taskType === 'general',
-        outputLanguage: targets.length === 1 ? primaryLang : undefined,
-      },
-      req
-    );
+    let outputText = '';
+    let modelUsed = '';
+    let noBillingFallback = false;
 
-    const outputText = (response.text || '').trim();
+    try {
+      const response = await generateWithModelFallback(
+        fullPrompt,
+        systemInstructionForTask,
+        {
+          modelTier,
+          enableGoogleSearch: taskType === 'explain_law' || taskType === 'general',
+          outputLanguage: targets.length === 1 ? primaryLang : undefined,
+        },
+        req
+      );
+      outputText = (response.text || '').trim();
+      modelUsed = response.modelUsed;
+    } catch (genErr: any) {
+      const errDetail = extractGeminiErrorDetail(genErr);
+      const isQuotaOrUnavailable =
+        errDetail.isQuotaOrRateLimit ||
+        errDetail.isOverloaded503 ||
+        errDetail.httpStatus === 429 ||
+        errDetail.httpStatus === 503 ||
+        Number(genErr?.status) === 429 ||
+        Number(genErr?.status) === 503;
+
+      if (!isQuotaOrUnavailable) {
+        throw genErr;
+      }
+
+      console.warn(
+        `[Generate] Cloud AI quota/overload (${errDetail.httpStatus || genErr?.status || 429}); serving grounded Local Legal Archive fallback.`
+      );
+      const localSynth = synthesizeAuthoritativeLegalAnswer({
+        prompt,
+        context: typeof context === 'string' ? context : '',
+        language: primaryLang,
+        targets,
+        taskType,
+        noBillingMode: true,
+      });
+      outputText = (localSynth.text || '').trim();
+      modelUsed = 'SEERAAI Local Legal Archive (No-Billing)';
+      noBillingFallback = true;
+    }
+
     let separatedVersions: { om?: string; am?: string; en?: string } = {};
 
     if (!outputText) {
@@ -2945,12 +3106,12 @@ ${legalGrounding}
       detectedInputLang,
       outputLanguage: primaryLang,
       outputLanguages: targets,
-      modelUsed: response.modelUsed,
+      modelUsed,
+      ...(noBillingFallback ? { noBillingFallback: true } : {}),
     });
   } catch (error: any) {
-    console.error('Generate error:', error);
-    const status = error?.status || (String(error?.message || '').includes('429') ? 429 : 500);
-    return res.status(status).json({ error: error.message || getLocalizedAiUnavailableMessage(DEFAULT_AI_OUTPUT_LANGUAGE) });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Generate', error, res, reqLang);
   }
 });
 
@@ -3140,6 +3301,7 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
         const supplementalLegs: Array<{ leg: (typeof OROMIA_AND_FEDERAL_LEGISLATION_DB)[number]; score: number; matchedTerms: string[] }> = [];
         for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
+          if (isOffTopicForTortDeathQuery(queryForSources, `${leg.number} ${leg.title?.om || ''} ${leg.title?.en || ''} ${leg.summary?.om || ''}`)) continue;
           const evalRes = scoreTextAgainstQuery(
             streamQueryTokens,
             [
@@ -3198,6 +3360,7 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       // 4. Genuine curated Telegram precedents (deduplicated & non-synthetic only)
       const telegramMatches = findRelevantTelegramPrecedents(queryForSources, 2);
       for (const af of telegramMatches) {
+        if (isOffTopicForTortDeathQuery(queryForSources, `${af.fileNumber} ${af.title?.om || ''} ${af.title?.en || ''} ${af.summary?.om || ''}`)) continue;
         const channel = af.channelHandle || 'seeraai_ethio';
         const postUrl = af.postUrl || (af.postNumber ? `https://t.me/${channel}/${af.postNumber}` : undefined);
         const tgEval = scoreTextAgainstQuery(
@@ -3281,7 +3444,11 @@ app.post('/api/legal/stream', optionalAuthenticateUser, aiLimiter, async (req: R
       legalGrounding.trim().length > 0;
 
     const evidenceStatusDirective = hasRetrievedEvidence
-      ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${structuredSources.length} retrieved sources). Ground all citations, statutes, and Cassation holdings strictly in the verified materials below and anchor every analytical paragraph directly to the exact words of User Legal Inquiry.`
+      ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${structuredSources.length} retrieved sources).
+STRICT CITATION & ANTI-FABRICATION RULE:
+- Ground verified citations, Proclamations, Articles, and Cassation File Numbers strictly in the retrieved materials below and anchor every paragraph directly to the exact words of User Legal Inquiry.
+- NEVER cite unretrieved Civil Code articles (e.g., inheritance articles 996/1060/1062 for a tort compensation claim) or unretrieved Cassation numbers as verified repository facts. If a broader statutory principle (such as tort fatal-accident / dependent maintenance or general evidentiary proof rules) is helpful beyond the retrieved records, explicitly label it as general Ethiopian legal doctrine requiring verification against the official Negarit Gazeta / Civil Code text.
+- NEVER confuse wrongful-death / child-maintenance tort compensation (beenyaa du'aa fi qallaba daa'imaa) with estate debt or public-purpose land expropriation (Labsii 1161/2011) when landholding size/boundaries are raised merely to prove the deceased's lost agricultural income.`
       : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
 CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decision was retrieved from the repository for this exact query.
 - Begin your answer with the exact localized notice (${targets.length > 1 ? 'in each of the 3 languages' : `in ${getAiOutputLanguageDisplayName(primaryLang)}`}): "${getLocalizedInsufficientSourcesMessage(primaryLang)}"
@@ -3366,12 +3533,18 @@ ${contraryNotes}`;
       'gemini-3.1-flash-lite',
     ]);
 
-    const activeAi = getAiClient(req);
+    let activeAi: GoogleGenAI | null = null;
     let accumulatedText = '';
     let usedModel = '';
     let fallbackUsed = false;
     let lastStreamErr: any = null;
     const webGroundingLinks: Array<{ title: string; uri: string }> = [];
+
+    try {
+      activeAi = getAiClient(req);
+    } catch (clientErr: any) {
+      lastStreamErr = clientErr;
+    }
 
     const requestedAiProvider =
       typeof req.body?.aiProvider === 'string' ? req.body.aiProvider.trim().toLowerCase() : 'auto';
@@ -3381,7 +3554,7 @@ ${contraryNotes}`;
       (requestedAiProvider === 'openai' ||
         (!isOpenAiBillingCooldownActive() && !getWorkflowEngineStatus().openaiBillingBlocked));
 
-    if (requestedAiProvider !== 'openai') {
+    if (activeAi && requestedAiProvider !== 'openai') {
       for (const model of candidateModels) {
         if (aborted) break;
         const attemptPlans = !isGoogleSearchInCooldown()
@@ -3397,88 +3570,100 @@ ${contraryNotes}`;
 
         for (const plan of attemptPlans) {
           if (aborted) break;
-          try {
-            const isGemini4 = model.startsWith('gemini-4');
-            const governedStreamInstruction =
-              targets.length === 1
-                ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang)
-                : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
-            const config: any = {
-              systemInstruction: governedStreamInstruction,
-              abortSignal: abortController.signal,
-              ...(plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
-            };
+          const maxTransientTries = !plan.useGoogleSearch ? 2 : 1;
+          for (let transientTry = 0; transientTry < maxTransientTries; transientTry++) {
+            if (aborted) break;
+            try {
+              const isGemini4 = model.startsWith('gemini-4');
+              const governedStreamInstruction =
+                targets.length === 1
+                  ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang)
+                  : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
+              const config: any = {
+                systemInstruction: governedStreamInstruction,
+                abortSignal: abortController.signal,
+                ...(plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
+              };
 
-            // Gemini 4 models MUST NOT receive temperature/topP/topK or thinkingBudget
-            if (!isGemini4) {
-              config.temperature = 0.2;
-            }
-
-            if (plan.useThinking) {
-              if (isGemini4) {
-                config.thinkingConfig = {
-                  thinkingLevel: isThinkingMode ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
-                };
-              } else if (model === 'gemini-3.1-flash-lite') {
-                config.thinkingConfig = {
-                  thinkingLevel: ThinkingLevel.MINIMAL,
-                };
-              }
-            }
-
-            const stream = await activeAi.models.generateContentStream({
-              model,
-              contents: fullPrompt,
-              config,
-            });
-
-            let emittedForModel = '';
-            for await (const chunk of stream) {
-              if (aborted) break;
-              const delta = typeof chunk.text === 'string' ? chunk.text : '';
-              if (delta) {
-                emittedForModel += delta;
-                accumulatedText += delta;
-                sendEvent('chunk', { delta, model });
+              // Gemini 4 models MUST NOT receive temperature/topP/topK or thinkingBudget
+              if (!isGemini4) {
+                config.temperature = 0.2;
               }
 
-              const gChunks = (chunk as any).candidates?.[0]?.groundingMetadata?.groundingChunks;
-              if (Array.isArray(gChunks)) {
-                for (const c of gChunks) {
-                  if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
-                    webGroundingLinks.push({
-                      title: c.web.title || 'Madda Web/Grounding',
-                      uri: c.web.uri,
-                    });
+              if (plan.useThinking) {
+                if (isGemini4) {
+                  config.thinkingConfig = {
+                    thinkingLevel: isThinkingMode ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
+                  };
+                } else if (model === 'gemini-3.1-flash-lite') {
+                  config.thinkingConfig = {
+                    thinkingLevel: ThinkingLevel.MINIMAL,
+                  };
+                }
+              }
+
+              const stream = await activeAi.models.generateContentStream({
+                model,
+                contents: fullPrompt,
+                config,
+              });
+
+              let emittedForModel = '';
+              for await (const chunk of stream) {
+                if (aborted) break;
+                const delta = typeof chunk.text === 'string' ? chunk.text : '';
+                if (delta) {
+                  emittedForModel += delta;
+                  accumulatedText += delta;
+                  sendEvent('chunk', { delta, model });
+                }
+
+                const gChunks = (chunk as any).candidates?.[0]?.groundingMetadata?.groundingChunks;
+                if (Array.isArray(gChunks)) {
+                  for (const c of gChunks) {
+                    if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
+                      webGroundingLinks.push({
+                        title: c.web.title || 'Madda Web/Grounding',
+                        uri: c.web.uri,
+                      });
+                    }
                   }
                 }
               }
-            }
 
-            if (aborted) break;
-            if (emittedForModel.trim().length > 0) {
-              usedModel = model;
-              fallbackUsed = model !== requestedModel;
+              if (aborted) break;
+              if (emittedForModel.trim().length > 0) {
+                usedModel = model;
+                fallbackUsed = model !== requestedModel;
+                break;
+              }
+              break;
+            } catch (streamErr: any) {
+              if (aborted || abortController.signal.aborted) break;
+              lastStreamErr = streamErr;
+              const detail = extractGeminiErrorDetail(streamErr);
+              if (!plan.useGoogleSearch && detail.isOverloaded503 && transientTry === 0 && accumulatedText.trim().length === 0) {
+                console.info(`[Legal Stream] Model ${model} transient 503; retrying once after 500ms backoff.`);
+                await sleep(500);
+                continue;
+              }
+              const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
+              if (plan.useGoogleSearch && !isModelQuota) {
+                console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
+              } else {
+                console.info(
+                  `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+                );
+              }
+              if (accumulatedText.trim().length > 0) {
+                usedModel = model;
+                break;
+              }
+              if (isModelQuota) break; // Move to next model
               break;
             }
-          } catch (streamErr: any) {
-            if (aborted || abortController.signal.aborted) break;
-            lastStreamErr = streamErr;
-            const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
-            if (plan.useGoogleSearch && !isModelQuota) {
-              console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
-            } else {
-              console.info(
-                `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback:`,
-                redactGeminiError(streamErr).slice(0, 180)
-              );
-            }
-            if (accumulatedText.trim().length > 0) {
-              usedModel = model;
-              break;
-            }
-            if (isModelQuota) break; // Move to next model
           }
+          if (usedModel || accumulatedText.trim().length > 0) break;
         }
 
         if (usedModel || accumulatedText.trim().length > 0) break;
@@ -3553,7 +3738,38 @@ ${contraryNotes}`;
       sendEvent('chunk', { delta: citationAppend, model: usedModel || 'gemini-4-hydrogen' });
     }
 
-    // Surface real AI unavailability if nothing streamed from live models
+    // Grounded Local Ethiopian Legal Archive Fallback (No-Billing Mode) if cloud models hit 429/503 or are unavailable
+    if (!aborted && accumulatedText.trim().length === 0) {
+      try {
+        const localSynth = synthesizeAuthoritativeLegalAnswer({
+          prompt,
+          context,
+          language: primaryLang,
+          targets,
+          hybridSources: hybridSearch.results,
+          noBillingMode: true,
+        });
+        if (localSynth.text && localSynth.text.trim()) {
+          sendEvent('phase', {
+            phase: 'streaming',
+            label:
+              primaryLang === 'am'
+                ? 'የሀገር ውስጥ የሕግ ማህደር (No-Billing Archive) በማዘጋጀት ላይ...'
+                : primaryLang === 'en'
+                  ? 'Serving verified Ethiopian legal archive (No-Billing Mode)...'
+                  : 'Kuusaa seeraa mirkanaa\'aa (No-Billing Archive) irraa qopheessaa jira...',
+          });
+          accumulatedText = localSynth.text.trim();
+          usedModel = 'SEERAAI Local Legal Archive (No-Billing)';
+          fallbackUsed = true;
+          sendEvent('chunk', { delta: accumulatedText, model: usedModel });
+        }
+      } catch (archiveErr: any) {
+        console.warn('[Legal Stream] Local legal archive fallback warning:', archiveErr?.message || archiveErr);
+      }
+    }
+
+    // Surface real AI unavailability only if neither cloud AI nor local archive yielded text
     if (!aborted && accumulatedText.trim().length === 0) {
       const safeErr = redactGeminiError(lastStreamErr);
       const isQuotaErr = safeErr.includes('429') || safeErr.toLowerCase().includes('quota') || safeErr.toLowerCase().includes('credits');
@@ -3600,10 +3816,17 @@ ${contraryNotes}`;
     }
   } catch (err: any) {
     if (!aborted) {
-      console.error('[Legal Stream] Fatal streaming error:', err);
+      const detail = extractGeminiErrorDetail(err);
+      const status = detail.isQuotaOrRateLimit ? 429 : detail.isOverloaded503 ? 503 : Number(err?.status) || 500;
+      const safeErrMsg = formatGeminiLocalizedError(err, targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE);
+      if (status === 429 || status === 503) {
+        console.warn(`[Legal Stream] Upstream AI notice (${status}):`, safeErrMsg.slice(0, 220));
+      } else {
+        console.error('[Legal Stream] Fatal streaming error:', redactGeminiError(err));
+      }
       sendEvent('error', {
-        message: err?.message || getLocalizedAiUnavailableMessage(targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE),
-        status: err?.status || 500,
+        message: safeErrMsg || getLocalizedAiUnavailableMessage(targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE),
+        status,
       });
     }
   } finally {
@@ -3774,9 +3997,8 @@ ${sourceText}
       ...issuedMeta,
     });
   } catch (error: any) {
-    console.error('Translation error:', error);
-    const status = error?.status || (String(error?.message || '').includes('429') ? 429 : 503);
-    return res.status(status).json({ error: error.message || 'Translation failed' });
+    const reqLang = extractValidatedOutputLanguage({ outputLanguage: req.body?.targetLang || 'om' }).language;
+    return handleAiRouteError('Translate', error, res, reqLang);
   }
 });
 
@@ -3893,16 +4115,18 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
         lastErr = err;
         const isQuota = markModelCooldown(model, err);
         if (!isQuota) {
-          console.warn(`[Transcribe] Model ${model} notice:`, err?.message || err);
+          console.warn(`[Transcribe] Model ${model} notice:`, redactGeminiError(err));
         }
       }
     }
 
     if (!transcription) {
-      console.warn('[Transcribe] All AI transcription models failed:', lastErr?.message || lastErr);
-      const isQuota = String(lastErr?.message || '').includes('429');
-      return res.status(isQuota ? 429 : 503).json({
-        error: lastErr?.message || 'Speech-to-text transcription models are currently unavailable. Please retry shortly.',
+      const detail = extractGeminiErrorDetail(lastErr);
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
+      const safeMsg = formatGeminiLocalizedError(lastErr, DEFAULT_AI_OUTPUT_LANGUAGE);
+      console.warn(`[Transcribe] Transcription models unavailable (${status}):`, safeMsg.slice(0, 200));
+      return res.status(status).json({
+        error: safeMsg || 'Speech-to-text transcription models are currently unavailable. Please retry shortly.',
       });
     }
 
@@ -3920,10 +4144,7 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
       modelUsed: usedModel,
     });
   } catch (error: any) {
-    console.error('Transcription error:', error);
-    return res.status(500).json({
-      error: error.message || 'Transcription failed',
-    });
+    return handleAiRouteError('Transcribe', error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 
@@ -3989,7 +4210,7 @@ app.post(['/api/tts/oromo', '/api/tts/generate'], aiLimiter, async (req: Request
       } catch (ttsErr: any) {
         const isQuota = markModelCooldown(ttsModel, ttsErr);
         if (!isQuota) {
-          console.warn(`[TTS] Model ${ttsModel} notice:`, ttsErr?.message || ttsErr);
+          console.warn(`[TTS] Model ${ttsModel} notice:`, redactGeminiError(ttsErr));
         }
       }
     }
@@ -4013,8 +4234,9 @@ app.post(['/api/tts/oromo', '/api/tts/generate'], aiLimiter, async (req: Request
       text: sanitizedText,
     });
   } catch (error: any) {
-    console.error('[TTS] Server error:', error);
-    return res.status(500).json({ error: error.message || 'TTS generation failed', fallbackToWebSpeech: true });
+    return handleAiRouteError('TTS', error, res, DEFAULT_AI_OUTPUT_LANGUAGE, {
+      extraBody: { fallbackToWebSpeech: true },
+    });
   }
 });
 
@@ -4140,7 +4362,7 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
             ocrError = err;
             const isQuota = markModelCooldown(model, err);
             if (!isQuota) {
-              console.warn(`[OCR Convert] Model ${model} notice, trying next:`, err?.message || err);
+              console.warn(`[OCR Convert] Model ${model} notice, trying next:`, redactGeminiError(err));
             }
           }
         }
@@ -4148,12 +4370,12 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
     }
 
     if (!extractedText) {
-      const isQuota = String(ocrError?.message || '').includes('429');
-      return res.status(isQuota ? 429 : 503).json({
-        error:
-          ocrError?.message ||
-          `Unable to extract text from "${fileName}". Ensure the file is a readable PDF, DOCX, TXT, or clear image and retry.`,
-      });
+      const detail = extractGeminiErrorDetail(ocrError);
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
+      const safeMsg = ocrError
+        ? formatGeminiLocalizedError(ocrError, DEFAULT_AI_OUTPUT_LANGUAGE)
+        : `Unable to extract text from "${fileName}". Ensure the file is a readable PDF, DOCX, TXT, or clear image and retry.`;
+      return res.status(status).json({ error: safeMsg });
     }
 
     const detected = detectDocumentLanguage(extractedText);
@@ -4170,8 +4392,7 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
       wordCount: extractedText.split(/\s+/).filter(Boolean).length,
     });
   } catch (error: any) {
-    console.error('OCR conversion error:', error);
-    return res.status(500).json({ error: error.message || 'OCR conversion failed' });
+    return handleAiRouteError('OCR Convert', error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 
@@ -4400,8 +4621,7 @@ Format as a strict JSON object with this structure:
         'AI draft — unverified. Subject to qualified legal reviewer approval before publication in the official trilingual glossary.',
     });
   } catch (error: any) {
-    console.error('Legal dictionary error:', error);
-    return res.status(error?.status || 500).json({ error: error.message || 'Dictionary lookup failed' });
+    return handleAiRouteError('Legal Dictionary', error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 
@@ -4699,8 +4919,7 @@ ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}
         structuredAnalysis = result.structuredData;
         modelUsed = 'Refined Judicial Engine v2.0 (Dual Pass)';
       } catch (err: any) {
-        console.error('[Analyze Document] Refined analysis error:', err);
-        return res.status(err?.status || 500).json({ error: err.message || 'Refined analysis failed' });
+        return handleAiRouteError('Analyze Document V2', err, res, primaryLang);
       }
     } else if (modelProvider === 'openai' || modelProvider === 'chatgpt') {
       if (!openAiKey || !openAiKey.startsWith('sk-')) {
@@ -4815,8 +5034,8 @@ ${customInstructions ? `Specific User Query / Instruction: ${customInstructions}
       structuredAnalysis,
     });
   } catch (error: any) {
-    console.error('Document analysis error:', error);
-    return res.status(error?.status || 500).json({ error: error.message || 'Document analysis failed' });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Analyze Document', error, res, reqLang);
   }
 });
 
@@ -4922,8 +5141,8 @@ CRITICAL INSTRUCTIONS:
       language: outputLang,
     });
   } catch (error: any) {
-    console.error('Document Q&A error:', error);
-    return res.status(error?.status || 500).json({ error: error.message || 'Document Q&A failed' });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Document Q&A', error, res, reqLang);
   }
 });
 
@@ -5020,8 +5239,8 @@ Return a strictly valid JSON array of objects with NO markdown fences:
       modelUsed: aiResult.modelUsed
     });
   } catch (error: any) {
-    console.error('Citation refinement error:', error);
-    return res.status(error?.status || 500).json({ error: error.message || 'Citation refinement failed' });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Refine Citation', error, res, reqLang);
   }
 });
 
@@ -5123,8 +5342,8 @@ Return a strictly valid JSON object with NO markdown fences:
       modelUsed: aiResult.modelUsed,
     });
   } catch (error: any) {
-    console.error('Legal logic audit API error:', error);
-    return res.status(error?.status || 500).json({ error: error.message || 'Legal logic audit failed' });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Legal Logic Audit', error, res, reqLang);
   }
 });
 
@@ -6494,7 +6713,7 @@ Return ONLY valid JSON. Zero imaginary article or case numbers.`;
           }
         }
       } catch (aiErr) {
-        console.warn('[Citation Finder] AI fallback note:', aiErr);
+        console.warn('[Citation Finder] AI fallback note:', redactGeminiError(aiErr));
       }
     }
 
@@ -6505,8 +6724,9 @@ Return ONLY valid JSON. Zero imaginary article or case numbers.`;
       suggestions: suggestions.slice(0, maxResults),
     });
   } catch (error: any) {
-    console.error('[Citation Finder] Error:', error);
-    return res.status(500).json({ error: error.message || 'Citation search failed' });
+    const safeErr = redactGeminiError(error) || 'Citation search failed';
+    console.error('[Citation Finder] Error:', safeErr);
+    return res.status(500).json({ error: safeErr });
   }
 });
 
@@ -6596,8 +6816,8 @@ Provide a structured, authoritative legal response in ${targetLangName} with 4 c
       endpoint: 'local-gemini-archive-assistant',
     });
   } catch (error: any) {
-    console.error('Archive assistant error:', error);
-    return res.status(500).json({ error: error.message || 'Error occurred' });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('Archive Assistant', error, res, reqLang);
   }
 });
 
@@ -7145,18 +7365,12 @@ const handleDualAiAnalyze = async (req: Request, res: Response) => {
       },
     });
   } catch (err: any) {
-    console.error('Dual AI integration error:', err);
     if (requestedProvider === 'openai' || isOpenAiBillingError(err)) {
-      const mapped = formatOpenAiRouteError(err, outputLang);
-      return res.status(mapped.status).json({ success: false, error: mapped.message });
+      err.isOpenAiError = true;
     }
-    const msg = err?.message || String(err);
-    const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
-    const status = isQuota ? 503 : 500;
-    const errorText = isQuota
-      ? 'Google Gemini API quota limit reached (429). Please verify your GEMINI_API_KEY / API_KEY or try OpenAI mode.'
-      : (err?.message || 'AI service error');
-    return res.status(status).json({ success: false, error: errorText });
+    return handleAiRouteError('Dual AI Integration', err, res, outputLang, {
+      envelope: 'successFalse',
+    });
   }
 };
 
@@ -7169,6 +7383,17 @@ app.get('/api/seeraai/workflow/status', async (req: Request, res: Response) => {
   const langParam = typeof req.query?.lang === 'string' ? req.query.lang : undefined;
   const lang = extractValidatedOutputLanguage({ outputLanguage: langParam }).language;
   const status = live ? await probeWorkflowEngineStatus(lang, refresh) : getWorkflowEngineStatus();
+  if (live) {
+    const activeKey = getConfiguredOpenAiApiKey();
+    const currentSuffix = activeKey ? activeKey.slice(-6) : '';
+    if (status.openaiLiveVerified && !status.openaiBillingBlocked) {
+      openAiBillingCooldownUntil = 0;
+      openAiBillingCooldownKeySuffix = currentSuffix;
+    } else if (status.openaiBillingBlocked) {
+      openAiBillingCooldownKeySuffix = currentSuffix;
+      openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1000;
+    }
+  }
   return res.json({
     success: true,
     status,
@@ -7239,11 +7464,9 @@ app.post('/api/seeraai/workflow', optionalAuthenticateUser, aiLimiter, async (re
       data: result,
     });
   } catch (err: any) {
-    console.error('[SEERAAI Workflow] Execution error:', err?.message || err);
-    const statusCode = Number(err?.status) >= 400 && Number(err?.status) < 600 ? Number(err.status) : 500;
-    return res.status(statusCode).json({
-      success: false,
-      error: err?.message || 'SEERAAI workflow execution error',
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError('SEERAAI Workflow', err, res, reqLang, {
+      envelope: 'successFalse',
     });
   }
 });
@@ -7422,7 +7645,7 @@ Return ONLY the raw JSON object without markdown or conversational wrappers.`;
       extractErr = aiErr;
       const isQuota = markModelCooldown('gemini-4-hydrogen', aiErr);
       if (!isQuota) {
-        console.warn('[Evidence Metadata Service] Gemini extraction failed:', (aiErr as any)?.message || aiErr);
+        console.warn('[Evidence Metadata Service] Gemini extraction failed:', redactGeminiError(aiErr));
       }
     }
 
@@ -7430,7 +7653,7 @@ Return ONLY the raw JSON object without markdown or conversational wrappers.`;
       return res.status(503).json({
         success: false,
         error:
-          (extractErr as any)?.message ||
+          (extractErr ? redactGeminiError(extractErr) : '') ||
           'AI evidence metadata extraction failed or is temporarily unavailable.',
       });
     }
@@ -7483,10 +7706,11 @@ Return ONLY the raw JSON object without markdown or conversational wrappers.`;
       processedAt: new Date().toISOString()
     });
   } catch (error: any) {
-    console.error('Evidence metadata extraction error:', error);
+    const safeErr = redactGeminiError(error) || 'Evidence metadata extraction failed';
+    console.error('Evidence metadata extraction error:', safeErr);
     return res.status(500).json({
       success: false,
-      error: error.message || 'Evidence metadata extraction failed'
+      error: safeErr
     });
   }
 });
@@ -8865,10 +9089,11 @@ if (TELEGRAM_TOKEN) {
     await safeTelegramReply(
       ctx,
       `⚖️ *Gargaarsa SEERAAI Bot:*\n\n` +
-      `1. Gaaffii seeraa keessan kallattiin barreessuun ergaa (fkn: "Labsii hojjataa lakk 1156/2019 waa'ee boqonnaa maal jedha?").\n` +
-      `2. /hiwot - Ergaa kakaasaa seeraa har'aa (Daily Legal Motivation).\n` +
-      `3. /stats - Ragaa gaaffiiwwan keessanii ilaaluuf.\n` +
-      `4. /commands - Ajajoota hunda arguuf.`,
+      `1. Gaaffii seeraa keessan barreeffamaan, suuraan (OCR), dookumentiin (PDF/DOCX/TXT), ykn sagaleen (Voice) kallattiin ergaa.\n` +
+      `2. /lang - Afaan deebii filachuuf (Afaan Oromoo, አማርኛ, English).\n` +
+      `3. /hiwot - Ergaa kakaasaa seeraa har'aa (Daily Legal Motivation).\n` +
+      `4. /stats - Ragaa gaaffiiwwan keessanii ilaaluuf.\n` +
+      `5. /commands - Ajajoota hunda arguuf.`,
       { parse_mode: 'Markdown' }
     );
   });
@@ -9636,8 +9861,8 @@ Structure (use plain-text headings in ${languageName}):
         );
         answer = typeof geminiResult?.text === 'string' ? geminiResult.text.trim() : '';
       } catch (geminiError: any) {
-        aiFailureReason = redactTelegramSecrets(geminiError?.message || String(geminiError));
-        console.warn('[Telegram Legal Q&A] Gemini generation failed:', aiFailureReason.slice(0, 220));
+        aiFailureReason = redactTelegramSecrets(redactGeminiError(geminiError));
+        console.warn('[Telegram Legal Q&A] Gemini generation notice:', aiFailureReason.slice(0, 220));
       } finally {
         clearInterval(typingKeepAlive);
       }
@@ -9691,7 +9916,7 @@ Structure (use plain-text headings in ${languageName}):
             openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1000;
             console.log('[Telegram Legal Q&A] OpenAI fallback skipped: Insufficient quota / no credits remaining in OpenAI account.');
           } else {
-            console.warn('[Telegram Legal Q&A] OpenAI fallback failed:', redactTelegramSecrets(openAiError?.message || String(openAiError)));
+            console.warn('[Telegram Legal Q&A] OpenAI fallback failed:', redactTelegramSecrets(redactGeminiError(openAiError)));
           }
         }
       }
@@ -9801,11 +10026,377 @@ Structure (use plain-text headings in ${languageName}):
     await handleTelegramTextQuery(ctx, normalizedText || 'faq', 'edited_message');
   });
 
-  // Fallback for non-text updates (photos, voice, documents, stickers)
+  const MAX_TELEGRAM_FILE_BYTES = 15 * 1024 * 1024;
+
+  const downloadTelegramFileBuffer = async (ctx: any, fileId: string, declaredSize?: number): Promise<Buffer> => {
+    if (typeof declaredSize === 'number' && declaredSize > MAX_TELEGRAM_FILE_BYTES) {
+      throw new Error('FILE_TOO_LARGE');
+    }
+    const fileLink = await ctx.telegram.getFileLink(fileId);
+    const resp = await fetch(fileLink.href || String(fileLink), {
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!resp.ok) {
+      throw new Error(`Telegram file download HTTP ${resp.status}`);
+    }
+    const arrBuf = await resp.arrayBuffer();
+    const buf = Buffer.from(arrBuf);
+    if (buf.length > MAX_TELEGRAM_FILE_BYTES) {
+      throw new Error('FILE_TOO_LARGE');
+    }
+    return buf;
+  };
+
+  const transcribeTelegramAudioBuffer = async (buffer: Buffer, mimeType: string): Promise<{ text: string; error?: any }> => {
+    try {
+      const activeAi = getAiClient();
+      const candidateModels = orderModelsByCooldown([
+        'gemini-3.5-transcribe',
+        'gemini-4-hydrogen',
+        'gemini-3.1-flash-lite',
+      ]);
+      const audioPart = {
+        inlineData: {
+          mimeType: mimeType || 'audio/ogg',
+          data: buffer.toString('base64'),
+        },
+      };
+      const promptText =
+        'Transcribe this Ethiopian legal voice message verbatim in its exact original language (Afaan Oromoo, Amharic, or English). Preserve article numbers, case numbers, and legal terms accurately. Do NOT translate and do NOT invent unclear speech—mark unclear words as [unclear]. Output ONLY the verbatim transcript.';
+
+      let lastErr: any = null;
+      for (const model of candidateModels) {
+        try {
+          const config: any = model.startsWith('gemini-4') ? {} : { temperature: 0.0 };
+          const res = await telegramWithTimeout(
+            activeAi.models.generateContent({
+              model,
+              contents: { parts: [audioPart, { text: promptText }] },
+              config,
+            }),
+            20000,
+            `Telegram Voice STT (${model})`
+          );
+          const text = res?.text?.trim() || '';
+          if (text) return { text };
+        } catch (err: any) {
+          lastErr = err;
+          markModelCooldown(model, err);
+        }
+      }
+      return { text: '', error: lastErr || new Error('Transcription failed') };
+    } catch (err: any) {
+      return { text: '', error: err };
+    }
+  };
+
+  const extractTelegramVisualOrPdfText = async (
+    buffer: Buffer,
+    mimeType: string,
+    fileName: string
+  ): Promise<{ text: string; warning?: string; error?: any }> => {
+    try {
+      const parsed = await extractDocumentContent({
+        buffer,
+        mimeType,
+        fileName,
+      });
+      const candidateText = (parsed?.text || '').trim();
+      if (candidateText.length >= 15 && !parsed.needsHumanReview) {
+        return {
+          text: candidateText,
+          warning: parsed?.structure?.warnings?.[0],
+        };
+      }
+      // If native PDF text was sparse or image OCR needed fallback, try Gemini OCR directly
+      if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
+        const activeAi = getAiClient();
+        const candidateModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+        const filePart = {
+          inlineData: {
+            mimeType: mimeType || 'image/jpeg',
+            data: buffer.toString('base64'),
+          },
+        };
+        const ocrPrompt =
+          'Extract ALL visible printed or handwritten text from this Ethiopian legal document/image verbatim in its exact original language (Afaan Oromoo, Amharic, or English). Preserve article numbers, case numbers, dates, and headings. Do NOT invent unreadable text—mark unclear parts as [unclear]. Output ONLY the extracted text.';
+
+        let lastErr: any = null;
+        for (const model of candidateModels) {
+          try {
+            const res = await telegramWithTimeout(
+              activeAi.models.generateContent({
+                model,
+                contents: { parts: [filePart, { text: ocrPrompt }] },
+              }),
+              22000,
+              `Telegram OCR (${model})`
+            );
+            const ocrText = res?.text?.trim() || '';
+            if (ocrText) {
+              return { text: ocrText };
+            }
+          } catch (err: any) {
+            lastErr = err;
+            markModelCooldown(model, err);
+          }
+        }
+        if (candidateText.length > 0) {
+          return { text: candidateText, warning: parsed?.structure?.warnings?.[0] };
+        }
+        return { text: '', error: lastErr || new Error('OCR failed') };
+      }
+      return {
+        text: candidateText,
+        warning: parsed?.structure?.warnings?.[0],
+      };
+    } catch (err: any) {
+      return { text: '', error: err };
+    }
+  };
+
+  // Real Telegram Photo OCR + Legal Analysis Handler
+  botInstance.on('photo', async (ctx) => {
+    const photos = ctx.message?.photo || [];
+    const bestPhoto = photos[photos.length - 1];
+    const caption = String(ctx.message?.caption || '').trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : 'anonymous';
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+
+    if (!bestPhoto?.file_id) {
+      await safeTelegramReply(ctx, 'Suuraan sirriitti hin argamne. Maaloo suuraa ifaa ta\'e irra deebi\'aa ergaa.');
+      return;
+    }
+
+    await ctx.sendChatAction('typing').catch(() => {});
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, bestPhoto.file_id, bestPhoto.file_size);
+      const extracted = await extractTelegramVisualOrPdfText(buf, 'image/jpeg', 'telegram_photo.jpg');
+      const extractedText = extracted.text.trim();
+
+      if (!extractedText && !caption) {
+        const errNotice = extracted.error ? formatGeminiLocalizedError(extracted.error, lang) : '';
+        await safeTelegramReply(
+          ctx,
+          errNotice ||
+            (lang === 'am'
+              ? 'ከምስሉ ላይ የሚነበብ ጽሑፍ ማውጣት አልተቻለም። እባክዎ ግልጽ ምስል ይላኩ ወይም ጥያቄዎን በጽሑፍ ይጻፉ።'
+              : lang === 'en'
+                ? 'Could not extract readable text from that image. Please send a clearer photo or type your legal question.'
+                : 'Suuraa kana irraa barreeffama dubbifamu baasuun hin danda\'amne. Maaloo suuraa ifaa ta\'e ergaa ykn gaaffii keessan barreeffamaan barreessaa.')
+        );
+        return;
+      }
+
+      const combinedQuery = extractedText
+        ? (caption
+            ? `${caption}\n\n[Barreeffama Suuraa Irraa Bahe / Extracted Photo Text]:\n${extractedText}`
+            : `Sanada suuraa kana keessatti argamu xiinxali:\n\n${extractedText}`)
+        : caption;
+
+      if (!extractedText && caption) {
+        await safeTelegramReply(
+          ctx,
+          lang === 'am'
+            ? '⚠️ ከምስሉ ላይ ጽሑፍ ማንበብ አልተቻለም፤ ነገር ግን የጻፉትን ጥያቄ በመመርኮዝ ትንታኔ እያዘጋጀሁ ነው...'
+            : lang === 'en'
+              ? '⚠️ Could not extract text from the image; analyzing your written caption instead...'
+              : '⚠️ Barreeffama suuraa keessaa baasuun hin danda\'amne; gaaffii barreeffamaa waliin ergitan qofa irratti hundaa\'ee deebii qopheessaa jira...'
+        );
+      }
+
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        'photo'
+      );
+    } catch (err: any) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn('[Telegram Photo Handler Warning]:', safeErr);
+      if (err?.message === 'FILE_TOO_LARGE') {
+        await safeTelegramReply(
+          ctx,
+          'Suuraan ergitan baay\'ee guddaadha (15MB caala). Maaloo suuraa xiqqaa ergaa ykn SeeraAI Web Dashboard fayyadamaa.'
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          'Suuraa dubbisuu irratti rakkoon teeknikaa mudateera. Maaloo gaaffii keessan barreeffamaan ergaa ykn SeeraAI Web Dashboard fayyadamaa.'
+        );
+      }
+    }
+  });
+
+  // Real Telegram Document (PDF, DOCX, TXT, Image) Handler
+  botInstance.on('document', async (ctx) => {
+    const doc = ctx.message?.document;
+    const caption = String(ctx.message?.caption || '').trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : 'anonymous';
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+
+    if (!doc?.file_id) {
+      await safeTelegramReply(ctx, 'Dookumentiin sirriitti hin argamne.');
+      return;
+    }
+
+    const fileName = String(doc.file_name || 'document');
+    const lowerName = fileName.toLowerCase();
+    const mimeType = String(doc.mime_type || 'application/octet-stream').toLowerCase();
+    const isSupported =
+      mimeType === 'application/pdf' ||
+      mimeType.includes('wordprocessingml') ||
+      mimeType === 'application/msword' ||
+      mimeType.startsWith('text/') ||
+      mimeType.startsWith('image/') ||
+      /\.(pdf|docx?|txt|md|jpg|jpeg|png|webp)$/i.test(lowerName);
+
+    if (!isSupported) {
+      await safeTelegramReply(
+        ctx,
+        lang === 'am'
+          ? `ፋይሉ (${fileName}) በTelegram Bot አይደገፍም። PDF፣ DOCX፣ TXT ወይም ምስል ይላኩ ወይም SeeraAI Web Dashboard ይጠቀሙ።`
+          : lang === 'en'
+            ? `File format (${fileName}) is not supported directly in Telegram. Please send PDF, DOCX, TXT, or an image, or use the SeeraAI Web Dashboard.`
+            : `Gosti faayila kanaa (${fileName}) kallattiin Telegram irratti hin deeggaramu. Maaloo PDF, DOCX, TXT ykn suuraa ergaa, yookaan SeeraAI Web Dashboard fayyadamaa.`
+      );
+      return;
+    }
+
+    await ctx.sendChatAction('typing').catch(() => {});
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, doc.file_id, doc.file_size);
+      const effectiveMime =
+        mimeType === 'application/octet-stream' && lowerName.endsWith('.pdf')
+          ? 'application/pdf'
+          : mimeType === 'application/octet-stream' && lowerName.endsWith('.docx')
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : mimeType;
+
+      const extracted = await extractTelegramVisualOrPdfText(buf, effectiveMime, fileName);
+      const extractedText = extracted.text.trim();
+
+      if (!extractedText && !caption) {
+        const errNotice = extracted.error ? formatGeminiLocalizedError(extracted.error, lang) : '';
+        await safeTelegramReply(
+          ctx,
+          errNotice ||
+            (lang === 'am'
+              ? `ከ"${fileName}" ውስጥ የሚነበብ ጽሑፍ ማውጣት አልተቻለም። እባክዎ ፋይሉን በSeeraAI Web Dashboard (Document Analysis) ላይ ይጫኑ።`
+              : lang === 'en'
+                ? `Could not extract readable text from "${fileName}". Please upload it on the SeeraAI Web Dashboard (Document Analysis).`
+                : `Faayila "${fileName}" irraa barreeffama dubbifamu baasuun hin danda'amne. Maaloo SeeraAI Web Dashboard (Xiinxala Galmee) irratti fe'aa.`)
+        );
+        return;
+      }
+
+      const combinedQuery = extractedText
+        ? (caption
+            ? `${caption}\n\n[Qabiyyee Dookumentii "${fileName}"]:\n${extractedText}`
+            : `Dookumentii "${fileName}" kana seeraan xiinxali:\n\n${extractedText}`)
+        : caption;
+
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        'document'
+      );
+    } catch (err: any) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn('[Telegram Document Handler Warning]:', safeErr);
+      if (err?.message === 'FILE_TOO_LARGE') {
+        await safeTelegramReply(
+          ctx,
+          `Faayilli "${fileName}" baay'ee guddaadha (15MB caala). Maaloo SeeraAI Web Dashboard (Xiinxala Galmee) irratti ol-kaasaa.`
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          `Dookumentii "${fileName}" dubbisuu irratti rakkoon mudateera. Maaloo SeeraAI Web Dashboard fayyadamaa.`
+        );
+      }
+    }
+  });
+
+  // Real Telegram Voice Note & Audio Transcription Handler
+  botInstance.on(['voice', 'audio'], async (ctx) => {
+    const media = (ctx.message as any)?.voice || (ctx.message as any)?.audio;
+    const caption = String((ctx.message as any)?.caption || '').trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : 'anonymous';
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+
+    if (!media?.file_id) {
+      await safeTelegramReply(ctx, 'Sagaleen sirriitti hin argamne.');
+      return;
+    }
+
+    await ctx.sendChatAction('typing').catch(() => {});
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, media.file_id, media.file_size);
+      const mimeType = String(media.mime_type || 'audio/ogg');
+      const stt = await transcribeTelegramAudioBuffer(buf, mimeType);
+      const transcript = stt.text.trim();
+
+      if (!transcript && !caption) {
+        const errNotice = stt.error ? formatGeminiLocalizedError(stt.error, lang) : '';
+        await safeTelegramReply(
+          ctx,
+          errNotice ||
+            (lang === 'am'
+              ? 'ድምፁን ወደ ጽሑፍ መቀየር አልተቻለም። እባክዎ ግልጽ ድምፅ ይላኩ ወይም በጽሑፍ ይጠይቁ።'
+              : lang === 'en'
+                ? 'Could not transcribe that voice note. Please send a clearer recording or type your legal question.'
+                : 'Sagalee kana gara barreeffamaatti jijjiiruun hin danda\'amne. Maaloo sagalee qulqulluu ergaa ykn gaaffii keessan barreeffamaan barreessaa.')
+        );
+        return;
+      }
+
+      if (transcript) {
+        const header =
+          lang === 'am'
+            ? `🎙️ የተረዳሁት ጥያቄ፡ "${transcript.slice(0, 260)}"`
+            : lang === 'en'
+              ? `🎙️ Transcribed question: "${transcript.slice(0, 260)}"`
+              : `🎙️ Sagalee keessan irraa kan barreeffame: "${transcript.slice(0, 260)}"`;
+        await safeTelegramReply(ctx, header).catch(() => {});
+      }
+
+      const combinedQuery = transcript
+        ? (caption ? `${caption}\n\n${transcript}` : transcript)
+        : caption;
+
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        'voice'
+      );
+    } catch (err: any) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn('[Telegram Voice Handler Warning]:', safeErr);
+      if (err?.message === 'FILE_TOO_LARGE') {
+        await safeTelegramReply(
+          ctx,
+          'Sagaleen ergitan baay\'ee dheeraadha (15MB caala). Maaloo sagalee gabaabaa ergaa ykn SeeraAI Web Dashboard fayyadamaa.'
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          'Sagalee hiikuu irratti rakkoon mudateera. Maaloo gaaffii keessan barreeffamaan ergaa ykn SeeraAI Web Dashboard fayyadamaa.'
+        );
+      }
+    }
+  });
+
+  // Fallback for other non-text updates (stickers, video, location, contacts)
   botInstance.on('message', async (ctx) => {
+    const userId = ctx.from?.id ? String(ctx.from.id) : 'anonymous';
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
     await safeTelegramReply(
       ctx,
-      'Maaloo gaaffii seeraa keessan barreeffamaan ergaa. Deeggarsi suuraa, dookumentii fi sagalee SeeraAI Web Dashboard irratti argama.'
+      lang === 'am'
+        ? 'እባክዎ የሕግ ጥያቄዎን በጽሑፍ፣ በምስል (ፎቶ)፣ በሰነድ (PDF/DOCX/TXT) ወይም በድምፅ መልእክት ይላኩ። ለትላልቅ ፋይሎች የSeeraAI Web Dashboard ይጠቀሙ።'
+        : lang === 'en'
+          ? 'Please send your legal question as text, a photo, a document (PDF/DOCX/TXT), or a voice message. Use the SeeraAI Web Dashboard for large files.'
+          : 'Maaloo gaaffii seeraa keessan barreeffamaan, suuraan, dookumentiin (PDF/DOCX/TXT) ykn sagaleen ergaa. Faayiloota gurguddaaf SeeraAI Web Dashboard fayyadamaa.'
     );
   });
 }
@@ -10617,6 +11208,7 @@ app.get('/api/telegram/status', authenticateUser, authorizeAdmin, async (req, re
       firestoreSettingMeta: validation.firestoreSettingMeta,
       webhookReachability: validation.webhookReachability,
       secretsStatus,
+      openAiStatus: getWorkflowEngineStatus(),
       bot: botInfo || { id: 0, username: 'AyebeBot', name: 'SEERAAI Bot' },
       webhook: webhookInfo || {
         url: '',

@@ -834,7 +834,39 @@ function evaluateCandidateRelevance(
   // Prefer active statutes over repealed laws unless user explicitly asked for the repealed number
   const repealPenalty = source.repealDate && !exactProcMatched ? -10 : 0;
 
-  const totalScore = Number(Math.max(0.5, matchScore + scaledAuthorityBonus + repealPenalty).toFixed(2));
+  // Domain mismatch dampening & tort alignment: when query is a tort wrongful-death/maintenance claim
+  // (beenyaa du'aa / qallaba) without expropriation, lease, or inheritance indicators, prevent expropriation,
+  // investment-land cancellation, urban lease, or estate-partition records from outranking tort/maintenance authorities.
+  let tortAlignmentBoost = 0;
+  const qNorm = normalizeText(analysis.originalQuestion || "");
+  const isTortDeathMaintenanceQuery =
+    analysis.detectedConcepts.includes("tort_extra_contractual_liability") &&
+    /(beenyaa\s+du|qallaba|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/.test(qNorm);
+  if (isTortDeathMaintenanceQuery) {
+    const queryMentionsExpropriation = /(gadhiisiis|faayidaa\s+ummataa|misooma|invastimant|kiraa\s+lafa|lease|expropriat|1161|455|472|242\/2014)/.test(qNorm);
+    const queryMentionsInheritance = /(dhaala|dhaalt|dhaamoo|ውርስ|ወራሽ|inherit|succession)/.test(qNorm);
+    const isExpropriationOrLeaseRecord =
+      !queryMentionsExpropriation &&
+      /(1161\/2011|1161\/2019|472\/2012|472\/2020|242\/2014|05\/2015|expropriat|gadhiisiis|faayidaa uummaataa|faayidaa ummataa|lafa misooma|lafa invastimant|kiraa lafa magaal|lease adjustment|ልማት|መነሳት)/.test(
+        `${titleNorm} ${normalizeText(source.proclamationNumber || "")}`
+      );
+    const isInheritancePartitionRecord =
+      !queryMentionsInheritance &&
+      srcConcepts.includes("inheritance_succession") &&
+      !srcConcepts.includes("tort_extra_contractual_liability");
+    if (isExpropriationOrLeaseRecord || isInheritancePartitionRecord) {
+      return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
+    }
+    if (
+      srcConcepts.includes("tort_extra_contractual_liability") ||
+      /(2091|2092|2095|2140|2141|799\/2005|በልጅ ቀለብ|የጉዳት ካሳ|ካሣ|ቀለብ)/.test(fullNorm)
+    ) {
+      tortAlignmentBoost = 28;
+      reasons.push("Tort/Maintenance compensation alignment");
+    }
+  }
+
+  const totalScore = Number(Math.max(0.5, matchScore + scaledAuthorityBonus + repealPenalty + tortAlignmentBoost).toFixed(2));
   const matchedTerms = [...matchedTermsSet].slice(0, 10);
 
   if (matchedTerms.length > 0) {
