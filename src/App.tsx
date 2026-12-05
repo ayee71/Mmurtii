@@ -85,6 +85,7 @@ const GurbichaCourtPractice = safeLazy(() => import('./views/GurbichaCourtPracti
 const CasePublicStatusView = safeLazy(() => import('./views/CasePublicStatusView'), 'CasePublicStatusView');
 const XiinxalaGalmeeView = safeLazy(() => import('./views/XiinxalaGalmeeView'), 'XiinxalaGalmeeView');
 const AdminLogsView = safeLazy(() => import('./views/AdminLogsView'), 'AdminLogsView');
+const PermanentDocumentManagementView = safeLazy(() => import('./views/PermanentDocumentManagementView'), 'PermanentDocumentManagementView');
 
 // Safe Lazy-loaded Modals and Widgets
 const TelegramArchiveSearch = safeLazy(() => import('./components/TelegramArchiveSearch'), 'TelegramArchiveSearch');
@@ -906,6 +907,7 @@ export default function App() {
                 </div>
               )
             )}
+            {activeTab === 'permanentDocuments' && <PermanentDocumentManagementView currentLang={currentLang} />}
             {activeTab === 'settings' && <SettingsView currentLang={currentLang} onLanguageChange={handleLanguageChange} settings={settings} onSettingsUpdate={setSettings} onNavigateTab={setActiveTab} />}
             {activeTab === 'translate' && <TranslateView currentLang={currentLang} />}
             {activeTab === 'socialMedia' && <SocialMediaView currentLang={currentLang} />}

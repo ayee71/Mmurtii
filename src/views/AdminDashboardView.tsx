@@ -1072,6 +1072,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {onNavigateTab && (
             <button
               type="button"
+              onClick={() => onNavigateTab('permanentDocuments')}
+              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-lg"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Permanent Legal Library & Upload</span>
+            </button>
+          )}
+
+          {onNavigateTab && (
+            <button
+              type="button"
               onClick={() => onNavigateTab('home')}
               className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-lg"
             >

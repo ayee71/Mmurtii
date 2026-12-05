@@ -88,6 +88,7 @@ import {
   getLocalizedAiUnavailableMessage,
   getLocalizedDisclaimer,
   getLocalizedInsufficientSourcesMessage,
+  isValidAiOutputLanguage,
   normalizeAiOutputLanguage,
   withResponseLanguagePolicy,
 } from './src/shared/aiOutputLanguage';
