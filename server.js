@@ -2,8 +2,8 @@
 import dotenv from "dotenv";
 import express from "express";
 import { Telegraf } from "telegraf";
-import path4 from "path";
-import fs5 from "fs";
+import path5 from "path";
+import fs6 from "fs";
 import crypto5 from "crypto";
 import dns from "node:dns/promises";
 import { fileURLToPath } from "url";
@@ -2172,6 +2172,38 @@ var OROMIA_AND_FEDERAL_LEGISLATION_DB = [
     status: "active",
     lastUpdatedDate: "2026-10-24",
     tags: ["Federal", "Labor", "Overseas Employment", "Migrant Workers", "Human Rights"]
+  },
+  {
+    id: "oro_dir_01_2009_bbiflb_132",
+    type: "directive",
+    jurisdiction: "oromia",
+    number: "Qajeelfama 01/2009",
+    title: {
+      om: "Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009 (BBIFLB/132)",
+      am: "\u1260\u12A6\u122E\u121A\u12EB \u12AD\u120D\u120D \u1260\u1215\u1308-\u12C8\u1325 \u1218\u1295\u1308\u12F5 \u12E8\u1270\u1230\u1320 \u12E8\u1308\u1320\u122D \u1218\u122C\u1275 \u12ED\u12DE\u1273 \u121B\u1228\u130B\u1308\u132B \u12F0\u1265\u1270\u122D \u12E8\u121A\u1230\u1228\u12DD\u1260\u1275 \u1218\u1218\u122A\u12EB \u1241\u1325\u122D 01/2009",
+      en: "Oromia Rural Land Illegal Holding Certificate Cancellation Directive No. 01/2009 (BBIFLB/132)"
+    },
+    authority: {
+      om: "Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa",
+      am: "\u12E8\u12A6\u122E\u121A\u12EB \u1308\u1320\u122D \u1218\u122C\u1275 \u12A0\u1235\u1270\u12F3\u12F0\u122D\u1293 \u12A0\u1320\u1243\u1240\u121D \u1262\u122E",
+      en: "Oromia Bureau of Rural Land Administration and Use"
+    },
+    yearEC: 2009,
+    yearGC: 2017,
+    category: "property_land",
+    summary: {
+      om: "Bu'uura Dambii Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa Lakk. 151/2005 keewwata 25(1) fi 34tiin waraqaa ragaa abbaa qabiyyummaa seeraan ala namoota mirga hin qabneef kenname qulqulleessuu, haquu (void), darbiinsa yeroo ji'a 6 fi adeemsa komii murteessa.",
+      am: "\u1260\u12A6\u122E\u121A\u12EB \u12E8\u1308\u1320\u122D \u1218\u122C\u1275 \u12A0\u1235\u1270\u12F3\u12F0\u122D\u1293 \u12A0\u1320\u1243\u1240\u121D \u12F0\u1295\u1265 \u1241\u1325\u122D 151/2005 \u12A0\u1295\u1240\u133D 25(1) \u12A5\u1293 34 \u1218\u1220\u1228\u1275 \u1260\u1215\u1308-\u12C8\u1325 \u1218\u1295\u1308\u12F5 \u12E8\u1270\u1230\u1320 \u12E8\u12ED\u12DE\u1273 \u121B\u1228\u130B\u1308\u132B \u12F0\u1265\u1270\u122D \u12E8\u121A\u1323\u122B\u1260\u1275\u1363 \u12E8\u121A\u1230\u1228\u12DD\u1260\u1275\u1363 \u12E86 \u12C8\u122D \u12E8\u12ED\u122D\u130B \u130A\u12DC\u1293 \u12E8\u1245\u122C\u1273 \u12A0\u1240\u122B\u1228\u1265 \u1225\u122D\u12D3\u1275\u1295 \u12E8\u121A\u12F0\u1290\u130D\u130D \u1218\u1218\u122A\u12EB\u1362",
+      en: "Directive issued pursuant to Oromia Rural Land Regulation No. 151/2005 Articles 25(1) and 34 governing verification, cancellation (voiding) of illegally issued rural land holding certificates, 20-day Woreda inquiry timeline, administrative appeals, and 6-month limitation period."
+    },
+    keyPrinciples: {
+      om: "Kwt 3: Iyyannoon Waajjira Lafa Baadiyyaa Aanaatti dhiyaatee guyyoota 20 keessatti furmaata argata. Kwt 5: Sababoota haqiinsa waraqaa ragaa 16 (lafa nama dhuunfaa, dubartootaa, daa'imman abbaa fi haadha hin qabnee, lafa waliinii, lafa mootummaa/uummataa). Kwt 14: Darbiinsi yeroo guyyaa beekame irraa ji'a 6 dha.",
+      am: "\u12A0\u1295\u1240\u133D 3\u1361 \u12A0\u1264\u1271\u1273 \u1260\u12C8\u1228\u12F3 \u1308\u1320\u122D \u1218\u122C\u1275 \u133D/\u1264\u1275 \u1240\u122D\u1266 \u126020 \u1240\u1293\u1275 \u12CD\u1235\u1325 \u12CD\u1233\u1294 \u12ED\u1230\u1323\u120D\u1362 \u12A0\u1295\u1240\u133D 5\u1361 \u12E8\u12ED\u12DE\u1273 \u12F0\u1265\u1270\u122D \u12E8\u121A\u1230\u1228\u12DD\u1263\u1278\u12CD 16 \u121D\u12AD\u1295\u12EB\u1276\u127D\u1362 \u12A0\u1295\u1240\u133D 14\u1361 \u1309\u12F3\u12E9 \u12A8\u1273\u12C8\u1240\u1260\u1275 \u1240\u1295 \u1300\u121D\u122E \u12E86 \u12C8\u122D \u12E8\u12ED\u122D\u130B \u130A\u12DC\u1362",
+      en: "Art. 3: Woreda Rural Land Office resolves petitions within 20 days; court-ordered verifications must be completed. Art. 5: 16 grounds for cancelling illegal certificates. Art. 14: 6-month limitation from date of knowledge."
+    },
+    status: "active",
+    lastUpdatedDate: "2026-12-05",
+    tags: ["Oromia", "Rural Land", "Qajeelfama 01/2009", "BBIFLB/132", "Certificate Cancellation", "Dambii 151/2005"]
   }
 ];
 
@@ -15359,7 +15391,7 @@ function extractTrilingualSeparatedVersions(content, existing) {
 // src/shared/aiOutputLanguage.ts
 var DEFAULT_AI_OUTPUT_LANGUAGE = "om";
 var LEGACY_OUTPUT_MODES = /* @__PURE__ */ new Set(["all", "same_as_input", "ask", "auto"]);
-function isValidAiOutputLanguage2(value) {
+function isValidAiOutputLanguage(value) {
   return value === "om" || value === "am" || value === "en";
 }
 function normalizeAiOutputLanguage(value, fallback = DEFAULT_AI_OUTPUT_LANGUAGE) {
@@ -15374,7 +15406,7 @@ function normalizeAiOutputLanguage(value, fallback = DEFAULT_AI_OUTPUT_LANGUAGE)
   }
   if (typeof value === "string") {
     const trimmed = value.trim().toLowerCase();
-    if (isValidAiOutputLanguage2(trimmed)) {
+    if (isValidAiOutputLanguage(trimmed)) {
       return {
         language: trimmed,
         valid: true,
@@ -15952,7 +15984,7 @@ function scoreLegalRecord(record, request) {
 
 // src/server/legal/legalAnswerRoute.ts
 import { Router as Router3 } from "express";
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import { randomUUID as randomUUID2 } from "node:crypto";
 
 // src/server/firebase-admin-config.ts
@@ -16043,15 +16075,111 @@ var getSafeAdminFirestore = () => {
 };
 
 // src/server/legal/legalAnswerService.ts
-import { GoogleGenAI as GoogleGenAI2, ThinkingLevel } from "@google/genai";
+import { GoogleGenAI as GoogleGenAI3, ThinkingLevel as ThinkingLevel2 } from "@google/genai";
 
 // src/server/legal/legalSearch.ts
 import { randomUUID } from "node:crypto";
 
 // src/server/legal/legalSourceWorkflowService.ts
 import crypto from "node:crypto";
+import fs2 from "node:fs";
+import path2 from "node:path";
+
+// src/server/legal/legalTypes.ts
+var PERMANENT_LEGAL_CATEGORIES = [
+  "Federal Constitution",
+  "Federal Proclamations",
+  "Federal Regulations",
+  "Federal Directives",
+  "Oromia Regional Laws",
+  "Oromia Regional Regulations",
+  "Oromia Regional Directives",
+  "Federal Cassation Decisions",
+  "Oromia Court Decisions",
+  "Court Judgments",
+  "Legal Textbooks",
+  "Legal Research Papers",
+  "Land Administration Documents",
+  "Evidence and Legal Reference Documents",
+  "Other Legal Documents"
+];
+var LEGAL_DOCUMENT_CATEGORIES = [
+  ...PERMANENT_LEGAL_CATEGORIES,
+  "Federal Supreme Court Cassation Decisions",
+  "Oromia Supreme Court Decisions",
+  "Oromia High Court Decisions",
+  "Federal Laws and Proclamations",
+  "Oromia Regional Laws and Regulations",
+  "Civil Code and Civil Procedure Materials",
+  "Criminal Code and Criminal Procedure Materials",
+  "Administrative and Constitutional Law",
+  "Land and Property Law",
+  "Family and Inheritance Law",
+  "Evidence and Procedure",
+  "Other verified legal materials"
+];
+
+// src/server/legal/legalSourceWorkflowService.ts
 var localSourcesCache = /* @__PURE__ */ new Map();
 var checksumIndex = /* @__PURE__ */ new Map();
+var localAuditTrail = [];
+var customCategoriesMap = /* @__PURE__ */ new Map();
+var chunkReindexerCallback = null;
+function registerChunkReindexer(fn) {
+  chunkReindexerCallback = fn;
+}
+function recordAuditEvent(db2, event) {
+  const entry = {
+    ...event,
+    id: `aud_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+    timestamp: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  localAuditTrail.unshift(entry);
+  if (localAuditTrail.length > 500) {
+    localAuditTrail.length = 500;
+  }
+  if (db2) {
+    void db2.collection("legal_sources_audit").add({
+      action: entry.action,
+      sourceId: entry.sourceId || null,
+      title: entry.title || null,
+      uid: entry.uid,
+      email: entry.email || null,
+      role: entry.role || null,
+      institutionId: entry.institutionId || null,
+      details: entry.details || null,
+      timestamp: entry.timestamp
+    }).catch(() => {
+    });
+  }
+}
+async function getLegalAuditHistory(db2, limit = 100) {
+  const combined = [...localAuditTrail];
+  if (db2) {
+    try {
+      const snap = await db2.collection("legal_sources_audit").orderBy("timestamp", "desc").limit(limit).get();
+      for (const doc3 of snap.docs) {
+        const d = doc3.data();
+        if (!combined.some((x) => x.timestamp === d.timestamp && x.action === d.action && x.sourceId === d.sourceId)) {
+          combined.push({
+            id: doc3.id,
+            action: d.action || "EVENT",
+            sourceId: d.sourceId || void 0,
+            title: d.title || void 0,
+            uid: d.uid || "unknown",
+            email: d.email || void 0,
+            role: d.role || void 0,
+            institutionId: d.institutionId || null,
+            details: d.details || void 0,
+            timestamp: d.timestamp || (/* @__PURE__ */ new Date()).toISOString()
+          });
+        }
+      }
+    } catch {
+    }
+  }
+  return combined.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, limit);
+}
 function calculateSha256(data) {
   return crypto.createHash("sha256").update(data).digest("hex");
 }
@@ -16071,15 +16199,15 @@ function isAuthorizedLegalEditor(role, email) {
   ].includes(normalized);
 }
 function inferAuthorityTier(sourceType, status, jurisdiction) {
-  if (status === "UNVERIFIED" || status === "UNDER_REVIEW" || status === "REJECTED") {
+  if (status === "UNVERIFIED" || status === "UNDER_REVIEW" || status === "REJECTED" || status === "REPEALED" || status === "SUPERSEDED") {
     return "unverified_material";
   }
   if (sourceType === "cassation_decision") return "binding_precedent";
-  if (sourceType === "court_decision") return "persuasive_authority";
-  if (sourceType === "proclamation" || sourceType === "civil_code" || sourceType === "criminal_code") {
+  if (sourceType === "court_decision" || sourceType === "court_judgment") return "persuasive_authority";
+  if (sourceType === "constitution" || sourceType === "proclamation" || sourceType === "civil_code" || sourceType === "criminal_code") {
     return "statutory_primary";
   }
-  if (sourceType === "regulation" || sourceType === "directive" || sourceType === "official_guideline") {
+  if (sourceType === "regulation" || sourceType === "directive" || sourceType === "official_guideline" || sourceType === "land_administration") {
     return "statutory_secondary";
   }
   return jurisdiction === "federal" ? "commentary" : "commentary";
@@ -16091,29 +16219,427 @@ function buildSearchTokens(payload) {
     payload.issuingInstitution,
     payload.courtName,
     payload.category,
+    payload.documentNumber,
     payload.proclamationNumber,
     payload.decisionNumber,
     payload.volume,
     ...payload.articleNumbers || [],
-    ...payload.keywords || []
+    ...payload.keywords || [],
+    ...payload.relatedLaws || []
   ];
   for (const field of fields) {
     if (!field) continue;
-    const norm = field.toLowerCase().trim();
-    if (norm) tokens.add(norm);
+    const norm = String(field).toLowerCase().trim();
+    if (norm && norm !== "unknown") tokens.add(norm);
     for (const part of norm.split(/[\s,;/()-]+/)) {
-      if (part.length >= 2) tokens.add(part);
+      if (part.length >= 2 && part !== "unknown") tokens.add(part);
     }
   }
   return [...tokens].slice(0, 60);
+}
+function initDefaultCategories() {
+  for (const catName of PERMANENT_LEGAL_CATEGORIES) {
+    const id = catName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    if (!customCategoriesMap.has(id)) {
+      customCategoriesMap.set(id, {
+        id,
+        name: catName,
+        isDefault: true,
+        createdAt: "2026-01-01T00:00:00.000Z"
+      });
+    }
+  }
+}
+initDefaultCategories();
+async function listLegalCategories(db2) {
+  initDefaultCategories();
+  if (db2) {
+    try {
+      const snap = await db2.collection("legal_categories").limit(100).get();
+      for (const d of snap.docs) {
+        const data = d.data();
+        if (data?.name && !customCategoriesMap.has(d.id)) {
+          customCategoriesMap.set(d.id, {
+            id: d.id,
+            name: String(data.name),
+            isDefault: Boolean(data.isDefault),
+            createdAt: data.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
+            createdByUid: data.createdByUid
+          });
+        }
+      }
+    } catch {
+    }
+  }
+  return [...customCategoriesMap.values()];
+}
+async function addCustomLegalCategory(db2, args) {
+  if (!isAuthorizedLegalEditor(args.role, args.email)) {
+    throw new Error("UNAUTHORIZED: Caller lacks permission to create legal categories.");
+  }
+  const cleanName = args.name.trim();
+  if (cleanName.length < 3 || cleanName.length > 80) {
+    throw new Error("INVALID_CATEGORY_NAME: Category name must be between 3 and 80 characters.");
+  }
+  const existing = [...customCategoriesMap.values()].find(
+    (c) => c.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (existing) return existing;
+  const id = `custom_${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
+  const entry = {
+    id,
+    name: cleanName,
+    isDefault: false,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    createdByUid: args.uid
+  };
+  customCategoriesMap.set(id, entry);
+  if (db2) {
+    try {
+      await db2.collection("legal_categories").doc(id).set(entry);
+    } catch {
+    }
+  }
+  recordAuditEvent(db2, {
+    action: "CATEGORY_CREATED",
+    uid: args.uid,
+    email: args.email,
+    role: args.role,
+    details: `Created category "${cleanName}" (${id})`
+  });
+  return entry;
+}
+function parseLegalSectionsFromText(text) {
+  const lines = text.split("\n");
+  const sections = [];
+  let currentChapter;
+  let currentSection = null;
+  let currentPage = 1;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const pageMarker = line.match(/^\[Page\s+(\d+)\]$/i);
+    if (pageMarker) {
+      currentPage = parseInt(pageMarker[1], 10) || currentPage;
+      continue;
+    }
+    const chapterMatch = line.match(/^(?:Boqonnaa|Chapter|Part|Kutaa|ምዕራፍ)\s+([A-Za-z0-9IVX]+(?:[:.\s-]+.*)?)$/i);
+    if (chapterMatch) {
+      currentChapter = line;
+      continue;
+    }
+    const artMatch = line.match(
+      /^(?:(\d{1,3})\)\s+(.+)|(?:Keewwata|Keeyyata|Art\.?|Article|አንቀጽ|አንቀፅ)\s+(\d+(?:\(\d+\))?)[:.\-\s]*(.*))$/i
+    );
+    if (artMatch && line.length < 180) {
+      if (currentSection && currentSection.content.trim()) {
+        sections.push({
+          ...currentSection,
+          content: currentSection.content.trim()
+        });
+      }
+      const artNo = artMatch[1] || artMatch[3];
+      const artTitle = (artMatch[2] || artMatch[4] || `Article ${artNo}`).trim();
+      currentSection = {
+        title: artTitle || `Article ${artNo}`,
+        chapter: currentChapter,
+        articleNumber: artNo,
+        pageNumber: currentPage,
+        content: rawLine
+      };
+      continue;
+    }
+    if (currentSection) {
+      currentSection.content += `
+${rawLine}`;
+    } else if (line.length > 0) {
+      currentSection = {
+        title: "Preamble / Header",
+        chapter: currentChapter,
+        pageNumber: currentPage,
+        content: rawLine
+      };
+    }
+  }
+  if (currentSection && currentSection.content.trim()) {
+    sections.push({
+      ...currentSection,
+      content: currentSection.content.trim()
+    });
+  }
+  return sections;
+}
+function seedOfficialOromiaDirective01_2009() {
+  const docId = "oro_dir_01_2009_bbiflb_132";
+  if (localSourcesCache.has(docId)) return;
+  const candidatePaths = [
+    path2.resolve(process.cwd(), "public/assets/aistudio/Qajeelfama_Waraqaa_Ragaa_Seeraan_Ala_Kenname_Haquu_Sirreeffame_958a3cec.txt")
+  ];
+  let rawText = "";
+  for (const p of candidatePaths) {
+    try {
+      if (fs2.existsSync(p)) {
+        rawText = fs2.readFileSync(p, "utf8").trim();
+        break;
+      }
+    } catch {
+    }
+  }
+  if (!rawText) return;
+  const checksum = calculateSha256(Buffer.from(rawText, "utf8"));
+  const sections = parseLegalSectionsFromText(rawText);
+  const articleNumbers = sections.map((s) => s.articleNumber).filter((a) => Boolean(a));
+  const record = {
+    id: docId,
+    title: "Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009",
+    titleOm: "Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009",
+    titleEn: "Oromia Rural Land Illegal Holding Certificate Cancellation Directive No. 01/2009",
+    sourceType: "directive",
+    category: "Oromia Regional Directives",
+    jurisdiction: "oromia",
+    issuingInstitution: "Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa",
+    documentNumber: "Qajeelfama Lakk. 01/2009 (BBIFLB/132)",
+    proclamationNumber: "Qajeelfama 01/2009",
+    yearOfIssuance: 2009,
+    articleNumbers: [...new Set(articleNumbers)],
+    keywords: [
+      "lafa baadiyyaa",
+      "waraqaa ragaa",
+      "seeraan ala",
+      "haquu",
+      "qajeelfama 01/2009",
+      "BBIFLB/132",
+      "Dambii 151/2005",
+      "qabiyyee lafaa",
+      "oromiyaa"
+    ],
+    relatedLaws: ["Dambii Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Naannoo Oromiyaa Lakk. 151/2005 Keewwata 25(1) fi 34"],
+    dateEC: "14/09/2009 (Adoolessa 04/2009)",
+    effectiveDate: "Adoolessa 04/2009 (E.C.)",
+    issueDate: "14/09/2009 (E.C.)",
+    importDate: "2026-12-05T00:00:00.000Z",
+    uploadDate: "2026-12-05T00:00:00.000Z",
+    status: "VERIFIED",
+    amendmentStatus: "published",
+    workflowStatus: "PUBLISHED",
+    authorityTier: "statutory_secondary",
+    legalIssueSummary: "Dambii Lakk. 151/2005 keewwata 25(1) fi 34 raawwachiisuuf, waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa namoota mirga hin qabneef seeraan ala kenname haala ittiin qulqullaa'ee haqamu (void) fi darbiinsa yeroo ji'a 6 murteessa.",
+    holdingOrRule: "Waajjirri Lafa Baadiyyaa Aanaa iyyata guyyoota 20 keessatti qulqulleessee furmaata kennuu qaba; abbaan qabiyyee guyyaa beeke irraa ji'a 6 keessatti dhiyeeffachuu qaba; waraqaan ragaa seeraan ala kenname keewwata 5 jalatti tarreeffameen ni haqama.",
+    relevantText: rawText,
+    sections,
+    language: "om",
+    searchTokens: [],
+    officialSourceName: "Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa (Lakk: BBIFLB/132)",
+    sourceReference: "/assets/aistudio/Qajeelfama_Waraqaa_Ragaa_Seeraan_Ala_Kenname_Haquu_Sirreeffame_958a3cec.txt",
+    fileName: "Qajeelfama_Waraqaa_Ragaa_Seeraan_Ala_Kenname_Haquu_Sirreeffame.txt",
+    originalFileReference: "/assets/aistudio/Qajeelfama_Waraqaa_Ragaa_Seeraan_Ala_Kenname_Haquu_Sirreeffame_958a3cec.txt",
+    sha256Checksum: checksum,
+    ocrApplied: false,
+    ocrConfidence: 1,
+    needsHumanReview: false,
+    isPublic: true,
+    archived: false,
+    sourceAuthenticityConfirmed: true,
+    verifiedBy: "System Official Repository Seed",
+    verifiedAt: "2026-12-05T00:00:00.000Z",
+    uploaderUid: "system_official_seed",
+    uploaderRole: "admin",
+    versions: [
+      {
+        versionId: "v1_oro_dir_01_2009",
+        versionNumber: 1,
+        fileName: "Qajeelfama_Waraqaa_Ragaa_Seeraan_Ala_Kenname_Haquu_Sirreeffame.txt",
+        fileSizeBytes: Buffer.byteLength(rawText, "utf8"),
+        fileMimeType: "text/plain",
+        sha256Checksum: checksum,
+        storagePath: `public_legal_repository/${docId}/Qajeelfama_01_2009.txt`,
+        extractedTextLength: rawText.length,
+        ocrApplied: false,
+        ocrConfidence: 1,
+        needsHumanReview: false,
+        createdAt: "2026-12-05T00:00:00.000Z",
+        createdByUid: "system_official_seed",
+        amendmentType: "INITIAL",
+        changeNote: "Verified official regional directive BBIFLB/132 (Qajeelfama Lakk. 01/2009) indexed verbatim."
+      }
+    ],
+    reviewHistory: [
+      {
+        reviewId: "rev_oro_dir_01_2009",
+        reviewerUid: "system_official_seed",
+        reviewerRole: "admin",
+        action: "PUBLISHED",
+        notes: "Official Oromia Regional Directive BBIFLB/132 verified and published to AI legal knowledge library.",
+        timestamp: "2026-12-05T00:00:00.000Z"
+      }
+    ]
+  };
+  record.searchTokens = buildSearchTokens(record);
+  localSourcesCache.set(docId, record);
+  checksumIndex.set(checksum, docId);
+}
+seedOfficialOromiaDirective01_2009();
+function checkPotentialDuplicates(args) {
+  const exactShaId = args.sha256Checksum ? checksumIndex.get(args.sha256Checksum) : void 0;
+  const exactSha256Match = exactShaId ? localSourcesCache.get(exactShaId) : void 0;
+  const normNum = args.documentNumber?.trim().toLowerCase();
+  const cleanNum = normNum && normNum !== "unknown" ? normNum : "";
+  let numberMatch;
+  const normTitle = args.title?.trim().toLowerCase().replace(/\s+/g, " ");
+  const titleMatches = [];
+  for (const src of localSourcesCache.values()) {
+    if (cleanNum) {
+      const candidates = [src.documentNumber, src.proclamationNumber, src.decisionNumber].filter(Boolean).map((s) => String(s).toLowerCase().trim());
+      if (candidates.some((c) => c === cleanNum)) {
+        numberMatch = src;
+      }
+    }
+    if (normTitle && normTitle.length >= 6) {
+      const srcTitle = src.title.toLowerCase().replace(/\s+/g, " ");
+      if (srcTitle === normTitle || normTitle.length > 15 && srcTitle.includes(normTitle)) {
+        titleMatches.push(src);
+      }
+    }
+  }
+  return {
+    hasDuplicate: Boolean(exactSha256Match || numberMatch || titleMatches.length > 0),
+    exactSha256Match,
+    numberMatch,
+    titleMatches: titleMatches.slice(0, 5)
+  };
+}
+async function createNewLegalSourceVersion(db2, payload) {
+  if (!isAuthorizedLegalEditor(payload.uploaderRole, payload.uploaderEmail)) {
+    throw new Error("UNAUTHORIZED: Caller lacks permission to upload a new document version.");
+  }
+  const existing = await getLegalSourceById(db2, payload.targetSourceId);
+  if (!existing) {
+    throw new Error(`NOT_FOUND: Target legal source ${payload.targetSourceId} not found.`);
+  }
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const prevVersions = existing.versions || [];
+  const nextNumber = prevVersions.length + 1;
+  const lastVersion = prevVersions[prevVersions.length - 1];
+  const newVersion = {
+    versionId: `v${nextNumber}_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    versionNumber: nextNumber,
+    fileName: payload.fileName,
+    fileSizeBytes: payload.fileSizeBytes,
+    fileMimeType: payload.fileMimeType,
+    sha256Checksum: payload.sha256Checksum,
+    storagePath: payload.storagePath,
+    extractedTextLength: payload.relevantText.length,
+    ocrApplied: Boolean(payload.ocrApplied),
+    ocrConfidence: payload.ocrConfidence,
+    needsHumanReview: Boolean(payload.needsHumanReview),
+    createdAt: now,
+    createdByUid: payload.uploaderUid,
+    createdByEmail: payload.uploaderEmail,
+    amendmentType: payload.amendmentType || "AMENDED",
+    changeNote: payload.changeNote.trim() || `Uploaded version v${nextNumber}`,
+    supersededVersionId: lastVersion?.versionId
+  };
+  const nextAmendmentStatus = payload.amendmentType === "REPEALED" ? "repealed" : payload.amendmentType === "SUPERSEDED" ? "superseded" : payload.amendmentType === "AMENDED" ? "amended" : existing.amendmentStatus || "published";
+  const nextStatus = payload.publishImmediately ? "VERIFIED" : "UNDER_REVIEW";
+  const nextWorkflow = payload.publishImmediately ? "PUBLISHED" : "NEEDS_REVIEW";
+  const updated = {
+    ...existing,
+    fileName: payload.fileName,
+    documentStoragePath: payload.storagePath,
+    originalFileReference: payload.storagePath,
+    sha256Checksum: payload.sha256Checksum,
+    relevantText: payload.relevantText,
+    sections: payload.sections || parseLegalSectionsFromText(payload.relevantText),
+    structuredExtraction: payload.structuredExtraction ?? existing.structuredExtraction,
+    ocrApplied: Boolean(payload.ocrApplied),
+    ocrConfidence: payload.ocrConfidence,
+    needsHumanReview: Boolean(payload.needsHumanReview),
+    relatedLaws: payload.relatedLaws ? [.../* @__PURE__ */ new Set([...existing.relatedLaws || [], ...payload.relatedLaws])] : existing.relatedLaws,
+    effectiveDate: payload.effectiveDate || existing.effectiveDate,
+    amendmentStatus: nextAmendmentStatus,
+    status: nextStatus,
+    workflowStatus: nextWorkflow,
+    sourceAuthenticityConfirmed: payload.publishImmediately ? true : existing.sourceAuthenticityConfirmed,
+    lastReviewedAt: now,
+    versions: [...prevVersions, newVersion],
+    reviewHistory: [
+      ...existing.reviewHistory || [],
+      {
+        reviewId: `rev_${Date.now()}`,
+        reviewerUid: payload.uploaderUid,
+        reviewerRole: payload.uploaderRole,
+        reviewerEmail: payload.uploaderEmail,
+        action: "VERSION_ADDED",
+        notes: `Version v${nextNumber} (${newVersion.amendmentType}): ${newVersion.changeNote}`,
+        timestamp: now
+      }
+    ]
+  };
+  updated.authorityTier = inferAuthorityTier(updated.sourceType, updated.status, updated.jurisdiction);
+  updated.searchTokens = buildSearchTokens(updated);
+  localSourcesCache.set(existing.id, updated);
+  checksumIndex.set(payload.sha256Checksum, existing.id);
+  if (chunkReindexerCallback) {
+    chunkReindexerCallback(updated, updated.structuredExtraction?.pageMap);
+  }
+  if (db2) {
+    try {
+      const firestoreSafe = {
+        ...updated,
+        relevantText: updated.relevantText ? updated.relevantText.slice(0, 5e4) : void 0
+      };
+      const col = updated.sourceType === "cassation_decision" ? "cassation_decisions" : "legal_sources";
+      await db2.collection(col).doc(updated.id).set(firestoreSafe, { merge: true });
+    } catch {
+    }
+  }
+  recordAuditEvent(db2, {
+    action: "SOURCE_VERSION_ADDED",
+    sourceId: updated.id,
+    title: updated.title,
+    uid: payload.uploaderUid,
+    email: payload.uploaderEmail,
+    role: payload.uploaderRole,
+    institutionId: updated.institutionId || null,
+    details: `Version v${nextNumber} added (${newVersion.amendmentType}): ${newVersion.changeNote}`
+  });
+  return { ok: true, source: updated, versionNumber: nextNumber };
 }
 async function registerOrGetIngestedSource(db2, payload) {
   if (!isAuthorizedLegalEditor(payload.uploaderRole, payload.uploaderEmail)) {
     throw new Error("UNAUTHORIZED: Caller does not possess legal repository uploader privileges.");
   }
-  const checksum = payload.sha256Checksum || (payload.fileBase64 ? calculateSha256(Buffer.from(payload.fileBase64, "base64")) : calculateSha256(`${payload.title}_${payload.proclamationNumber || payload.decisionNumber}_${payload.relevantText || ""}`));
+  const checksum = payload.sha256Checksum || (payload.fileBase64 ? calculateSha256(Buffer.from(payload.fileBase64, "base64")) : calculateSha256(`${payload.title}_${payload.proclamationNumber || payload.decisionNumber || payload.documentNumber || ""}_${payload.relevantText || ""}`));
+  if (payload.targetSourceId && payload.allowNewVersion) {
+    const versionRes = await createNewLegalSourceVersion(db2, {
+      targetSourceId: payload.targetSourceId,
+      fileName: payload.fileName || "source_document.txt",
+      fileMimeType: payload.fileMimeType || "text/plain",
+      fileSizeBytes: payload.fileSizeBytes || 0,
+      sha256Checksum: checksum,
+      storagePath: `public_legal_repository/${payload.targetSourceId}/${payload.fileName || "source_document.txt"}`,
+      relevantText: payload.relevantText?.trim() || payload.holdingOrRule.trim(),
+      sections: payload.sections,
+      structuredExtraction: payload.structuredExtraction,
+      ocrApplied: payload.ocrApplied,
+      ocrConfidence: payload.ocrConfidence,
+      needsHumanReview: payload.needsHumanReview,
+      changeNote: payload.changeNote || "New version uploaded via ingestion pipeline",
+      relatedLaws: payload.relatedLaws,
+      effectiveDate: payload.effectiveDate,
+      uploaderUid: payload.uploaderUid,
+      uploaderRole: payload.uploaderRole,
+      uploaderEmail: payload.uploaderEmail,
+      publishImmediately: payload.verificationStatus === "VERIFIED"
+    });
+    return {
+      ok: true,
+      sourceId: versionRes.source.id,
+      status: versionRes.source.workflowStatus || "NEEDS_REVIEW",
+      record: versionRes.source
+    };
+  }
   const existingId = checksumIndex.get(checksum);
-  if (existingId) {
+  if (existingId && !payload.allowNewVersion) {
     return {
       ok: false,
       sourceId: existingId,
@@ -16126,7 +16652,9 @@ async function registerOrGetIngestedSource(db2, payload) {
   const sourceId = `src_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const initialVerification = payload.verificationStatus || "UNDER_REVIEW";
-  const initialWorkflow = initialVerification === "VERIFIED" ? "PUBLISHED" : "NEEDS_REVIEW";
+  const initialWorkflow = payload.workflowStatus || (initialVerification === "VERIFIED" ? "PUBLISHED" : payload.ocrApplied && payload.needsHumanReview ? "PENDING_OCR" : "NEEDS_REVIEW");
+  const resolvedDocNumber = payload.documentNumber?.trim() || payload.proclamationNumber?.trim() || payload.decisionNumber?.trim() || "unknown";
+  const parsedTextSections = payload.sections && payload.sections.length > 0 ? payload.sections : payload.relevantText ? parseLegalSectionsFromText(payload.relevantText) : [];
   const initialVersion = {
     versionId: `v1_${Date.now()}`,
     versionNumber: 1,
@@ -16141,15 +16669,17 @@ async function registerOrGetIngestedSource(db2, payload) {
     needsHumanReview: payload.needsHumanReview,
     createdAt: now,
     createdByUid: payload.uploaderUid,
-    changeNote: "Initial ingestion and extraction"
+    createdByEmail: payload.uploaderEmail,
+    amendmentType: "INITIAL",
+    changeNote: payload.changeNote || "Initial ingestion and extraction"
   };
   const initialReview = {
     reviewId: `rev_${Date.now()}`,
     reviewerUid: payload.uploaderUid,
     reviewerRole: payload.uploaderRole,
     reviewerEmail: payload.uploaderEmail,
-    action: "SUBMITTED",
-    notes: "Ingested via SEERAAI Document & Archive Pipeline",
+    action: initialVerification === "VERIFIED" ? "PUBLISHED" : "SUBMITTED",
+    notes: "Ingested via SEERAAI Permanent Document Library Pipeline",
     timestamp: now
   };
   const record = {
@@ -16161,28 +16691,37 @@ async function registerOrGetIngestedSource(db2, payload) {
     sourceType: payload.sourceType,
     category: payload.category,
     jurisdiction: payload.jurisdiction,
-    issuingInstitution: payload.issuingInstitution.trim(),
+    issuingInstitution: payload.issuingInstitution?.trim() || "unknown",
     courtName: payload.courtName?.trim() || payload.structuredExtraction?.courtName,
+    documentNumber: resolvedDocNumber,
     proclamationNumber: payload.proclamationNumber?.trim(),
     decisionNumber: payload.decisionNumber?.trim() || payload.structuredExtraction?.caseNumber,
+    yearOfIssuance: payload.yearOfIssuance ?? "unknown",
     volume: payload.volume?.trim(),
     page: payload.page?.trim(),
     articleNumbers: payload.articleNumbers || payload.structuredExtraction?.relevantArticles || [],
     keywords: payload.keywords || [],
+    relatedLaws: payload.relatedLaws || [],
     legalIssueSummary: payload.legalIssueSummary.trim(),
     holdingOrRule: payload.holdingOrRule.trim(),
     relevantText: payload.relevantText?.trim() || payload.holdingOrRule.trim(),
+    sections: parsedTextSections,
     language: payload.language || "om",
     searchTokens: [],
     officialSourceName: payload.officialSourceName,
     officialSourceUrl: payload.officialSourceUrl,
+    sourceReference: payload.sourceReference || payload.officialSourceName || payload.fileName || "unknown",
     channelHandle: payload.channelHandle,
     telegramPostUrl: payload.telegramPostUrl,
     messageId: payload.messageId,
     fileName: payload.fileName,
+    originalFileReference: initialVersion.storagePath,
+    documentStoragePath: initialVersion.storagePath,
     importDate: payload.importDate || now,
+    uploadDate: now,
     originalDateTime: payload.originalDateTime,
     status: initialVerification,
+    amendmentStatus: payload.amendmentStatus || (initialVerification === "VERIFIED" ? "published" : "unknown"),
     authorityTier: inferAuthorityTier(payload.sourceType, initialVerification, payload.jurisdiction),
     workflowStatus: initialWorkflow,
     sha256Checksum: checksum,
@@ -16192,11 +16731,12 @@ async function registerOrGetIngestedSource(db2, payload) {
     structuredExtraction: payload.structuredExtraction,
     versions: [initialVersion],
     reviewHistory: [initialReview],
-    dateEC: payload.dateEC,
-    dateGC: payload.dateGC,
-    effectiveDate: payload.dateGC || payload.dateEC || payload.originalDateTime?.slice(0, 10),
+    dateEC: payload.dateEC || "unknown",
+    dateGC: payload.dateGC || "unknown",
+    effectiveDate: payload.effectiveDate || payload.dateGC || payload.dateEC || payload.originalDateTime?.slice(0, 10) || "unknown",
     uploaderUid: payload.uploaderUid,
     uploaderRole: payload.uploaderRole,
+    uploaderEmail: payload.uploaderEmail,
     institutionId: payload.institutionId,
     isPublic: payload.isPublic !== false,
     archived: false,
@@ -16215,18 +16755,20 @@ async function registerOrGetIngestedSource(db2, payload) {
       };
       const col = record.sourceType === "cassation_decision" ? "cassation_decisions" : "legal_sources";
       await db2.collection(col).doc(sourceId).set(firestoreSafeRecord);
-      await db2.collection("legal_sources_audit").add({
-        action: "SOURCE_UPLOADED",
-        sourceId,
-        uid: payload.uploaderUid,
-        institutionId: payload.institutionId || null,
-        checksum,
-        timestamp: now
-      });
     } catch (dbErr) {
       console.warn("[registerOrGetIngestedSource] Firestore write notice, cached in-memory:", dbErr);
     }
   }
+  recordAuditEvent(db2, {
+    action: initialVerification === "VERIFIED" ? "SOURCE_UPLOADED_AND_PUBLISHED" : "SOURCE_UPLOADED",
+    sourceId,
+    title: record.title,
+    uid: payload.uploaderUid,
+    email: payload.uploaderEmail,
+    role: payload.uploaderRole,
+    institutionId: payload.institutionId || null,
+    details: `Checksum ${checksum.slice(0, 16)}... | Workflow=${initialWorkflow}`
+  });
   return {
     ok: true,
     sourceId,
@@ -16246,12 +16788,12 @@ async function stageLegalSource(db2, payload) {
     const buf = Buffer.from(payload.fileBase64, "base64");
     checksum = calculateSha256(buf);
   } else {
-    checksum = calculateSha256(`${payload.title}_${payload.proclamationNumber || payload.decisionNumber}_${Date.now()}`);
+    checksum = calculateSha256(`${payload.title}_${payload.proclamationNumber || payload.decisionNumber || payload.documentNumber || ""}_${payload.relevantText || Date.now()}`);
   }
   const res = await registerOrGetIngestedSource(db2, {
     ...payload,
     sha256Checksum: checksum,
-    verificationStatus: "UNDER_REVIEW"
+    verificationStatus: payload.verificationStatus || "UNDER_REVIEW"
   });
   return {
     ok: res.ok,
@@ -16268,22 +16810,8 @@ async function reviewLegalSource(db2, payload) {
   if (!payload.reviewNotes?.trim()) {
     throw new Error("MISSING_NOTES: Review comments and evidence notes are required for this action.");
   }
-  let record = localSourcesCache.get(payload.sourceId);
-  let collectionName = "legal_sources";
-  if (!record && db2) {
-    try {
-      let docSnap = await db2.collection("legal_sources").doc(payload.sourceId).get();
-      if (!docSnap.exists) {
-        docSnap = await db2.collection("cassation_decisions").doc(payload.sourceId).get();
-        collectionName = "cassation_decisions";
-      }
-      if (docSnap.exists) {
-        record = docSnap.data();
-      }
-    } catch (e) {
-      console.warn("[reviewLegalSource] Firestore lookup notice:", e);
-    }
-  }
+  let record = await getLegalSourceById(db2, payload.sourceId) || void 0;
+  let collectionName = record?.sourceType === "cassation_decision" ? "cassation_decisions" : "legal_sources";
   if (!record) {
     throw new Error(`NOT_FOUND: Legal source ${payload.sourceId} does not exist.`);
   }
@@ -16296,34 +16824,65 @@ async function reviewLegalSource(db2, payload) {
   let nextStatus = record.workflowStatus || "NEEDS_REVIEW";
   let nextVerification = record.status || "UNDER_REVIEW";
   let isAuthentic = record.sourceAuthenticityConfirmed || false;
+  let reviewAction = "UPDATED";
   switch (payload.action) {
     case "APPROVE":
       nextStatus = "APPROVED";
       nextVerification = "UNDER_REVIEW";
+      reviewAction = "APPROVED";
       break;
     case "PUBLISH":
-      if (record.workflowStatus !== "APPROVED" && record.workflowStatus !== "NEEDS_REVIEW") {
-        throw new Error(`INVALID_TRANSITION: Cannot publish a document from status ${record.workflowStatus}. Must be APPROVED first.`);
+      if (record.workflowStatus !== "APPROVED" && record.workflowStatus !== "NEEDS_REVIEW" && record.workflowStatus !== "PENDING_OCR" && record.workflowStatus !== "NEEDS_CORRECTION") {
+        throw new Error(`INVALID_TRANSITION: Cannot publish a document from status ${record.workflowStatus}.`);
       }
       nextStatus = "PUBLISHED";
       nextVerification = "VERIFIED";
+      record.amendmentStatus = "published";
+      record.needsHumanReview = false;
       isAuthentic = true;
       record.verifiedBy = payload.reviewerUid;
       record.verifiedAt = now;
+      reviewAction = "PUBLISHED";
       break;
     case "REJECT":
       nextStatus = "REJECTED";
       nextVerification = "REJECTED";
       isAuthentic = false;
+      reviewAction = "REJECTED";
       break;
     case "REQUEST_CORRECTION":
       nextStatus = "NEEDS_CORRECTION";
       nextVerification = "UNDER_REVIEW";
+      reviewAction = "NEEDS_CORRECTION";
+      break;
+    case "MARK_AMENDED":
+      nextStatus = "AMENDED";
+      nextVerification = "AMENDED";
+      record.amendmentStatus = "amended";
+      isAuthentic = true;
+      reviewAction = "MARKED_AMENDED";
+      break;
+    case "MARK_REPEALED":
+      nextStatus = "REPEALED";
+      nextVerification = "REPEALED";
+      record.amendmentStatus = "repealed";
+      record.repealDate = now.slice(0, 10);
+      reviewAction = "MARKED_REPEALED";
+      break;
+    case "MARK_SUPERSEDED":
+      nextStatus = "SUPERSEDED";
+      nextVerification = "SUPERSEDED";
+      record.amendmentStatus = "superseded";
+      if (payload.supersededBy?.trim()) {
+        record.supersededBy = payload.supersededBy.trim();
+      }
+      reviewAction = "MARKED_SUPERSEDED";
       break;
     case "ARCHIVE":
       nextStatus = "ARCHIVED";
       nextVerification = "ARCHIVED";
       record.archived = true;
+      reviewAction = "ARCHIVED";
       break;
   }
   const reviewEntry = {
@@ -16331,7 +16890,7 @@ async function reviewLegalSource(db2, payload) {
     reviewerUid: payload.reviewerUid,
     reviewerRole: payload.reviewerRole,
     reviewerEmail: payload.reviewerEmail,
-    action: payload.action === "APPROVE" ? "APPROVED" : payload.action === "PUBLISH" ? "PUBLISHED" : payload.action === "REJECT" ? "REJECTED" : payload.action === "REQUEST_CORRECTION" ? "NEEDS_CORRECTION" : "ARCHIVED",
+    action: reviewAction,
     notes: payload.reviewNotes.trim(),
     timestamp: now
   };
@@ -16342,49 +16901,45 @@ async function reviewLegalSource(db2, payload) {
   record.lastReviewedAt = now;
   record.reviewHistory = [...record.reviewHistory || [], reviewEntry];
   localSourcesCache.set(payload.sourceId, record);
+  if (chunkReindexerCallback) {
+    chunkReindexerCallback(record, record.structuredExtraction?.pageMap);
+  }
   if (db2) {
     try {
       await db2.collection(collectionName).doc(payload.sourceId).set(record, { merge: true });
-      await db2.collection("legal_sources_audit").add({
-        action: `SOURCE_${payload.action}`,
-        sourceId: payload.sourceId,
-        reviewerUid: payload.reviewerUid,
-        status: nextStatus,
-        notes: payload.reviewNotes,
-        timestamp: now
-      });
     } catch (dbErr) {
       console.warn("[reviewLegalSource] Firestore update notice:", dbErr);
     }
   }
+  recordAuditEvent(db2, {
+    action: `SOURCE_${payload.action}`,
+    sourceId: payload.sourceId,
+    title: record.title,
+    uid: payload.reviewerUid,
+    email: payload.reviewerEmail,
+    role: payload.reviewerRole,
+    institutionId: record.institutionId || null,
+    details: `${nextStatus}: ${payload.reviewNotes.trim()}`
+  });
   return {
     ok: true,
     sourceId: payload.sourceId,
     status: nextStatus,
-    message: `Legal source status successfully transitioned to ${nextStatus}.`
+    message: `Legal source status successfully transitioned to ${nextStatus}.`,
+    source: record
   };
 }
 async function updateLegalSourceMetadata(db2, payload) {
   if (!isAuthorizedLegalEditor(payload.editorRole, payload.editorEmail)) {
     throw new Error("UNAUTHORIZED: Caller lacks metadata update permission.");
   }
-  let record = localSourcesCache.get(payload.sourceId);
-  let collectionName = "legal_sources";
-  if (!record && db2) {
-    try {
-      let snap = await db2.collection("legal_sources").doc(payload.sourceId).get();
-      if (!snap.exists) {
-        snap = await db2.collection("cassation_decisions").doc(payload.sourceId).get();
-        collectionName = "cassation_decisions";
-      }
-      if (snap.exists) record = snap.data();
-    } catch {
-    }
-  }
+  const record = await getLegalSourceById(db2, payload.sourceId);
   if (!record) {
     throw new Error(`NOT_FOUND: Legal source ${payload.sourceId} does not exist.`);
   }
+  const collectionName = record.sourceType === "cassation_decision" ? "cassation_decisions" : "legal_sources";
   const now = (/* @__PURE__ */ new Date()).toISOString();
+  const nextRelevantText = typeof payload.relevantText === "string" && payload.relevantText.trim().length > 0 ? payload.relevantText.trim() : record.relevantText;
   const updated = {
     ...record,
     title: payload.title?.trim() || record.title,
@@ -16393,27 +16948,46 @@ async function updateLegalSourceMetadata(db2, payload) {
     jurisdiction: payload.jurisdiction ?? record.jurisdiction,
     issuingInstitution: payload.issuingInstitution?.trim() || record.issuingInstitution,
     courtName: payload.courtName?.trim() ?? record.courtName,
+    documentNumber: payload.documentNumber?.trim() ?? record.documentNumber,
     proclamationNumber: payload.proclamationNumber?.trim() ?? record.proclamationNumber,
     decisionNumber: payload.decisionNumber?.trim() ?? record.decisionNumber,
+    yearOfIssuance: payload.yearOfIssuance !== void 0 ? payload.yearOfIssuance : record.yearOfIssuance,
     volume: payload.volume?.trim() ?? record.volume,
     page: payload.page?.trim() ?? record.page,
     articleNumbers: payload.articleNumbers ?? record.articleNumbers,
     keywords: payload.keywords ?? record.keywords,
+    relatedLaws: payload.relatedLaws ?? record.relatedLaws,
     legalIssueSummary: payload.legalIssueSummary?.trim() || record.legalIssueSummary,
     holdingOrRule: payload.holdingOrRule?.trim() || record.holdingOrRule,
+    relevantText: nextRelevantText,
+    sections: payload.sections ?? (typeof payload.relevantText === "string" && payload.relevantText.trim().length > 0 ? parseLegalSectionsFromText(payload.relevantText) : record.sections),
+    language: payload.language ?? record.language,
     dateEC: payload.dateEC ?? record.dateEC,
     dateGC: payload.dateGC ?? record.dateGC,
-    effectiveDate: payload.dateGC || payload.dateEC || record.effectiveDate,
+    effectiveDate: payload.effectiveDate || payload.dateGC || payload.dateEC || record.effectiveDate,
     officialSourceName: payload.officialSourceName ?? record.officialSourceName,
     officialSourceUrl: payload.officialSourceUrl ?? record.officialSourceUrl,
+    sourceReference: payload.sourceReference ?? record.sourceReference,
     status: payload.status ?? record.status,
+    amendmentStatus: payload.amendmentStatus ?? record.amendmentStatus,
+    supersededBy: payload.supersededBy ?? record.supersededBy,
     lastReviewedAt: now
   };
   if (payload.status === "VERIFIED") {
     updated.sourceAuthenticityConfirmed = true;
     updated.workflowStatus = "PUBLISHED";
+    updated.amendmentStatus = updated.amendmentStatus && updated.amendmentStatus !== "unknown" ? updated.amendmentStatus : "published";
     updated.verifiedBy = payload.editorUid;
     updated.verifiedAt = now;
+  } else if (payload.status === "AMENDED") {
+    updated.workflowStatus = "AMENDED";
+    updated.amendmentStatus = "amended";
+  } else if (payload.status === "REPEALED") {
+    updated.workflowStatus = "REPEALED";
+    updated.amendmentStatus = "repealed";
+  } else if (payload.status === "SUPERSEDED") {
+    updated.workflowStatus = "SUPERSEDED";
+    updated.amendmentStatus = "superseded";
   }
   updated.authorityTier = inferAuthorityTier(updated.sourceType, updated.status, updated.jurisdiction);
   updated.searchTokens = buildSearchTokens(updated);
@@ -16425,23 +16999,30 @@ async function updateLegalSourceMetadata(db2, payload) {
       reviewerRole: payload.editorRole,
       reviewerEmail: payload.editorEmail,
       action: "UPDATED",
-      notes: payload.changeNote?.trim() || "Metadata updated by authorized legal editor.",
+      notes: payload.changeNote?.trim() || "Metadata / extracted text updated by authorized legal editor.",
       timestamp: now
     }
   ];
   localSourcesCache.set(payload.sourceId, updated);
+  if (chunkReindexerCallback) {
+    chunkReindexerCallback(updated, updated.structuredExtraction?.pageMap);
+  }
   if (db2) {
     try {
       await db2.collection(collectionName).doc(payload.sourceId).set(updated, { merge: true });
-      await db2.collection("legal_sources_audit").add({
-        action: "SOURCE_METADATA_UPDATED",
-        sourceId: payload.sourceId,
-        uid: payload.editorUid,
-        timestamp: now
-      });
     } catch {
     }
   }
+  recordAuditEvent(db2, {
+    action: "SOURCE_METADATA_UPDATED",
+    sourceId: payload.sourceId,
+    title: updated.title,
+    uid: payload.editorUid,
+    email: payload.editorEmail,
+    role: payload.editorRole,
+    institutionId: updated.institutionId || null,
+    details: payload.changeNote?.trim() || "Metadata updated"
+  });
   return { ok: true, source: updated };
 }
 async function getLegalSourceById(db2, sourceId) {
@@ -16453,7 +17034,11 @@ async function getLegalSourceById(db2, sourceId) {
       if (!snap.exists) {
         snap = await db2.collection("cassation_decisions").doc(sourceId).get();
       }
-      if (snap.exists) return { id: snap.id, ...snap.data() };
+      if (snap.exists) {
+        const rec = { id: snap.id, ...snap.data() };
+        localSourcesCache.set(rec.id, rec);
+        return rec;
+      }
     } catch {
     }
   }
@@ -16488,10 +17073,14 @@ async function listWorkflowLegalSources(db2, filters) {
       }
     }
     if (filters?.status && filters.status !== "ALL") {
-      if (filters.status === "VERIFIED") {
-        if (s.status !== "VERIFIED" && s.workflowStatus !== "PUBLISHED") return false;
+      if (filters.status === "VERIFIED" || filters.status === "PUBLISHED") {
+        if (s.status !== "VERIFIED" && s.workflowStatus !== "PUBLISHED" && s.status !== "AMENDED") return false;
       } else if (filters.status === "UNVERIFIED") {
         if (s.status === "VERIFIED" && s.workflowStatus === "PUBLISHED") return false;
+      } else if (filters.status === "PENDING_OCR") {
+        if (s.workflowStatus !== "PENDING_OCR" && !(s.ocrApplied && s.needsHumanReview && s.status !== "VERIFIED")) {
+          return false;
+        }
       } else if (s.workflowStatus !== filters.status && s.status !== filters.status) {
         return false;
       }
@@ -16507,7 +17096,7 @@ async function listWorkflowLegalSources(db2, filters) {
     }
     if (filters?.searchTerm?.trim()) {
       const term = filters.searchTerm.toLowerCase().trim();
-      const match = s.title.toLowerCase().includes(term) || s.proclamationNumber && s.proclamationNumber.toLowerCase().includes(term) || s.decisionNumber && s.decisionNumber.toLowerCase().includes(term) || s.courtName && s.courtName.toLowerCase().includes(term) || s.keywords && s.keywords.some((k) => k.toLowerCase().includes(term)) || s.legalIssueSummary.toLowerCase().includes(term);
+      const match = s.title.toLowerCase().includes(term) || s.documentNumber && s.documentNumber.toLowerCase().includes(term) || s.proclamationNumber && s.proclamationNumber.toLowerCase().includes(term) || s.decisionNumber && s.decisionNumber.toLowerCase().includes(term) || s.courtName && s.courtName.toLowerCase().includes(term) || s.issuingInstitution && s.issuingInstitution.toLowerCase().includes(term) || s.keywords && s.keywords.some((k) => k.toLowerCase().includes(term)) || s.legalIssueSummary.toLowerCase().includes(term) || s.relevantText && s.relevantText.toLowerCase().includes(term);
       if (!match) return false;
     }
     return true;
@@ -16516,13 +17105,14 @@ async function listWorkflowLegalSources(db2, filters) {
 
 // src/server/legal/documentIngestionPipeline.ts
 import crypto2 from "node:crypto";
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import os from "node:os";
-import path2 from "node:path";
+import path3 from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import { getApps as getAdminApps2 } from "firebase-admin/app";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+import JSZip from "jszip";
 
 // src/server/legal/questionUnderstanding.ts
 var LEGAL_CONCEPT_GRAPH = [
@@ -17064,7 +17654,7 @@ var LEGAL_CONCEPT_GRAPH = [
     om: [
       "gibira",
       "taaksii",
-      "galiiwwan",
+      "abbaa taayitaa galiiwwanii",
       "gumuruka",
       "kaffaltii gibiraa",
       "983/2016"
@@ -17127,11 +17717,14 @@ var LEGAL_CONCEPT_GRAPH = [
       "balleessaa",
       "beenyaa miidhaa",
       "beenyaa du'aa",
+      "beenyaa qallaba",
+      "qallaba daa'imaa",
       "beenyaa hamilee",
       "baasii awwaalchaa",
       "baasii yaalaa",
       "qalkaba",
       "qallaba",
+      "galii du'aa",
       "bineensa",
       "kanniisa",
       "cinninsa",
@@ -17139,11 +17732,16 @@ var LEGAL_CONCEPT_GRAPH = [
       "2027",
       "2035",
       "2071",
+      "2090",
+      "2091",
+      "2092",
       "2095",
+      "2102",
       "2146",
       "2147",
       "itti gaafatamummaa",
-      "balaa"
+      "balaa",
+      "799/2005"
     ],
     am: [
       "\u12A8\u12CD\u120D \u12CD\u132D \u1283\u120B\u134A\u1290\u1275",
@@ -17156,9 +17754,12 @@ var LEGAL_CONCEPT_GRAPH = [
       "\u12E8\u1215\u12AD\u121D\u1293 \u12C8\u132A",
       "\u12E8\u121E\u122B\u120D \u12AB\u1233",
       "\u1240\u1208\u1265",
+      "\u12E8\u120D\u1305 \u1240\u1208\u1265",
       "\u12A5\u1295\u1235\u1233",
       "\u1295\u1265",
       "2071",
+      "2091",
+      "2092",
       "2095",
       "2146",
       "2147"
@@ -17173,11 +17774,13 @@ var LEGAL_CONCEPT_GRAPH = [
       "animal liability",
       "bee sting",
       "wrongful death",
+      "death compensation",
       "fatal injury",
       "funeral expenses",
       "medical expenses",
       "moral damages",
       "dependents maintenance",
+      "child maintenance",
       "compensation for injury"
     ]
   },
@@ -17358,7 +17961,12 @@ function expandLegalSynonymsAndConcepts(queryText) {
   const domains = [];
   const synSet = /* @__PURE__ */ new Set();
   const termSet = /* @__PURE__ */ new Set();
+  const hasExplicitInheritanceTerms = /\b(dhaala|dhaaltuu|dhaaltota|dhaaltummaa|dhaamoo|qabeenya dhaalaa|mirga dhaalaa|inherit|inheritance|succession|heir|estate|testament|will)\b/i.test(normalized) || /(ውርስ|ወራሽ|ኑዛዜ)/.test(queryText);
+  const hasWrongfulDeathOrMaintenanceTortTerms = /(beenyaa\s+du\s*a|beenyaa\s+du'aa|qallaba\s+daa|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/i.test(queryText) || /(beenyaa\s+du\s*aa|qallaba)/.test(normalized);
   for (const node of LEGAL_CONCEPT_GRAPH) {
+    if (node.concept === "inheritance_succession" && hasWrongfulDeathOrMaintenanceTortTerms && !hasExplicitInheritanceTerms) {
+      continue;
+    }
     const allTerms = [...node.om, ...node.am, ...node.en];
     const matchedTerms = allTerms.filter((t) => {
       const tNorm = normalizeLegalText(t);
@@ -17551,7 +18159,43 @@ ${args.facts || ""}`.trim();
 
 // src/server/legal/documentIngestionPipeline.ts
 var OCR_MODEL = "gemini-4-hydrogen";
-var STAGING_DIR = path2.join(os.tmpdir(), "seeraai-legal-storage");
+var STAGING_DIR = path3.join(os.tmpdir(), "seeraai-legal-storage");
+var DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+var configuredMaxUploadBytes = Number(process.env.SEERAAI_MAX_UPLOAD_BYTES || DEFAULT_MAX_UPLOAD_BYTES);
+function getMaxUploadBytes() {
+  return configuredMaxUploadBytes;
+}
+function setMaxUploadBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 1024 || bytes > 100 * 1024 * 1024) {
+    throw new Error("INVALID_MAX_UPLOAD_BYTES: Limit must be between 1KB and 100MB.");
+  }
+  configuredMaxUploadBytes = Math.floor(bytes);
+  return configuredMaxUploadBytes;
+}
+var SUPPORTED_UPLOAD_EXTENSIONS = /* @__PURE__ */ new Set([
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".txt",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".tiff",
+  ".tif",
+  ".xlsx",
+  ".xls",
+  ".pptx",
+  ".ppt",
+  ".html",
+  ".htm",
+  ".md"
+]);
+function isAllowedUploadFile(fileName, mimeType) {
+  const ext = path3.extname(fileName || "").toLowerCase();
+  if (ext && SUPPORTED_UPLOAD_EXTENSIONS.has(ext)) return true;
+  const mime = (mimeType || "").toLowerCase();
+  return mime.includes("pdf") || mime.includes("word") || mime.includes("msword") || mime.includes("spreadsheet") || mime.includes("ms-excel") || mime.includes("presentation") || mime.includes("ms-powerpoint") || mime.startsWith("text/") || mime.startsWith("image/");
+}
 var ingestionJobs = /* @__PURE__ */ new Map();
 var indexedChunksBySource = /* @__PURE__ */ new Map();
 var rawBinaryFiles = /* @__PURE__ */ new Map();
@@ -17588,8 +18232,8 @@ function getAiClient() {
   });
 }
 function ensureStagingDir() {
-  if (!fs2.existsSync(STAGING_DIR)) {
-    fs2.mkdirSync(STAGING_DIR, { recursive: true });
+  if (!fs3.existsSync(STAGING_DIR)) {
+    fs3.mkdirSync(STAGING_DIR, { recursive: true });
   }
 }
 async function persistBinaryOutOfFirestore(sourceId, fileName, mimeType, buffer) {
@@ -17608,8 +18252,8 @@ async function persistBinaryOutOfFirestore(sourceId, fileName, mimeType, buffer)
     console.warn("[DocumentIngestion] Cloud Storage bucket upload skipped, staged locally:", err instanceof Error ? err.message : err);
   }
   ensureStagingDir();
-  const diskPath = path2.join(STAGING_DIR, `${sourceId}_${safeName}`);
-  fs2.writeFileSync(diskPath, buffer);
+  const diskPath = path3.join(STAGING_DIR, `${sourceId}_${safeName}`);
+  fs3.writeFileSync(diskPath, buffer);
   rawBinaryFiles.set(sourceId, { fileName: safeName, mimeType, diskPath });
   return storagePath;
 }
@@ -17665,6 +18309,28 @@ async function runImageOcrWithGemini(buffer, mimeType, pageHint) {
     };
   }
 }
+function decodeXmlEntities(xml) {
+  return xml.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec))).replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+function extractPrintableLegacyRuns(buffer) {
+  const utf16Runs = buffer.toString("utf16le").match(/[\x20-\x7E\u1200-\u137F\u00C0-\u024F]{6,}/g) || [];
+  const latinRuns = buffer.toString("latin1").match(/[A-Za-z0-9.,:;()'"/\-\s]{12,}/g) || [];
+  const merged = [...utf16Runs, ...latinRuns].map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 8 && !/^(Root Entry|WordDocument|Workbook|PowerPoint Document|SummaryInformation)/i.test(s));
+  return [...new Set(merged)].join("\n").slice(0, 8e4).trim();
+}
+function detectDocumentLanguage2(text) {
+  const sample = (text || "").slice(0, 6e3);
+  const geezMatches = sample.match(/[\u1200-\u137F]/g) || [];
+  if (geezMatches.length >= 12) {
+    return "am";
+  }
+  const lower = sample.toLowerCase();
+  const oromoHits = (lower.match(/\b(qabiyyee|keewwata|keeyyata|labsii|qajeelfama|dambii|mana murtii|oromiyaa|lafa|baadiyyaa|magaalaa|bara|lakk|akkaataa|bu'uura|irratti|keessatti|murteessuu|iyyannoo|waraqaa ragaa)\b/g) || []).length;
+  if (oromoHits >= 2) {
+    return "om";
+  }
+  return "en";
+}
 function stripHtmlClean(html) {
   return html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<(br|p|div|li|tr|h[1-6])[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -17718,6 +18384,8 @@ function extractStructuredLegalEntities(pages, ocrApplied, avgOcrConfidence) {
   }
   const { detectedConcepts } = expandLegalSynonymsAndConcepts(fullText);
   const needsHumanReview = pages.some((p) => p.needsHumanReview) || fullText.trim().length < 25;
+  const sections = parseLegalSectionsFromText(fullText);
+  const detectedLanguage = detectDocumentLanguage2(fullText);
   return {
     courtName: courtMatch?.[0]?.trim(),
     caseNumber: caseMatch?.[1]?.trim(),
@@ -17734,6 +18402,8 @@ function extractStructuredLegalEntities(pages, ocrApplied, avgOcrConfidence) {
     relevantArticles: [...articles],
     pageCount: pages.length,
     pageMap: pages,
+    sections,
+    detectedLanguage,
     ocrApplied,
     ocrConfidence: avgOcrConfidence,
     needsHumanReview,
@@ -17863,7 +18533,7 @@ ${p.text}`).join("\n\n").trim();
       }
     }
   }
-  if (mime.includes("wordprocessingml") || lowerName.endsWith(".docx") || lowerName.endsWith(".doc")) {
+  if (mime.includes("wordprocessingml") || mime === "application/msword" || lowerName.endsWith(".docx") || lowerName.endsWith(".doc")) {
     try {
       const res = await mammoth.extractRawText({ buffer: args.buffer });
       const text = (res.value || "").trim();
@@ -17881,14 +18551,166 @@ ${p.text}`).join("\n\n").trim();
         structure: structure2
       };
     } catch (err) {
+      if (lowerName.endsWith(".doc") || mime === "application/msword") {
+        const legacyText = extractPrintableLegacyRuns(args.buffer);
+        const pages3 = splitTextIntoLogicalPages(legacyText);
+        const structure3 = extractStructuredLegalEntities(pages3, false, legacyText.length > 30 ? 0.55 : 0.15);
+        structure3.warnings.push("Legacy binary .doc format detected; extracted printable text requires admin inspection before publication.");
+        return {
+          text: legacyText,
+          pages: pages3,
+          ocrApplied: false,
+          ocrConfidence: legacyText.length > 30 ? 0.55 : 0.15,
+          needsHumanReview: true,
+          structure: structure3
+        };
+      }
       const pages2 = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
       const structure2 = extractStructuredLegalEntities(pages2, false, 0.1);
       structure2.warnings.push(`DOCX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
       return { text: "", pages: pages2, ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true, structure: structure2 };
     }
   }
+  if (mime.includes("spreadsheetml") || mime.includes("ms-excel") || lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls")) {
+    if (lowerName.endsWith(".xlsx") || mime.includes("spreadsheetml")) {
+      try {
+        const zip = await JSZip.loadAsync(args.buffer);
+        const sharedStrings = [];
+        const ssFile = zip.file("xl/sharedStrings.xml");
+        if (ssFile) {
+          const ssXml = await ssFile.async("string");
+          const siBlocks = ssXml.match(/<si[\s\S]*?<\/si>/g) || [];
+          for (const si of siBlocks) {
+            const texts = [...si.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((m) => decodeXmlEntities(m[1]));
+            sharedStrings.push(texts.join(""));
+          }
+        }
+        const sheetNames = Object.keys(zip.files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(n)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+        const pages2 = [];
+        for (let i = 0; i < sheetNames.length; i++) {
+          const xml = await zip.file(sheetNames[i]).async("string");
+          const rows = xml.match(/<row[\s\S]*?<\/row>/g) || [];
+          const rowLines = [];
+          for (const row of rows) {
+            const cells = row.match(/<c[\s\S]*?<\/c>/g) || [];
+            const vals = [];
+            for (const cell of cells) {
+              const isShared = /\bt="s"/.test(cell);
+              const inlineM = cell.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>[\s\S]*?<\/is>/);
+              const valM = cell.match(/<v>([\s\S]*?)<\/v>/);
+              if (inlineM) {
+                vals.push(decodeXmlEntities(inlineM[1]).trim());
+              } else if (valM) {
+                const rawVal = valM[1].trim();
+                if (isShared) {
+                  const idx = parseInt(rawVal, 10);
+                  vals.push((sharedStrings[idx] || "").trim());
+                } else {
+                  vals.push(decodeXmlEntities(rawVal));
+                }
+              }
+            }
+            const line = vals.filter(Boolean).join(" | ").trim();
+            if (line) rowLines.push(line);
+          }
+          pages2.push({
+            pageNumber: i + 1,
+            text: rowLines.join("\n"),
+            ocrApplied: false,
+            ocrConfidence: 0.95,
+            needsHumanReview: rowLines.length === 0
+          });
+        }
+        const combinedText = pages2.map((p) => `[Page ${p.pageNumber}]
+${p.text}`).join("\n\n").trim();
+        const structure2 = extractStructuredLegalEntities(pages2, false, 0.95);
+        return {
+          text: combinedText,
+          pages: pages2,
+          ocrApplied: false,
+          ocrConfidence: 0.95,
+          needsHumanReview: combinedText.length < 15,
+          structure: structure2
+        };
+      } catch (err) {
+        const pages2 = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
+        const structure2 = extractStructuredLegalEntities(pages2, false, 0.1);
+        structure2.warnings.push(`XLSX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
+        return { text: "", pages: pages2, ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true, structure: structure2 };
+      }
+    } else {
+      const legacyText = extractPrintableLegacyRuns(args.buffer);
+      const pages2 = splitTextIntoLogicalPages(legacyText);
+      const structure2 = extractStructuredLegalEntities(pages2, false, legacyText.length > 20 ? 0.5 : 0.15);
+      structure2.warnings.push("Legacy binary .xls format detected; extracted spreadsheet text requires admin verification.");
+      return {
+        text: legacyText,
+        pages: pages2,
+        ocrApplied: false,
+        ocrConfidence: legacyText.length > 20 ? 0.5 : 0.15,
+        needsHumanReview: true,
+        structure: structure2
+      };
+    }
+  }
+  if (mime.includes("presentationml") || mime.includes("ms-powerpoint") || lowerName.endsWith(".pptx") || lowerName.endsWith(".ppt")) {
+    if (lowerName.endsWith(".pptx") || mime.includes("presentationml")) {
+      try {
+        const zip = await JSZip.loadAsync(args.buffer);
+        const slideFiles = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/i.test(n)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+        const pages2 = [];
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xml = await zip.file(slideFiles[i]).async("string");
+          const paragraphs = xml.match(/<a:p[\s\S]*?<\/a:p>/g) || [];
+          const lines = [];
+          for (const p of paragraphs) {
+            const runs = [...p.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => decodeXmlEntities(m[1]));
+            const line = runs.join("").trim();
+            if (line) lines.push(line);
+          }
+          pages2.push({
+            pageNumber: i + 1,
+            text: lines.join("\n"),
+            ocrApplied: false,
+            ocrConfidence: 0.96,
+            needsHumanReview: lines.length === 0
+          });
+        }
+        const combinedText = pages2.map((p) => `[Page ${p.pageNumber}]
+${p.text}`).join("\n\n").trim();
+        const structure2 = extractStructuredLegalEntities(pages2, false, 0.96);
+        return {
+          text: combinedText,
+          pages: pages2,
+          ocrApplied: false,
+          ocrConfidence: 0.96,
+          needsHumanReview: combinedText.length < 15,
+          structure: structure2
+        };
+      } catch (err) {
+        const pages2 = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
+        const structure2 = extractStructuredLegalEntities(pages2, false, 0.1);
+        structure2.warnings.push(`PPTX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
+        return { text: "", pages: pages2, ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true, structure: structure2 };
+      }
+    } else {
+      const legacyText = extractPrintableLegacyRuns(args.buffer);
+      const pages2 = splitTextIntoLogicalPages(legacyText);
+      const structure2 = extractStructuredLegalEntities(pages2, false, legacyText.length > 20 ? 0.5 : 0.15);
+      structure2.warnings.push("Legacy binary .ppt format detected; extracted slide text requires admin verification.");
+      return {
+        text: legacyText,
+        pages: pages2,
+        ocrApplied: false,
+        ocrConfidence: legacyText.length > 20 ? 0.5 : 0.15,
+        needsHumanReview: true,
+        structure: structure2
+      };
+    }
+  }
   if (mime.startsWith("image/") || /\.(png|jpe?g|webp|tiff?)$/i.test(lowerName)) {
-    const ocr = await runImageOcrWithGemini(args.buffer, mime || "image/png", 1);
+    const inferredMime = mime && mime !== "application/octet-stream" ? mime : lowerName.endsWith(".png") ? "image/png" : /\.tiff?$/i.test(lowerName) ? "image/tiff" : "image/jpeg";
+    const ocr = await runImageOcrWithGemini(args.buffer, inferredMime, 1);
     const pages2 = [
       {
         pageNumber: 1,
@@ -17952,8 +18774,9 @@ function splitTextIntoLogicalPages(text) {
 function indexSourceChunks(source, pages) {
   const version = bumpIndexVersion();
   const chunks = [];
-  for (const p of pages) {
-    const paragraphs = p.text.split(/\n{2,}|(?=\n?(?:Kwt\.?|Keeyyata|Article)\s+\d+)/i).map((s) => s.trim()).filter((s) => s.length >= 15);
+  const effectivePages = pages && pages.length > 0 ? pages : splitTextIntoLogicalPages(source.relevantText || source.holdingOrRule || source.legalIssueSummary || "");
+  for (const p of effectivePages) {
+    const paragraphs = p.text.split(/\n{2,}|(?=\n?(?:Boqonnaa|Chapter|Kutaa|Kwt\.?|Keeyyata|Keewwata|Article|አንቀጽ|\d{1,3}\))\s+)/i).map((s) => s.trim()).filter((s) => s.length >= 15);
     const blocks = paragraphs.length > 0 ? paragraphs : p.text.trim() ? [p.text.trim()] : [];
     blocks.forEach((block, sIdx) => {
       const tokens = [
@@ -17984,19 +18807,47 @@ function indexSourceChunks(source, pages) {
   indexedChunksBySource.set(source.id, chunks);
   return chunks;
 }
+registerChunkReindexer((source, pages) => {
+  indexSourceChunks(source, pages);
+});
+for (const preloaded of getLocalCachedLegalSources()) {
+  indexSourceChunks(preloaded);
+}
 function mapCategoryToSourceType(category, fallback) {
   if (fallback) return fallback;
   if (!category) return "other";
   switch (category) {
+    case "Federal Constitution":
+      return "constitution";
+    case "Federal Laws and Proclamations":
+    case "Federal Proclamations":
+    case "Oromia Regional Laws":
+      return "proclamation";
+    case "Federal Regulations":
+    case "Oromia Regional Laws and Regulations":
+    case "Oromia Regional Regulations":
+      return "regulation";
+    case "Federal Directives":
+    case "Oromia Regional Directives":
+      return "directive";
     case "Federal Supreme Court Cassation Decisions":
+    case "Federal Cassation Decisions":
       return "cassation_decision";
     case "Oromia Supreme Court Decisions":
     case "Oromia High Court Decisions":
+    case "Oromia Court Decisions":
       return "court_decision";
-    case "Federal Laws and Proclamations":
-      return "proclamation";
-    case "Oromia Regional Laws and Regulations":
-      return "regulation";
+    case "Court Judgments":
+      return "court_judgment";
+    case "Legal Textbooks":
+      return "legal_textbook";
+    case "Legal Research Papers":
+      return "research_paper";
+    case "Land Administration Documents":
+      return "land_administration";
+    case "Evidence and Legal Reference Documents":
+    case "Evidence and Procedure":
+      return "evidence_reference";
     case "Civil Code and Civil Procedure Materials":
       return "civil_code";
     case "Criminal Code and Criminal Procedure Materials":
@@ -18009,9 +18860,15 @@ async function ingestUploadedDocument(db2, input) {
   if (!isAuthorizedLegalEditor(input.uploaderRole, input.uploaderEmail)) {
     throw new Error("UNAUTHORIZED: Caller lacks authorized legal knowledge uploader privileges.");
   }
+  if (!isAllowedUploadFile(input.fileName, input.mimeType)) {
+    throw new Error(`UNSUPPORTED_FILE_TYPE: File "${input.fileName}" (${input.mimeType}) is not an allowed legal document format.`);
+  }
   const buffer = input.fileBase64 ? Buffer.from(input.fileBase64, "base64") : Buffer.from(input.textContent || "", "utf8");
   if (buffer.length === 0) {
     throw new Error("EMPTY_DOCUMENT: Uploaded file or text content is empty.");
+  }
+  if (buffer.length > configuredMaxUploadBytes) {
+    throw new Error(`FILE_TOO_LARGE: File exceeds configured maximum size (${Math.round(configuredMaxUploadBytes / (1024 * 1024))}MB).`);
   }
   const checksum = calculateSha256(buffer);
   const jobId = `job_${Date.now()}_${crypto2.randomBytes(3).toString("hex")}`;
@@ -18066,32 +18923,40 @@ async function ingestUploadedDocument(db2, input) {
     const effectiveTitle = (input.title || extraction.structure.courtName || job.fileName).trim();
     const resolvedSourceType = mapCategoryToSourceType(input.category, input.sourceType);
     const resolvedJurisdiction = input.jurisdiction === "oromia" || /oromia|oromiyaa|caffee/i.test(effectiveTitle + " " + (input.issuingInstitution || "")) ? "oromia" : "federal";
+    const resolvedLanguage = input.language || extraction.structure.detectedLanguage || "om";
     const staged = await registerOrGetIngestedSource(db2, {
       title: effectiveTitle,
       sourceType: resolvedSourceType,
       category: input.category,
       jurisdiction: resolvedJurisdiction,
-      issuingInstitution: input.issuingInstitution?.trim() || extraction.structure.courtName || (resolvedJurisdiction === "oromia" ? "Oromia Regional Institution" : "FDRE Federal Institution"),
+      issuingInstitution: input.issuingInstitution?.trim() || extraction.structure.courtName || "unknown",
       courtName: input.courtName || extraction.structure.courtName,
+      documentNumber: input.documentNumber || input.proclamationNumber || input.caseNumber || extraction.structure.caseNumber || "unknown",
       proclamationNumber: input.proclamationNumber,
       decisionNumber: input.caseNumber || extraction.structure.caseNumber,
+      yearOfIssuance: input.yearOfIssuance ?? "unknown",
       volume: input.volume,
       page: input.page || (extraction.pages.length > 0 ? `1-${extraction.pages.length}` : void 0),
       articleNumbers: input.articleNumbers && input.articleNumbers.length > 0 ? input.articleNumbers : extraction.structure.relevantArticles,
       keywords: [.../* @__PURE__ */ new Set([...input.keywords || [], ...extraction.structure.legalIssues])],
+      relatedLaws: input.relatedLaws || extraction.structure.applicableLaw || [],
       legalIssueSummary: input.legalSubject?.trim() || extraction.structure.facts?.slice(0, 320) || extraction.text.slice(0, 320) || effectiveTitle,
       holdingOrRule: extraction.structure.holdingAndFinalOrder?.slice(0, 500) || extraction.text.slice(0, 500) || effectiveTitle,
-      relevantText: extraction.text.slice(0, 12e4),
-      language: input.language || "om",
+      relevantText: extraction.text.slice(0, 18e4),
+      sections: extraction.structure.sections,
+      language: resolvedLanguage,
       fileName: job.fileName,
       fileMimeType: job.mimeType,
       sha256Checksum: checksum,
       fileSizeBytes: buffer.length,
-      dateGC: input.decisionDate || extraction.structure.decisionDate,
+      dateEC: input.dateEC || "unknown",
+      dateGC: input.decisionDate || extraction.structure.decisionDate || "unknown",
+      effectiveDate: input.effectiveDate || input.decisionDate || extraction.structure.decisionDate || "unknown",
       originalDateTime: input.originalDateTime,
       importDate: now,
       officialSourceName: input.officialSourceName || (input.channelHandle ? `Telegram @${input.channelHandle.replace(/^@/, "")}` : void 0),
       officialSourceUrl: input.officialSourceUrl || input.telegramPostUrl,
+      sourceReference: input.sourceReference || input.officialSourceName || job.fileName,
       channelHandle: input.channelHandle,
       telegramPostUrl: input.telegramPostUrl,
       messageId: input.messageId,
@@ -18104,7 +18969,10 @@ async function ingestUploadedDocument(db2, input) {
       institutionId: input.institutionId,
       uploaderUid: input.uploaderUid,
       uploaderRole: input.uploaderRole,
-      uploaderEmail: input.uploaderEmail
+      uploaderEmail: input.uploaderEmail,
+      allowNewVersion: input.allowNewVersion,
+      targetSourceId: input.targetSourceId,
+      changeNote: input.changeNote
     });
     if (staged.duplicate) {
       job.status = "duplicate";
@@ -18117,6 +18985,7 @@ async function ingestUploadedDocument(db2, input) {
     const storagePath = await persistBinaryOutOfFirestore(staged.sourceId, job.fileName, job.mimeType, buffer);
     if (staged.record) {
       staged.record.documentStoragePath = storagePath;
+      staged.record.originalFileReference = storagePath;
       const chunks = indexSourceChunks(staged.record, extraction.pages);
       job.chunkCount = chunks.length;
       job.indexVersion = currentIndexVersion;
@@ -18155,8 +19024,8 @@ async function retryFailedIngestionJob(db2, jobId, caller) {
   job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
   if (job.sourceId) {
     const stored = rawBinaryFiles.get(job.sourceId);
-    if (stored && fs2.existsSync(stored.diskPath)) {
-      const buf = fs2.readFileSync(stored.diskPath);
+    if (stored && fs3.existsSync(stored.diskPath)) {
+      const buf = fs3.readFileSync(stored.diskPath);
       const extraction = await extractDocumentContent({
         buffer: buf,
         fileName: stored.fileName,
@@ -18412,7 +19281,7 @@ function isUsableSource(source, allowUnverified) {
   if (allowUnverified) {
     return true;
   }
-  return source.status === "VERIFIED" && source.sourceAuthenticityConfirmed === true;
+  return (source.status === "VERIFIED" || source.status === "AMENDED") && source.sourceAuthenticityConfirmed === true;
 }
 function isTenantAccessible(source, callerInstitutionId) {
   if (source.isPublic === false || source.institutionId && source.institutionId.trim().length > 0) {
@@ -18805,10 +19674,13 @@ Madda Telegram: @${channel} (${postUrl})` : ""}`,
 }
 function gatherLocalLegalCorpus(requestedJurisdiction, includeTelegramArchive = true) {
   const corpus = [];
+  const cachedIds = /* @__PURE__ */ new Set();
   for (const s of getLocalCachedLegalSources()) {
     corpus.push(s);
+    cachedIds.add(s.id);
   }
   for (const src of buildStaticLocalLegalCorpus()) {
+    if (src.id.startsWith("local_leg_") && cachedIds.has(src.id.replace(/^local_leg_/, ""))) continue;
     if (!includeTelegramArchive && src.id.startsWith("tg_archive_")) continue;
     if (!jurisdictionMatches(src.jurisdiction, requestedJurisdiction)) continue;
     corpus.push(src);
@@ -18943,7 +19815,25 @@ function evaluateCandidateRelevance(source, tokens, queryInfo, analysis, request
   const rawAuthorityBonus = authorityRankWeight(tier) + courtHierarchyWeight(source) + (source.structuredExtraction?.holdingAndFinalOrder || source.relevantText ? 3 : 0) + (source.status === "VERIFIED" && source.sourceAuthenticityConfirmed ? 5 : -2);
   const scaledAuthorityBonus = rawAuthorityBonus * relevanceScale;
   const repealPenalty = source.repealDate && !exactProcMatched ? -10 : 0;
-  const totalScore = Number(Math.max(0.5, matchScore + scaledAuthorityBonus + repealPenalty).toFixed(2));
+  let tortAlignmentBoost = 0;
+  const qNorm = normalizeText(analysis.originalQuestion || "");
+  const isTortDeathMaintenanceQuery = analysis.detectedConcepts.includes("tort_extra_contractual_liability") && /(beenyaa\s+du|qallaba|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/.test(qNorm);
+  if (isTortDeathMaintenanceQuery) {
+    const queryMentionsExpropriation = /(gadhiisiis|faayidaa\s+ummataa|misooma|invastimant|kiraa\s+lafa|lease|expropriat|1161|455|472|242\/2014)/.test(qNorm);
+    const queryMentionsInheritance = /(dhaala|dhaalt|dhaamoo|ውርስ|ወራሽ|inherit|succession)/.test(qNorm);
+    const isExpropriationOrLeaseRecord = !queryMentionsExpropriation && /(1161\/2011|1161\/2019|472\/2012|472\/2020|242\/2014|05\/2015|expropriat|gadhiisiis|faayidaa uummaataa|faayidaa ummataa|lafa misooma|lafa invastimant|kiraa lafa magaal|lease adjustment|ልማት|መነሳት)/.test(
+      `${titleNorm} ${normalizeText(source.proclamationNumber || "")}`
+    );
+    const isInheritancePartitionRecord = !queryMentionsInheritance && srcConcepts.includes("inheritance_succession") && !srcConcepts.includes("tort_extra_contractual_liability");
+    if (isExpropriationOrLeaseRecord || isInheritancePartitionRecord) {
+      return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
+    }
+    if (srcConcepts.includes("tort_extra_contractual_liability") || /(2091|2092|2095|2140|2141|799\/2005|በልጅ ቀለብ|የጉዳት ካሳ|ካሣ|ቀለብ)/.test(fullNorm)) {
+      tortAlignmentBoost = 28;
+      reasons.push("Tort/Maintenance compensation alignment");
+    }
+  }
+  const totalScore = Number(Math.max(0.5, matchScore + scaledAuthorityBonus + repealPenalty + tortAlignmentBoost).toFixed(2));
   const matchedTerms = [...matchedTermsSet].slice(0, 10);
   if (matchedTerms.length > 0) {
     reasons.unshift(`Matched query terms: ${matchedTerms.slice(0, 6).join(", ")}`);
@@ -19170,8 +20060,8 @@ async function searchLegalSources(db2, request) {
     for (const source of candidates) {
       if (!isTenantAccessible(source, request.callerInstitutionId)) continue;
       if (!isUsableSource(source, allowUnverified)) continue;
-      if (request.verificationFilter === "verified" && source.status !== "VERIFIED") continue;
-      if (request.verificationFilter === "unverified" && source.status === "VERIFIED") continue;
+      if (request.verificationFilter === "verified" && source.status !== "VERIFIED" && source.status !== "AMENDED") continue;
+      if (request.verificationFilter === "unverified" && (source.status === "VERIFIED" || source.status === "AMENDED")) continue;
       if (request.jurisdiction && !jurisdictionMatches(source.jurisdiction, request.jurisdiction)) continue;
       if (request.languages && request.languages.length > 0) {
         const hasLang = request.languages.some(
@@ -19584,6 +20474,1406 @@ function buildLegalSystemPrompt(args) {
 ${contextMessage}`;
 }
 
+// src/server/legal/seeraAiWorkflowService.ts
+import OpenAI from "openai";
+import { GoogleGenAI as GoogleGenAI2, ThinkingLevel } from "@google/genai";
+
+// src/server/legal/authoritativeLegalEngine.ts
+function detectTopicAndCollectSources(queryText, hybridSources = []) {
+  const query = queryText.toLowerCase();
+  const queryInfo = analyzeQueryTokens(queryText);
+  const seenFileNumbers = /* @__PURE__ */ new Set();
+  const seenProclamations = /* @__PURE__ */ new Set();
+  const matchedSdfhh = [];
+  for (const artNo of queryInfo.articleNumbers) {
+    const parsed = parseInt(artNo, 10);
+    if (!Number.isNaN(parsed)) {
+      const art = findSDFHHArticle(parsed);
+      if (art && !matchedSdfhh.some((a) => a.number === art.number)) {
+        matchedSdfhh.push(art);
+      }
+    }
+  }
+  if (matchedSdfhh.length < 3 && queryInfo.substantiveTokens.length > 0) {
+    const scoredSdfhh = SDFHH_ARTICLES_DATABASE.map((art) => ({
+      art,
+      evalRes: scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "title", text: `${art.articleLabel} ${art.titleOm} ${art.titleAm} ${art.titleEn}`, weight: 8 },
+          { label: "summary", text: `${art.summaryOm} ${art.summaryAm} ${art.summaryEn}`, weight: 5 },
+          { label: "rules", text: (art.keyRulesOm || []).join(" "), weight: 4 }
+        ],
+        { candidateArticleNumbers: [String(art.number), art.articleLabel] }
+      )
+    })).filter((x) => x.evalRes.score >= 7 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score);
+    for (const s of scoredSdfhh) {
+      if (!matchedSdfhh.some((a) => a.number === s.art.number)) {
+        matchedSdfhh.push(s.art);
+        if (matchedSdfhh.length >= 3) break;
+      }
+    }
+  }
+  const matchedPrecedents = findRelevantTelegramPrecedents(queryText, 4);
+  for (const mp of matchedPrecedents) {
+    if (mp.fileNumber) seenFileNumbers.add(String(mp.fileNumber).trim());
+  }
+  const matchedCassations = CASSATION_PRECEDENTS_DATA.map((cas) => ({
+    cas,
+    evalRes: scoreTextAgainstQuery(
+      queryInfo,
+      [
+        { label: "issue", text: `${cas.legalIssue?.om || ""} ${cas.legalIssue?.am || ""} ${cas.legalIssue?.en || ""}`, weight: 7 },
+        { label: "provisions", text: (cas.statutoryProvisions || []).join(" "), weight: 6 },
+        { label: "principle", text: `${cas.bindingPrinciple?.om || ""} ${cas.bindingPrinciple?.am || ""} ${cas.bindingPrinciple?.en || ""}`, weight: 5 },
+        { label: "parties", text: `${cas.parties?.om || ""} ${cas.parties?.am || ""} ${cas.parties?.en || ""}`, weight: 3 }
+      ],
+      {
+        candidateDecisionNumber: cas.fileNumber,
+        candidateArticleNumbers: cas.statutoryProvisions
+      }
+    )
+  })).filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3).map((x) => x.cas);
+  for (const mc of matchedCassations) {
+    if (mc.fileNumber) seenFileNumbers.add(String(mc.fileNumber).trim());
+  }
+  const matchedInterpretations = [];
+  if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
+    const scoredInterp = BINDING_STATUTORY_INTERPRETATIONS_DB.map((it) => {
+      const cleanFn = String(it.fileNumber || "").replace(/^Galmee\s*Lakk\.?\s*/i, "").trim();
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "file", text: it.fileNumber, weight: 10 },
+          {
+            label: "prov",
+            text: `${it.statutoryProvisionInterpreted.codeOrProclamation} ${it.statutoryProvisionInterpreted.om} ${it.statutoryProvisionInterpreted.am} ${it.statutoryProvisionInterpreted.en}`,
+            weight: 9
+          },
+          {
+            label: "hold",
+            text: `${it.bindingInterpretationGiven.om} ${it.bindingInterpretationGiven.am} ${it.bindingInterpretationGiven.en}`,
+            weight: 8
+          }
+        ],
+        { candidateDecisionNumber: cleanFn, candidateArticleNumbers: it.specificArticles || [] }
+      );
+      return { it, cleanFn, evalRes };
+    }).filter((x) => x.evalRes.exactIdHits > 0 || x.evalRes.substantiveHitCount >= 1 && x.evalRes.score >= 8).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
+    for (const h of scoredInterp) {
+      if (h.cleanFn) seenFileNumbers.add(h.cleanFn);
+      matchedInterpretations.push({
+        fileNumber: h.it.fileNumber,
+        volume: String(h.it.volume || ""),
+        provisionLabel: `${h.it.statutoryProvisionInterpreted.codeOrProclamation} (${h.it.statutoryProvisionInterpreted.om})`,
+        interpretationOm: h.it.bindingInterpretationGiven.om,
+        interpretationAm: h.it.bindingInterpretationGiven.am || h.it.bindingInterpretationGiven.om,
+        interpretationEn: h.it.bindingInterpretationGiven.en || h.it.bindingInterpretationGiven.om
+      });
+    }
+  }
+  const volCandidates = [];
+  if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+    for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+      for (const m of cat.murtiilee || []) {
+        const fn = String(m.lakk_galmee || "").trim();
+        if (!fn || seenFileNumbers.has(fn)) continue;
+        const evalRes = scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: "file", text: fn, weight: 10 },
+            { label: "statutes", text: m.seera_caqasame || "", weight: 9 },
+            { label: "issue", text: `${m.qabxii_ijoo_om || ""} ${m.qabxii_ijoo || ""}`, weight: 8 }
+          ],
+          { candidateDecisionNumber: fn }
+        );
+        if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 10) {
+          volCandidates.push({
+            score: evalRes.score,
+            item: {
+              fileNumber: fn,
+              date: m.guyyaa_murtii || "",
+              issueOm: m.qabxii_ijoo_om || m.qabxii_ijoo || "",
+              issueAm: m.qabxii_ijoo || m.qabxii_ijoo_om || "",
+              statutes: m.seera_caqasame || ""
+            }
+          });
+        }
+      }
+    }
+  }
+  if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
+    for (const cp of COMPACT_PRECEDENTS_DATA) {
+      const fn = String(cp.caseNumber || "").trim();
+      if (!fn || seenFileNumbers.has(fn)) continue;
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "file", text: fn, weight: 10 },
+          { label: "tags", text: (cp.tags || []).join(" "), weight: 8 },
+          { label: "issue", text: `${cp.legalIssueOm} ${cp.legalIssueAm}`, weight: 8 },
+          { label: "holding", text: `${cp.holdingOm} ${cp.holdingAm}`, weight: 7 }
+        ],
+        { candidateDecisionNumber: fn }
+      );
+      if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 10) {
+        volCandidates.push({
+          score: evalRes.score,
+          item: {
+            fileNumber: `${fn} (Compact Vol. ${cp.volume})`,
+            date: "",
+            issueOm: `${cp.titleOm}: ${cp.holdingOm}`,
+            issueAm: `${cp.titleAm}: ${cp.holdingAm}`,
+            statutes: (cp.tags || []).join(", ")
+          }
+        });
+      }
+    }
+  }
+  volCandidates.sort((a, b) => b.score - a.score);
+  const matchedVolCassations = [];
+  for (const vc of volCandidates.slice(0, 4)) {
+    seenFileNumbers.add(vc.item.fileNumber);
+    matchedVolCassations.push(vc.item);
+  }
+  const matchedEnactments = OROMIA_AND_FEDERAL_LEGISLATION_DB.map((leg) => ({
+    leg,
+    evalRes: scoreTextAgainstQuery(
+      queryInfo,
+      [
+        { label: "title", text: `${leg.number} ${leg.title?.om || ""} ${leg.title?.am || ""} ${leg.title?.en || ""}`, weight: 8 },
+        { label: "tags", text: (leg.tags || []).join(" "), weight: 6 },
+        { label: "summary", text: `${leg.summary?.om || ""} ${leg.summary?.am || ""} ${leg.summary?.en || ""}`, weight: 5 },
+        {
+          label: "articles",
+          text: (leg.fullTextArticles || []).map((a) => `${a.articleNumber} ${a.title || ""} ${a.content?.om || ""} ${a.content?.en || ""}`).join(" "),
+          weight: 4
+        }
+      ],
+      {
+        candidateProclamationNumber: leg.number,
+        candidateArticleNumbers: (leg.fullTextArticles || []).map((a) => a.articleNumber)
+      }
+    )
+  })).filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3).map((x) => x.leg);
+  for (const me of matchedEnactments) {
+    if (me.number) seenProclamations.add(String(me.number).trim());
+  }
+  const hybridExtras = [];
+  const seenTitles = new Set(
+    [
+      ...matchedEnactments.map((e) => e.title.om.toLowerCase()),
+      ...matchedPrecedents.map((p) => p.title.om.toLowerCase())
+    ].filter(Boolean)
+  );
+  for (const hs of hybridSources) {
+    const fn = hs.decisionNumber ? String(hs.decisionNumber).trim() : "";
+    const proc = hs.proclamationNumber ? String(hs.proclamationNumber).trim() : "";
+    if (fn && seenFileNumbers.has(fn)) continue;
+    if (proc && seenProclamations.has(proc)) continue;
+    if (fn) seenFileNumbers.add(fn);
+    if (proc) seenProclamations.add(proc);
+    seenTitles.add(hs.title.toLowerCase());
+    hybridExtras.push(hs);
+    if (hybridExtras.length >= 4) break;
+  }
+  if (hybridExtras.length < 4 && queryInfo.substantiveTokens.length > 0) {
+    const uploadedPublished = getLocalCachedLegalSources().filter((s) => !s.archived && s.isPublic !== false && (s.status === "VERIFIED" || s.status === "AMENDED" || s.workflowStatus === "PUBLISHED")).map((s) => ({
+      src: s,
+      evalRes: scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "title", text: `${s.documentNumber || ""} ${s.proclamationNumber || ""} ${s.title} ${s.titleEn || ""}`, weight: 9 },
+          { label: "keywords", text: (s.keywords || []).join(" "), weight: 6 },
+          { label: "body", text: `${s.legalIssueSummary} ${s.holdingOrRule} ${(s.relevantText || "").slice(0, 6e3)}`, weight: 5 }
+        ],
+        {
+          candidateProclamationNumber: s.proclamationNumber || s.documentNumber,
+          candidateDecisionNumber: s.decisionNumber,
+          candidateArticleNumbers: s.articleNumbers || []
+        }
+      )
+    })).filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score);
+    for (const hit of uploadedPublished) {
+      const s = hit.src;
+      const fn = s.decisionNumber ? String(s.decisionNumber).trim() : "";
+      const proc = (s.proclamationNumber || s.documentNumber || "").trim();
+      if (fn && seenFileNumbers.has(fn)) continue;
+      if (proc && proc !== "unknown" && seenProclamations.has(proc)) continue;
+      if (seenTitles.has(s.title.toLowerCase())) continue;
+      if (fn) seenFileNumbers.add(fn);
+      if (proc && proc !== "unknown") seenProclamations.add(proc);
+      seenTitles.add(s.title.toLowerCase());
+      hybridExtras.push({
+        ...s,
+        score: hit.evalRes.score,
+        whyRelevant: "Matched from Permanent Legal Document Library",
+        matchedTerms: hit.evalRes.matchedTerms,
+        matchedPhrases: [],
+        matchedPassages: []
+      });
+      if (hybridExtras.length >= 4) break;
+    }
+  }
+  const { detectedConcepts } = expandLegalSynonymsAndConcepts(queryText);
+  let detectedTopic = "civil";
+  if (detectedConcepts.includes("land_boundary_disputes") || detectedConcepts.includes("ownership_possession") || /(lafa|qabiyy|baadiyy|መሬት|ይዞታ|land)/.test(query)) {
+    detectedTopic = "land";
+  } else if (detectedConcepts.includes("labor_employment") || /(hojjat|hojjet|hojjach|hojjech|beenyaa|ሠራተኛ|ሰራተኛ|አሰሪ|labor|employment)/.test(query)) {
+    detectedTopic = "labor";
+  } else if (detectedConcepts.includes("family_marital_property") || detectedConcepts.includes("inheritance_succession") || /(gaa'il|gaail|dhaala|maatii|ጋብቻ|ውርስ|family|divorce)/.test(query)) {
+    detectedTopic = "family";
+  } else if (detectedConcepts.includes("appeal_cassation") || detectedConcepts.includes("jurisdiction") || /(sdfhh|falmii|oliyyannoo|ol'iyyannoo|araara|ስነ-ስርዓት|ይግባኝ|procedure)/.test(query)) {
+    detectedTopic = "procedure";
+  } else if (detectedConcepts.includes("criminal_procedure_bail") || detectedConcepts.includes("criminal_offenses_theft_fraud") || /(yakka|hidhaa|qorannoo|wabii|ወንጀል|ዋስትና|criminal)/.test(query)) {
+    detectedTopic = "criminal";
+  } else if (detectedConcepts.includes("contract_validity") || /(waliigaltee|bittaa|gurgurtaa|ውል|ግዥ|contract)/.test(query)) {
+    detectedTopic = "contract";
+  }
+  const totalSourceCount = matchedSdfhh.length + matchedEnactments.length + matchedInterpretations.length + matchedCassations.length + matchedVolCassations.length + matchedPrecedents.length + hybridExtras.length;
+  return {
+    matchedPrecedents,
+    matchedCassations,
+    matchedVolCassations,
+    matchedInterpretations,
+    matchedEnactments,
+    matchedSdfhh,
+    hybridExtras,
+    detectedTopic,
+    totalSourceCount
+  };
+}
+function buildNoBillingBanner(lang) {
+  if (lang === "am") {
+    return `\u{1F4DA} \u12E8\u1270\u1228\u130B\u1308\u1320 \u12E8\u1215\u130D \u121B\u1205\u12F0\u122D \u121D\u120B\u123D (\u12EB\u1208 \u12AD\u134D\u12EB / No-Billing Local Archive)
+\u12E8\u1290\u133B AI \u12A0\u1308\u120D\u130D\u120E\u1275 \u1208\u130A\u12DC\u12CD \u1260\u12AE\u1273 \u12C8\u12ED\u121D \u1260\u12A8\u134D\u1270\u129B \u132B\u1293 \u121D\u12AD\u1295\u12EB\u1275 \u1235\u1208\u1270\u1308\u12F0\u1260\u1363 \u12ED\u1205 \u121D\u120B\u123D \u12A8\u1270\u1228\u130B\u1308\u1320\u12CD \u12E8SEERAAI \u12E8\u1215\u130D\u1293 \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294 \u121B\u1205\u12F0\u122D \u12E8\u1270\u1308\u1299 \u1275\u12AD\u12AD\u1208\u129B \u121D\u1295\u132E\u127D\u1295 \u1265\u127B \u1260\u1240\u1325\u1273 \u12EB\u1240\u122D\u1263\u120D\u1362
+
+`;
+  }
+  if (lang === "en") {
+    return `\u{1F4DA} VERIFIED LOCAL LEGAL ARCHIVE (No-Billing Mode)
+Free Tier AI models are currently at temporary quota or capacity limits. Below are the exact verified Ethiopian/Oromia statutes and Cassation decisions retrieved directly from the SEERAAI repository without fabrication.
+
+`;
+  }
+  return `\u{1F4DA} DEEBII KUUSAA SEERAA MIRKANAA'AA (Billing Malee / Free Local Archive)
+Tajaajilli AI bilisaa yeroof daangaa quota ykn dhiibbaa irra waan jiruuf, deebiin kun maddoota seeraa fi murtiiwwan dhaddacha ijibbaataa kuusaa SEERAAI mirkanaa'e keessaa argaman qofa bu'uura godhachuun dhiyaateera.
+
+`;
+}
+function formatPrecedentEntry(p, lang) {
+  const postUrl = p.postUrl || (p.postNumber ? `https://t.me/${p.channelHandle || "seeraai_ethio"}/${p.postNumber}` : "");
+  const titleObj = p.title;
+  const principleObj = p.principle;
+  const articlesObj = p.keyArticles;
+  const title = (lang === "am" ? titleObj.am : lang === "en" ? titleObj.en : titleObj.om) || titleObj.om;
+  const principle = (lang === "am" ? principleObj.am : lang === "en" ? principleObj.en : principleObj.om) || principleObj.om;
+  const articles = (lang === "am" ? articlesObj?.am : lang === "en" ? articlesObj?.en : articlesObj?.om) || articlesObj?.om || "";
+  if (lang === "am") {
+    return `\u2022 \u1218\u12DD\u1308\u1265 \u1241\u1325\u122D ${p.fileNumber} (${p.volume}) \u2014 ${title}
+  - \u12E8\u1274\u120C\u130D\u122B\u121D \u121D\u1295\u132D\u1361 @${p.channelHandle || "seeraai_ethio"}${postUrl ? ` (${postUrl})` : ""}
+  - \u12A0\u1235\u1308\u12F3\u1305 \u1218\u122D\u1205 (Ratio Decidendi)\u1361 ${principle}${articles ? `
+  - \u12E8\u1215\u130D \u12F5\u1295\u130B\u130C\u12CE\u127D\u1361 ${articles}` : ""}`;
+  }
+  if (lang === "en") {
+    return `\u2022 File No. ${p.fileNumber} (${p.volume}) \u2014 ${title}
+  - Telegram Source: @${p.channelHandle || "seeraai_ethio"}${postUrl ? ` (${postUrl})` : ""}
+  - Binding Principle (Ratio Decidendi): ${principle}${articles ? `
+  - Statutory Basis: ${articles}` : ""}`;
+  }
+  return `\u2022 Galmee Lakk. ${p.fileNumber} (${p.volume}) \u2014 ${title}
+  - Madda Telegram: @${p.channelHandle || "seeraai_ethio"}${postUrl ? ` (${postUrl})` : ""}
+  - Qajeeltoo Dirqisiisaa (Ratio Decidendi): ${principle}${articles ? `
+  - Wabii Seeraa: ${articles}` : ""}`;
+}
+function buildOromoContent(prompt, pkg, noBillingMode) {
+  const banner = noBillingMode ? buildNoBillingBanner("om") : "";
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.
+${getLocalizedInsufficientSourcesMessage("om")}
+
+Gaaffii: "${prompt.trim().slice(0, 220)}"
+
+Ibsa Waliigalaa (Madda Kuusaa Alaa): Kuusaa seeraa SEERAAI keessatti gaaffii kanaaf labsii, keewwata ykn galmee ijibbaataa kallattiin walsimu hin argamne. Lakkoofsa labsii, keewwata (fakkeenyaaf: Labsii 1156/2019, SDFHH Kwt 244, Seera Lafa Baadiyyaa 130/1999) ykn ibsa bal'aa galchuun irra deebi'aa yaalaa.
+
+${getLocalizedDisclaimer("om")}`;
+  }
+  let statutoryLines = "";
+  if (pkg.matchedEnactments.length > 0) {
+    statutoryLines += `
+\u2022 Labsiiwwan & Seerota Rogummaa Qaban:
+` + pkg.matchedEnactments.map((e) => `  - ${e.title.om} (${e.number} \xB7 ${e.jurisdiction}): ${e.summary.om}`).join("\n");
+  }
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `
+\u2022 Tumaalee SDFHH (Seera Adeemsa Falmii Hariiroo Hawaasaa):
+` + pkg.matchedSdfhh.map((a) => `  - ${a.articleLabel} (${a.titleOm}): ${a.summaryOm}`).join("\n");
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `
+\u2022 Hiika Seeraa Dirqisiisaa Dhaddacha Ijibbaataa:
+` + pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (Jildii ${i.volume}) \xB7 ${i.provisionLabel}: ${i.interpretationOm}`).join("\n");
+  }
+  const precedentLines = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, "om"));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`\u2022 Galmee Lakk. ${c.fileNumber} (Jildii ${c.volume}): ${c.bindingPrinciple?.om || c.legalIssue?.om || ""}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`\u2022 Galmee Lakk. ${v.fileNumber}${v.date ? ` (${v.date})` : ""}: ${v.issueOm}${v.statutes ? ` [Seera: ${v.statutes}]` : ""}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref2 = h.decisionNumber ? `Galmee Lakk. ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`\u2022 ${h.title} (${ref2}): ${String(h.holdingOrRule || h.legalIssueSummary || "").slice(0, 280)}`);
+  }
+  const precedentSection = precedentLines.length > 0 ? `3. Murtiiwwan Dhaddacha Ijibbaataa & Maddoota Dabalataa:
+${precedentLines.join("\n")}` : `3. Murtiiwwan Dhaddacha Ijibbaataa:
+\u2022 Murtii Dhaddacha Ijibbaataa dabalataa hin argamne; tumaaleen labsii armaan olii irratti hundaa'aa.`;
+  return `${banner}1. Gaaffii ykn Dhimma Seeraa:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? "..." : ""}"
+
+2. Seera & Tumaalee Madda Mirkanaa'e Irraa Argaman (${pkg.totalSourceCount} maddoota):${statutoryLines || "\n\u2022 Maddi seeraa murtii dhaddacha ijibbaataa gadii keessatti mul'ata."}
+
+${precedentSection}
+
+4. Tarkaanfiiwwan Qabatamaa (Legal Guidance):
+\u2022 Ragaalee barreeffamaa, waraqaa mirkaneessaa, fi sanadoota dhimmicha deeggaran qindeessaa.
+\u2022 Bu'uura SDFHH fi keewwattoota labsii armaan oliitiin mana murtii aangoo qabutti iyyannoo ykn deebii dhiyeessaa, darbiinsa yeroo mirkaneessaa.
+
+5. Akeekkachiisa:
+${getLocalizedDisclaimer("om")}`;
+}
+function buildAmharicContent(prompt, pkg, noBillingMode) {
+  const banner = noBillingMode ? buildNoBillingBanner("am") : "";
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.
+${getLocalizedInsufficientSourcesMessage("am")}
+
+\u1325\u12EB\u1244\u1361 "${prompt.trim().slice(0, 220)}"
+
+\u1320\u1245\u120B\u120B \u121B\u1265\u122B\u122A\u12EB\u1361 \u12A8\u12DA\u1205 \u1325\u12EB\u1244 \u130B\u122D \u1260\u1240\u1325\u1273 \u12E8\u121A\u12DB\u1218\u12F5 \u12A0\u12CB\u1305\u1363 \u12A0\u1295\u1240\u133D \u12C8\u12ED\u121D \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294 \u1260SEERAAI \u121B\u1205\u12F0\u122D \u12CD\u1235\u1325 \u12A0\u120D\u1270\u1308\u1298\u121D\u1362 \u12A5\u1263\u12AD\u12CE \u12E8\u12A0\u12CB\u1305 \u1241\u1325\u122D \u12C8\u12ED\u121D \u12A0\u1295\u1240\u133D (\u1208\u121D\u1233\u120C\u1361 \u12A0\u12CB\u1305 1156/2019\u1363 \u134D/\u1225/\u1225/\u1215\u130D \u12A0\u1295\u1240\u133D 244) \u1260\u1218\u1325\u1240\u1235 \u12A5\u1295\u12F0\u1308\u1293 \u12ED\u1348\u120D\u1309\u1362
+
+${getLocalizedDisclaimer("am")}`;
+  }
+  let statutoryLines = "";
+  if (pkg.matchedEnactments.length > 0) {
+    statutoryLines += `
+\u2022 \u12A0\u130D\u1263\u1265\u1290\u1275 \u12EB\u120B\u1278\u12CD \u12A0\u12CB\u1306\u127D\u1293 \u1215\u130E\u127D:
+` + pkg.matchedEnactments.map((e) => `  - ${e.title.am || e.title.en || e.title.om} (${e.number} \xB7 ${e.jurisdiction}): ${e.summary.am || e.summary.en || e.summary.om}`).join("\n");
+  }
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `
+\u2022 \u12E8\u134D\u1275\u1210\u1265\u1214\u122D \u1225\u1290-\u1225\u122D\u12D3\u1275 \u1215\u130D (SDFHH) \u12F5\u1295\u130B\u130C\u12CE\u127D:
+` + pkg.matchedSdfhh.map((a) => `  - \u12A0\u1295\u1240\u133D ${a.number} (${a.titleAm || a.titleOm}): ${a.summaryAm || a.summaryOm}`).join("\n");
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `
+\u2022 \u12A0\u1235\u1308\u12F3\u1305 \u12E8\u1215\u130D \u1275\u122D\u1309\u121E\u127D:
+` + pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (\u1245\u133D ${i.volume}) \xB7 ${i.provisionLabel}: ${i.interpretationAm}`).join("\n");
+  }
+  const precedentLines = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, "am"));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`\u2022 \u1218\u12DD\u1308\u1265 \u1241\u1325\u122D ${c.fileNumber} (\u1245\u133D ${c.volume}): ${c.bindingPrinciple?.am || c.bindingPrinciple?.om || c.legalIssue?.am || ""}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`\u2022 \u1218\u12DD\u1308\u1265 \u1241\u1325\u122D ${v.fileNumber}${v.date ? ` (${v.date})` : ""}: ${v.issueAm}${v.statutes ? ` [\u1215\u130D: ${v.statutes}]` : ""}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref2 = h.decisionNumber ? `\u1218\u12DD\u1308\u1265 \u1241\u1325\u122D ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`\u2022 ${h.title} (${ref2}): ${String(h.holdingOrRule || h.legalIssueSummary || "").slice(0, 280)}`);
+  }
+  const precedentSection = precedentLines.length > 0 ? `3. \u12E8\u1230\u1260\u122D \u127D\u120E\u1275 \u12CD\u1233\u1294\u12CE\u127D\u1293 \u1270\u1328\u121B\u122A \u121D\u1295\u132E\u127D:
+${precedentLines.join("\n")}` : `3. \u12E8\u1230\u1260\u122D \u127D\u120E\u1275 \u12CD\u1233\u1294\u12CE\u127D:
+\u2022 \u1270\u1328\u121B\u122A \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294 \u12A0\u120D\u1270\u1308\u1298\u121D\u1364 \u12A8\u120B\u12ED \u1260\u1270\u1320\u1240\u1231\u1275 \u12E8\u1215\u130D \u12F5\u1295\u130B\u130C\u12CE\u127D \u12ED\u1218\u1229\u1362`;
+  return `${banner}1. \u12E8\u1240\u1228\u1260\u12CD \u12E8\u1215\u130D \u1325\u12EB\u1244:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? "..." : ""}"
+
+2. \u12A8\u1270\u1228\u130B\u1308\u1320\u12CD \u121B\u1205\u12F0\u122D \u12E8\u1270\u1308\u1299 \u1215\u130E\u127D\u1293 \u12F5\u1295\u130B\u130C\u12CE\u127D (${pkg.totalSourceCount} \u121D\u1295\u132E\u127D):${statutoryLines || "\n\u2022 \u12DD\u122D\u12DD\u122D \u121D\u1295\u132E\u127D \u12A8\u1273\u127D \u1260\u1240\u1228\u1261\u1275 \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294\u12CE\u127D \u12CD\u1235\u1325 \u12ED\u1308\u129B\u1209\u1362"}
+
+${precedentSection}
+
+4. \u1270\u130D\u1263\u122B\u12CA \u12E8\u1218\u134D\u1275\u1214 \u12A5\u122D\u121D\u1303\u12CE\u127D:
+\u2022 \u1270\u1328\u1263\u132D \u12E8\u133D\u1211\u134D \u121B\u1235\u1228\u1303\u12CE\u127D\u1295\u1363 \u12CD\u120E\u127D\u1295\u1293 \u12E8\u12ED\u12DE\u1273 \u1230\u1290\u12F6\u127D\u1295 \u12EB\u12F0\u122B\u1301\u1362
+\u2022 \u12A8\u120B\u12ED \u12E8\u1270\u1320\u1240\u1231\u1275\u1295 \u12E8\u1215\u130D \u12F5\u1295\u130B\u130C\u12CE\u127D\u1293 \u12E8\u1230\u1260\u122D \u12CD\u1233\u1294\u12CE\u127D \u1260\u1218\u1325\u1240\u1235 \u1225\u120D\u1323\u1295 \u120B\u1208\u12CD \u134D\u122D\u12F5 \u1264\u1275 \u121B\u1218\u120D\u12A8\u127B \u12EB\u1245\u122D\u1261\u1362
+
+5. \u121B\u1233\u1230\u1262\u12EB:
+${getLocalizedDisclaimer("am")}`;
+}
+function buildEnglishContent(prompt, pkg, noBillingMode) {
+  const banner = noBillingMode ? buildNoBillingBanner("en") : "";
+  if (pkg.totalSourceCount === 0) {
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.
+${getLocalizedInsufficientSourcesMessage("en")}
+
+Query: "${prompt.trim().slice(0, 220)}"
+
+General Note: No matching proclamation, code article, or Cassation decision was retrieved from the verified SEERAAI repository for these terms. Try including a specific Proclamation/Article reference (e.g., Proc. 1156/2019, Civil Procedure Code Art. 244, Oromia Rural Land Proc. 130/1999) or retry shortly.
+
+${getLocalizedDisclaimer("en")}`;
+  }
+  let statutoryLines = "";
+  if (pkg.matchedEnactments.length > 0) {
+    statutoryLines += `
+\u2022 Retrieved Proclamations & Statutes:
+` + pkg.matchedEnactments.map((e) => `  - ${e.title.en || e.title.om} (${e.number} \xB7 ${e.jurisdiction}): ${e.summary.en || e.summary.om}`).join("\n");
+  }
+  if (pkg.matchedSdfhh.length > 0) {
+    statutoryLines += `
+\u2022 Civil Procedure Code (SDFHH) Provisions:
+` + pkg.matchedSdfhh.map((a) => `  - ${a.articleLabel} (${a.titleEn || a.titleOm}): ${a.summaryEn || a.summaryOm}`).join("\n");
+  }
+  if (pkg.matchedInterpretations.length > 0) {
+    statutoryLines += `
+\u2022 Binding Statutory Interpretations:
+` + pkg.matchedInterpretations.map((i) => `  - ${i.fileNumber} (Vol. ${i.volume}) \xB7 ${i.provisionLabel}: ${i.interpretationEn}`).join("\n");
+  }
+  const precedentLines = [];
+  for (const p of pkg.matchedPrecedents.slice(0, 3)) {
+    precedentLines.push(formatPrecedentEntry(p, "en"));
+  }
+  for (const c of pkg.matchedCassations) {
+    precedentLines.push(`\u2022 File No. ${c.fileNumber} (Vol. ${c.volume}): ${c.bindingPrinciple?.en || c.bindingPrinciple?.om || c.legalIssue?.en || ""}`);
+  }
+  for (const v of pkg.matchedVolCassations) {
+    precedentLines.push(`\u2022 File No. ${v.fileNumber}${v.date ? ` (${v.date})` : ""}: ${v.issueOm}${v.statutes ? ` [Statutes: ${v.statutes}]` : ""}`);
+  }
+  for (const h of pkg.hybridExtras) {
+    const ref2 = h.decisionNumber ? `File No. ${h.decisionNumber}` : h.proclamationNumber || h.title;
+    precedentLines.push(`\u2022 ${h.title} (${ref2}): ${String(h.holdingOrRule || h.legalIssueSummary || "").slice(0, 280)}`);
+  }
+  const precedentSection = precedentLines.length > 0 ? `3. Binding Cassation Decisions & Retrieved Precedents:
+${precedentLines.join("\n")}` : `3. Cassation Decisions:
+\u2022 No additional Cassation decision matched; rely on the retrieved statutory provisions above.`;
+  return `${banner}1. Legal Inquiry:
+"${prompt.trim().slice(0, 240)}${prompt.length > 240 ? "..." : ""}"
+
+2. Verified Statutes & Provisions Retrieved (${pkg.totalSourceCount} sources):${statutoryLines || "\n\u2022 Statutory authorities appear within the Cassation precedents below."}
+
+${precedentSection}
+
+4. Practical Next Steps:
+\u2022 Compile primary documentary evidence, contracts, official registrations, and witness affidavits.
+\u2022 Present verified statutory citations and Cassation file numbers before the competent court while observing statutory limitation periods.
+
+5. Disclaimer:
+${getLocalizedDisclaimer("en")}`;
+}
+function synthesizeAuthoritativeLegalAnswer(params) {
+  const {
+    prompt,
+    context = "",
+    targets = ["om"],
+    hybridSources = [],
+    noBillingMode = false
+  } = params;
+  const fullQuery = `${prompt} ${context}`.trim();
+  const pkg = detectTopicAndCollectSources(fullQuery, hybridSources);
+  const omText = buildOromoContent(prompt, pkg, noBillingMode);
+  const amText = buildAmharicContent(prompt, pkg, noBillingMode);
+  const enText = buildEnglishContent(prompt, pkg, noBillingMode);
+  let outputText = "";
+  const separatedVersions = {};
+  if (targets.length === 1) {
+    if (targets[0] === "am") {
+      outputText = amText;
+      separatedVersions.am = amText;
+    } else if (targets[0] === "en") {
+      outputText = enText;
+      separatedVersions.en = enText;
+    } else {
+      outputText = omText;
+      separatedVersions.om = omText;
+    }
+  } else {
+    const parts = [];
+    if (targets.includes("om")) {
+      parts.push(`\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+AFAN OROMOO
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+${omText}`);
+      separatedVersions.om = omText;
+    }
+    if (targets.includes("am")) {
+      parts.push(`\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+\u12A0\u121B\u122D\u129B
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+${amText}`);
+      separatedVersions.am = amText;
+    }
+    if (targets.includes("en")) {
+      parts.push(`\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+ENGLISH
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+${enText}`);
+      separatedVersions.en = enText;
+    }
+    outputText = parts.join("\n\n");
+  }
+  const citations = pkg.matchedPrecedents.map((f) => ({
+    fileNumber: f.fileNumber,
+    volume: f.volume,
+    postNumber: f.postNumber,
+    telegramUrl: f.postUrl || (f.postNumber ? `https://t.me/${f.channelHandle || "seeraai_ethio"}/${f.postNumber}` : ""),
+    principle: f.principle.om,
+    articles: f.keyArticles?.om || ""
+  }));
+  return {
+    text: outputText,
+    separatedVersions,
+    citations,
+    sourceCount: pkg.totalSourceCount,
+    hasVerifiedEvidence: pkg.totalSourceCount > 0
+  };
+}
+
+// src/server/legal/seeraAiWorkflowService.ts
+var SEERAAI_LEGAL_SYSTEM_PROMPT = `
+You are SEERAAI PRO (SAI Ethio), a veteran senior Ethiopian & Oromia jurist and legal research assistant with 25+ years of Supreme Court, High Court, and Cassation Bench mastery.
+Core Directives:
+1. Languages: Fluency in Afaan Oromoo, Amharic, and English. Anchor every legal analysis directly to the exact legal words and facts in the user's question.
+2. Domain Expertise: Analyze claims, statements of defence, documentary/testimonial evidence, disputed facts, burden of proof, limitation periods, and exact statutory calculations under Ethiopian Federal and Oromia jurisprudence.
+3. Judgment Drafting: Assist in drafting structured legal judgments, legal opinions, and court rulings.
+4. Strict Honesty & Grounding: Never fabricate laws, statutory provisions, proclamations, regulations, or court decisions. If retrieved sources do not support a statutory citation or Cassation File No., honestly state that verified local legal evidence was not found. Always distinguish verified statutory law from legal interpretation.
+5. Record Integrity: Never overwrite original legal documents or court case records provided by the user.
+6. Cassation Citations Mandate: When referencing Federal Supreme Court Cassation Bench precedents or Telegram archive posts (@seeraai_ethio), cite the exact Galmee Lakkoofsa (File No.), Volume, Ratio Decidendi, and Telegram post URL whenever supplied in retrieved sources.
+`;
+function getServerGeminiClient() {
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY server-side hin galmoofne.");
+  }
+  return new GoogleGenAI2({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build"
+      }
+    }
+  });
+}
+var cachedOpenAiBillingNotice = null;
+var lastLiveProbeResult = null;
+var OPENAI_NOTICE_CACHE_MS = 10 * 60 * 1e3;
+var OPENAI_LIVE_PROBE_CACHE_MS = 60 * 1e3;
+var geminiWorkflowCooldownUntil = /* @__PURE__ */ new Map();
+var geminiWorkflowCooldownKeySuffix = "";
+function resetWorkflowGeminiCooldownIfKeyChanged() {
+  const activeKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
+  const suffix = activeKey ? activeKey.slice(-6) : "";
+  if (suffix !== geminiWorkflowCooldownKeySuffix) {
+    geminiWorkflowCooldownUntil.clear();
+    geminiWorkflowCooldownKeySuffix = suffix;
+  }
+}
+function sanitizeOpenAiApiKey(rawKey) {
+  const trimmed = String(rawKey || "").trim();
+  if (!trimmed) return "";
+  const fromSk = trimmed.includes("sk-") ? trimmed.substring(trimmed.indexOf("sk-")) : trimmed;
+  const cleaned = fromSk.replace(/["'`\s]+/g, "");
+  return cleaned.startsWith("sk-") ? cleaned : "";
+}
+var OPENAI_SECRET_ENV_CANDIDATES = [
+  "OPENAI_API_KEY",
+  "CHATGPT_API_KEY",
+  "OPENAI_KEY",
+  "OPENAI_API",
+  "OPENAI_SECRET_KEY",
+  "VITE_OPENAI_API_KEY"
+];
+function resolveServerOpenAiConfig() {
+  for (const envName of OPENAI_SECRET_ENV_CANDIDATES) {
+    const cleaned = sanitizeOpenAiApiKey(process.env[envName]);
+    if (cleaned) {
+      return { apiKey: cleaned, envVarName: envName };
+    }
+  }
+  return { apiKey: "" };
+}
+function getServerOpenAiApiKey() {
+  return resolveServerOpenAiConfig().apiKey;
+}
+function supportsOpenAiTemperature(model) {
+  return !/^(o[134](?:-|$)|gpt-5)/i.test((model || "").trim());
+}
+function redactProviderSecrets(text) {
+  return String(text || "").replace(/sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{8,}/g, "[REDACTED_KEY]").replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]").replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_KEY]");
+}
+function flattenSingleLineErrorText(raw, maxLen = 320) {
+  const collapsed = redactProviderSecrets(String(raw ?? "")).replace(/\r?\n+/g, " ").replace(/\s+/g, " ").trim();
+  return maxLen > 0 ? collapsed.slice(0, maxLen) : collapsed;
+}
+function extractOpenAiErrorDetail(err) {
+  const httpStatus = Number(err?.status ?? err?.response?.status) || void 0;
+  const code = String(err?.code || err?.error?.code || "").trim() || void 0;
+  const type = String(err?.type || err?.error?.type || "").trim() || void 0;
+  const rawMessage = String(err?.error?.message || err?.message || err || "OpenAI API error");
+  return {
+    ...httpStatus ? { httpStatus } : {},
+    ...code ? { code } : {},
+    ...type ? { type } : {},
+    message: flattenSingleLineErrorText(rawMessage, 320)
+  };
+}
+function tryParseJsonFragment(raw) {
+  const jsonStart = raw.indexOf("{");
+  if (jsonStart === -1) return null;
+  try {
+    return JSON.parse(raw.slice(jsonStart));
+  } catch {
+    return null;
+  }
+}
+function extractGeminiErrorDetail(err) {
+  const initialRaw = redactProviderSecrets(String(err?.error?.message || err?.message || err || "Gemini API error"));
+  const explicitStatus = Number(err?.status ?? err?.code ?? err?.error?.code) || void 0;
+  let currentText = initialRaw;
+  let innerStatus = explicitStatus;
+  const quotaMetrics = [];
+  let retryDelay;
+  let model;
+  const combinedParts = [initialRaw.toLowerCase()];
+  for (let depth = 0; depth < 4; depth++) {
+    const parsed = tryParseJsonFragment(currentText);
+    if (!parsed || typeof parsed !== "object") break;
+    const innerErr = parsed?.error && typeof parsed.error === "object" ? parsed.error : parsed;
+    if (Number(innerErr?.code)) {
+      innerStatus = Number(innerErr.code);
+    }
+    if (typeof innerErr?.status === "string") {
+      combinedParts.push(innerErr.status.toLowerCase());
+    }
+    if (Array.isArray(innerErr?.details)) {
+      for (const d of innerErr.details) {
+        if (d?.retryDelay) retryDelay = String(d.retryDelay);
+        if (Array.isArray(d?.violations)) {
+          for (const v of d.violations) {
+            if (v?.quotaMetric) quotaMetrics.push(String(v.quotaMetric));
+            if (v?.quotaId) quotaMetrics.push(String(v.quotaId));
+            if (v?.quotaDimensions?.model) model = String(v.quotaDimensions.model);
+          }
+        }
+      }
+    }
+    if (typeof innerErr?.message === "string" && innerErr.message.trim() && innerErr.message !== currentText) {
+      currentText = redactProviderSecrets(innerErr.message);
+      combinedParts.push(currentText.toLowerCase());
+    } else {
+      break;
+    }
+  }
+  const cleanedMessage = flattenSingleLineErrorText(
+    currentText.startsWith("{") && innerStatus ? `Gemini API error (HTTP ${innerStatus}): ${currentText}` : currentText,
+    320
+  );
+  const combined = `${combinedParts.join(" ")} ${quotaMetrics.join(" ").toLowerCase()}`;
+  const retrySecondsMatch = retryDelay?.match(/^(\d+)s$/i);
+  const retryHoursMatch = combined.match(/retry in\s+(\d+)h/i);
+  const isLongRetryDelay = Boolean(
+    retrySecondsMatch && Number(retrySecondsMatch[1]) >= 120 || retryHoursMatch && Number(retryHoursMatch[1]) >= 1
+  );
+  const isDailyFreeTierExhausted = combined.includes("generaterequestsperday") || combined.includes("free_tier_requests") || combined.includes("perdayperprojectpermodel-freetier") || isLongRetryDelay;
+  const isQuotaOrRateLimit = innerStatus === 429 || combined.includes("resource_exhausted") || combined.includes("quota exceeded") || combined.includes("rate-limit") || combined.includes("rate limit") || isDailyFreeTierExhausted;
+  const isOverloaded503 = !isQuotaOrRateLimit && (innerStatus === 503 || combined.includes("503") || combined.includes("unavailable") || combined.includes("high demand") || combined.includes("overloaded"));
+  const isInvalidKey = innerStatus === 401 || innerStatus === 403 || combined.includes("api_key_invalid") || combined.includes("api key not valid") || combined.includes("permission_denied") || combined.includes("gemini_api_key is not configured");
+  return {
+    ...innerStatus ? { httpStatus: innerStatus } : {},
+    isDailyFreeTierExhausted,
+    isQuotaOrRateLimit,
+    isOverloaded503,
+    isInvalidKey,
+    ...model ? { model } : {},
+    ...retryDelay ? { retryDelay } : {},
+    message: cleanedMessage || "Gemini API error"
+  };
+}
+function formatGeminiLocalizedError(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
+  const detail = extractGeminiErrorDetail(err);
+  if (detail.isDailyFreeTierExhausted) {
+    if (lang === "am") {
+      return "\u12E8Google Gemini \u1290\u133B \u12E8\u1240\u1295 \u12AE\u1273 (Free Tier: 20 requests/day) \u12A0\u120D\u124B\u120D (429 RESOURCE_EXHAUSTED)\u1362 \u12A0\u1308\u120D\u130D\u120E\u1271\u1295 \u1208\u1218\u1240\u1320\u120D \u1260AI Studio Settings > Secrets \u12CD\u1235\u1325 billing \u12EB\u1208\u12CD GEMINI_API_KEY \u12EB\u1235\u1308\u1261 \u12C8\u12ED\u121D \u1246\u12ED\u1270\u12CD \u12ED\u121E\u12AD\u1229\u1362";
+    }
+    if (lang === "en") {
+      return "Google Gemini Free Tier daily quota (20 requests/day) is exhausted (429 RESOURCE_EXHAUSTED). Add a billing-enabled GEMINI_API_KEY in AI Studio Settings > Secrets or retry later.";
+    }
+    return "Kootaan guyyaa bilisaa Google Gemini (Free Tier: 20 requests/day) xumurameera (429 RESOURCE_EXHAUSTED). Tajaajila itti fufsiisuuf AI Studio Settings > Secrets keessatti GEMINI_API_KEY billing qabu galchaa ykn yeroo muraasa booda yaalaa.";
+  }
+  if (detail.isQuotaOrRateLimit) {
+    if (lang === "am") {
+      return "\u12E8Google Gemini \u12E8\u1325\u12EB\u1244 \u1308\u12F0\u1265 (429 Quota/Rate Limit) \u1208\u130A\u12DC\u12CD \u1270\u121E\u120D\u1277\u120D\u1362 \u12A5\u1263\u12AD\u12CE \u1275\u1295\u123D \u1246\u12ED\u1270\u12CD \u12A5\u1295\u12F0\u1308\u1293 \u12ED\u121E\u12AD\u1229 \u12C8\u12ED\u121D \u1260Settings > Secrets \u12CD\u1235\u1325 GEMINI_API_KEY \u12EB\u1228\u130B\u130D\u1321\u1362";
+    }
+    if (lang === "en") {
+      return "Google Gemini rate/quota limit reached (429). Please retry shortly or verify GEMINI_API_KEY in AI Studio Settings > Secrets.";
+    }
+    return "Daangaan gaaffii Google Gemini (429 Quota) yeroof guutameera. Maaloo sekondii muraasa booda irra deebi'aa yaalaa ykn AI Studio Settings > Secrets keessatti GEMINI_API_KEY mirkaneessaa.";
+  }
+  if (detail.isOverloaded503) {
+    if (lang === "am") {
+      return "\u12E8Google Gemini \u12A0\u1308\u120D\u130B\u12ED \u1208\u130A\u12DC\u12CD \u12A8\u134D\u1270\u129B \u132B\u1293 \u120B\u12ED \u1290\u12CD (503 High Demand)\u1362 \u12A5\u1263\u12AD\u12CE \u1275\u1295\u123D \u1246\u12ED\u1270\u12CD \u12ED\u121E\u12AD\u1229\u1362";
+    }
+    if (lang === "en") {
+      return "Google Gemini is experiencing high demand (503 UNAVAILABLE). Please retry in a few seconds.";
+    }
+    return "Tajaajilli Google Gemini yeroof dhiibbaa ol'aanaa irra jira (503 High Demand). Maaloo sekondii muraasa booda irra deebi'aa yaalaa.";
+  }
+  if (detail.isInvalidKey) {
+    if (lang === "am") {
+      return "\u12E8Google Gemini API Key \u12A0\u120D\u1270\u1308\u1298\u121D \u12C8\u12ED\u121D \u1270\u1240\u1263\u12ED\u1290\u1275 \u12A0\u120B\u1308\u1298\u121D\u1362 \u12A5\u1263\u12AD\u12CE \u1260AI Studio Settings > Secrets \u12CD\u1235\u1325 GEMINI_API_KEY \u12EB\u1228\u130B\u130D\u1321\u1362";
+    }
+    if (lang === "en") {
+      return "GEMINI_API_KEY is missing or rejected. Please verify GEMINI_API_KEY in AI Studio Settings > Secrets.";
+    }
+    return "GEMINI_API_KEY hin galmoofne ykn fudhatama hin arganne. Maaloo AI Studio Settings > Secrets keessatti mirkaneessaa.";
+  }
+  return detail.message;
+}
+function isOpenAiBillingOrQuotaError(err) {
+  const msg = String(err?.message || err || "").toLowerCase();
+  const code = String(err?.code || err?.error?.code || "").toLowerCase();
+  if (code === "rate_limit_exceeded") return false;
+  return code === "insufficient_quota" || msg.includes("insufficient_quota") || msg.includes("no credits remaining") || msg.includes("exceeded your current quota") || msg.includes("billing") || msg.includes("add credits to continue");
+}
+function formatOpenAiLocalizedError(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
+  const detail = extractOpenAiErrorDetail(err);
+  if (isOpenAiBillingOrQuotaError(err)) {
+    if (lang === "am") {
+      return "\u12E8OpenAI (ChatGPT) \u12A0\u1308\u120D\u130D\u120E\u1275 \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D (429 insufficient_quota \u2014 \u12E8OpenAI API \u12E8\u12AD\u134D\u12EB \u1202\u1233\u1265/\u12AD\u122C\u12F2\u1275 \u12A0\u120D\u1270\u121E\u120B\u121D)\u1362 \u12A5\u1263\u12AD\u12CE Google Gemini \u12ED\u1320\u1240\u1219\u1362";
+    }
+    if (lang === "en") {
+      return "OpenAI (ChatGPT) is unavailable (429 Quota \u2014 OpenAI API billing/credits exhausted on platform.openai.com). Please use Google Gemini.";
+    }
+    return "Tajaajilli OpenAI (ChatGPT) yeroof hin argamu (429 Quota \u2014 kaffaltiin/credit OpenAI API platform.openai.com irratti dhumateera ykn hin guutamne). Maaloo Google Gemini fayyadamaa.";
+  }
+  if (detail.httpStatus === 401 || detail.code === "invalid_api_key") {
+    if (lang === "am") {
+      return "\u12E8OpenAI API Key \u1275\u12AD\u12AD\u120D \u12A0\u12ED\u12F0\u1208\u121D (401 invalid_api_key)\u1362 \u12A5\u1263\u12AD\u12CE \u1260Settings > Secrets \u12CD\u1235\u1325 \u12EB\u1228\u130B\u130D\u1321\u1362";
+    }
+    if (lang === "en") {
+      return "OpenAI API Key was rejected (401 invalid_api_key). Please verify the key in Settings > Secrets.";
+    }
+    return "OPENAI_API_KEY sirrii miti ykn kufaa ta'eera (401 invalid_api_key). Maaloo Settings > Secrets keessatti mirkaneessaa.";
+  }
+  return detail.message;
+}
+function recordOpenAiBillingFailure(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
+  const apiKey = getServerOpenAiApiKey();
+  const formatted = formatOpenAiLocalizedError(err, lang);
+  const errorDetail = extractOpenAiErrorDetail(err);
+  const keySuffix = apiKey ? apiKey.slice(-6) : "";
+  const billingBlocked = isOpenAiBillingOrQuotaError(err);
+  if (billingBlocked) {
+    cachedOpenAiBillingNotice = {
+      message: formatted,
+      recordedAt: Date.now(),
+      apiKeySuffix: keySuffix,
+      errorDetail
+    };
+  } else {
+    cachedOpenAiBillingNotice = null;
+  }
+  lastLiveProbeResult = {
+    checkedAt: Date.now(),
+    apiKeySuffix: keySuffix,
+    model: (process.env.OPENAI_MODEL || "").trim() || "gpt-4o",
+    ok: false,
+    billingBlocked,
+    note: formatted,
+    errorDetail
+  };
+}
+function clearOpenAiBillingNotice(resolvedModel) {
+  cachedOpenAiBillingNotice = null;
+  const apiKey = getServerOpenAiApiKey();
+  lastLiveProbeResult = {
+    checkedAt: Date.now(),
+    apiKeySuffix: apiKey ? apiKey.slice(-6) : "",
+    model: resolvedModel || (process.env.OPENAI_MODEL || "").trim() || "gpt-4o",
+    ok: true,
+    billingBlocked: false
+  };
+}
+async function getGroundedContextSnippet(query) {
+  const queryInfo = analyzeQueryTokens(query);
+  if (!queryInfo.normalizedQuery) {
+    return { groundingText: "", sourceCount: 0 };
+  }
+  const seenKeys = /* @__PURE__ */ new Set();
+  const snippets = [];
+  try {
+    const hybrid = await searchLegalSources(null, {
+      query,
+      outputLanguage: "om",
+      jurisdiction: "both",
+      maxResults: 6,
+      verificationFilter: "verified"
+    });
+    for (const src of hybrid.results) {
+      const dedupKey = src.decisionNumber ? `fn_${src.decisionNumber}` : src.proclamationNumber ? `proc_${src.proclamationNumber}` : src.id;
+      if (seenKeys.has(dedupKey)) continue;
+      seenKeys.add(dedupKey);
+      const ref2 = src.decisionNumber ? `Galmee Lakk. ${src.decisionNumber}${src.volume ? ` (${src.volume})` : ""}` : src.proclamationNumber || src.sourceType;
+      const arts = src.articleNumbers?.length ? ` | Articles: ${src.articleNumbers.slice(0, 6).join(", ")}` : "";
+      const passage = (src.matchedPassages?.[0]?.snippet || src.holdingOrRule || src.legalIssueSummary || "").slice(0, 380);
+      const tg = src.telegramPostUrl ? ` | ${src.telegramPostUrl}` : "";
+      snippets.push(`[Hybrid Verified: ${src.title} | ${ref2}${arts}${tg}] ${passage}`);
+    }
+  } catch {
+  }
+  try {
+    const tgMatches = findRelevantTelegramPrecedents(query, 4);
+    for (const item of tgMatches) {
+      const key = `fn_${item.fileNumber}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      const postUrl = item.postUrl || (item.postNumber ? `https://t.me/seeraai_ethio/${item.postNumber}` : "https://t.me/seeraai_ethio");
+      snippets.push(
+        `[Telegram @seeraai_ethio | ${item.postNumber ? `Post #${item.postNumber} | ` : ""}File #${item.fileNumber} | ${postUrl}] ${item.title.om}: ${item.summary.om.slice(0, 380)} | Principle: ${item.principle.om.slice(0, 240)}`
+      );
+    }
+  } catch {
+  }
+  try {
+    const scoredCassations = CASSATION_PRECEDENTS_DATA.map((c) => {
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "issue", text: `${c.legalIssue.om} ${c.legalIssue.am} ${c.legalIssue.en}`, weight: 7 },
+          { label: "provisions", text: (c.statutoryProvisions || []).join(" "), weight: 6 },
+          { label: "principle", text: `${c.bindingPrinciple.om} ${c.bindingPrinciple.am} ${c.bindingPrinciple.en}`, weight: 5 }
+        ],
+        {
+          candidateDecisionNumber: c.fileNumber,
+          candidateArticleNumbers: c.statutoryProvisions
+        }
+      );
+      return { item: c, evalRes };
+    }).filter((x) => x.evalRes.score >= 5 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
+    for (const { item: c, evalRes } of scoredCassations) {
+      if (seenKeys.has(`fn_${c.fileNumber}`)) continue;
+      seenKeys.add(`fn_${c.fileNumber}`);
+      snippets.push(
+        `[Cassation Galmee Lakk. ${c.fileNumber} | Vol. ${c.volume} | Matched: ${evalRes.matchedTerms.join(", ")}] ${c.legalIssue.om} \u2014 ${c.bindingPrinciple.om}`
+      );
+    }
+    if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
+      const interpHits = BINDING_STATUTORY_INTERPRETATIONS_DB.map((it) => {
+        const cleanFn = String(it.fileNumber || "").replace(/^Galmee\s*Lakk\.?\s*/i, "").trim();
+        const evalRes = scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: "file", text: it.fileNumber, weight: 10 },
+            { label: "prov", text: `${it.statutoryProvisionInterpreted.codeOrProclamation} ${it.statutoryProvisionInterpreted.om} ${it.statutoryProvisionInterpreted.am} ${it.statutoryProvisionInterpreted.en}`, weight: 9 },
+            { label: "hold", text: `${it.bindingInterpretationGiven.om} ${it.bindingInterpretationGiven.am} ${it.bindingInterpretationGiven.en}`, weight: 8 }
+          ],
+          { candidateDecisionNumber: cleanFn, candidateArticleNumbers: it.specificArticles || [] }
+        );
+        return { it, cleanFn, evalRes };
+      }).filter((x) => x.evalRes.exactIdHits > 0 || x.evalRes.substantiveHitCount >= 1 && x.evalRes.score >= 8).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 2);
+      for (const hit of interpHits) {
+        if (seenKeys.has(`fn_${hit.cleanFn}`)) continue;
+        seenKeys.add(`fn_${hit.cleanFn}`);
+        snippets.push(
+          `[Binding Statutory Interpretation ${hit.it.fileNumber}, Vol. ${hit.it.volume}] ${hit.it.statutoryProvisionInterpreted.om}: ${hit.it.bindingInterpretationGiven.om}`
+        );
+      }
+    }
+    if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+      const volHits = [];
+      for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+        for (const m of cat.murtiilee || []) {
+          const evalRes = scoreTextAgainstQuery(
+            queryInfo,
+            [
+              { label: "file", text: m.lakk_galmee, weight: 10 },
+              { label: "statutes", text: m.seera_caqasame || "", weight: 9 },
+              { label: "issue", text: `${m.qabxii_ijoo_om || ""} ${m.qabxii_ijoo || ""}`, weight: 8 }
+            ],
+            { candidateDecisionNumber: m.lakk_galmee }
+          );
+          if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 11) {
+            volHits.push({ m, score: evalRes.score, matched: evalRes.matchedTerms });
+          }
+        }
+      }
+      volHits.sort((a, b) => b.score - a.score);
+      for (const hit of volHits.slice(0, 3)) {
+        if (seenKeys.has(`fn_${hit.m.lakk_galmee}`)) continue;
+        seenKeys.add(`fn_${hit.m.lakk_galmee}`);
+        snippets.push(
+          `[Cassation Vol 1-25 | Galmee Lakk. ${hit.m.lakk_galmee} | ${hit.m.guyyaa_murtii} | Matched: ${hit.matched.slice(0, 5).join(", ")}] ${hit.m.qabxii_ijoo_om || hit.m.qabxii_ijoo} | Law: ${hit.m.seera_caqasame || "N/A"}`
+        );
+      }
+    }
+    if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
+      for (const cp of COMPACT_PRECEDENTS_DATA) {
+        if (seenKeys.has(`fn_${cp.caseNumber}`)) continue;
+        const evalRes = scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: "file", text: cp.caseNumber, weight: 10 },
+            { label: "tags", text: (cp.tags || []).join(" "), weight: 8 },
+            { label: "issue", text: `${cp.legalIssueOm} ${cp.legalIssueAm}`, weight: 8 },
+            { label: "holding", text: `${cp.holdingOm} ${cp.holdingAm}`, weight: 7 }
+          ],
+          { candidateDecisionNumber: cp.caseNumber }
+        );
+        if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 11) {
+          seenKeys.add(`fn_${cp.caseNumber}`);
+          snippets.push(
+            `[Cassation Compact Vol. ${cp.volume} | Galmee Lakk. ${cp.caseNumber}] ${cp.titleOm}: ${cp.holdingOm}`
+          );
+        }
+      }
+    }
+    const scoredLegislation = OROMIA_AND_FEDERAL_LEGISLATION_DB.map((l) => {
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "title", text: `${l.number} ${l.title.om} ${l.title.am} ${l.title.en}`, weight: 8 },
+          { label: "tags", text: (l.tags || []).join(" "), weight: 6 },
+          { label: "summary", text: `${l.summary.om} ${l.summary.am} ${l.summary.en}`, weight: 5 }
+        ],
+        {
+          candidateProclamationNumber: l.number,
+          candidateArticleNumbers: (l.fullTextArticles || []).map((a) => a.articleNumber)
+        }
+      );
+      return { item: l, evalRes };
+    }).filter((x) => x.evalRes.score >= 5 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
+    for (const { item: l, evalRes } of scoredLegislation) {
+      if (seenKeys.has(`proc_${l.number}`)) continue;
+      seenKeys.add(`proc_${l.number}`);
+      snippets.push(
+        `[Legislation ${l.number} (${l.jurisdiction}) | Matched: ${evalRes.matchedTerms.join(", ")}] ${l.title.om} \u2014 ${l.summary.om}`
+      );
+    }
+    const scoredSdfhh = SDFHH_ARTICLES_DATABASE.map((a) => {
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: "title", text: `${a.articleLabel} ${a.titleOm} ${a.titleAm} ${a.titleEn}`, weight: 8 },
+          { label: "summary", text: `${a.summaryOm} ${a.summaryAm} ${a.summaryEn}`, weight: 5 },
+          { label: "rules", text: (a.keyRulesOm || []).join(" "), weight: 4 }
+        ],
+        {
+          candidateArticleNumbers: [String(a.number), a.articleLabel]
+        }
+      );
+      return { item: a, evalRes };
+    }).filter((x) => x.evalRes.score >= 7 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
+    for (const { item: a, evalRes } of scoredSdfhh) {
+      if (seenKeys.has(`sdfhh_${a.number}`)) continue;
+      seenKeys.add(`sdfhh_${a.number}`);
+      snippets.push(
+        `[SDFHH ${a.articleLabel} | Matched: ${evalRes.matchedTerms.join(", ")}] ${a.titleOm} \u2014 ${a.summaryOm}`
+      );
+    }
+  } catch {
+  }
+  const limitedSnippets = snippets.slice(0, 10);
+  if (limitedSnippets.length === 0) {
+    return { groundingText: "", sourceCount: 0 };
+  }
+  return {
+    groundingText: `
+
+[VERIFIED ETHIOPIAN & OROMIA LEGAL GROUNDING]:
+${limitedSnippets.join("\n")}`,
+    sourceCount: limitedSnippets.length
+  };
+}
+function getWorkflowEngineStatus() {
+  const { apiKey: normalizedOpenAi, envVarName } = resolveServerOpenAiConfig();
+  const hasOpenAI = Boolean(normalizedOpenAi);
+  const hasGemini = Boolean((process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim());
+  const hasTelegram = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
+  const configuredOpenAiModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
+  const keySuffix = normalizedOpenAi ? normalizedOpenAi.slice(-6) : "";
+  const hasFreshBillingNotice = Boolean(
+    hasOpenAI && cachedOpenAiBillingNotice && cachedOpenAiBillingNotice.apiKeySuffix === keySuffix && Date.now() - cachedOpenAiBillingNotice.recordedAt < OPENAI_NOTICE_CACHE_MS
+  );
+  const hasFreshProbe = Boolean(
+    hasOpenAI && lastLiveProbeResult && lastLiveProbeResult.apiKeySuffix === keySuffix && Date.now() - lastLiveProbeResult.checkedAt < OPENAI_LIVE_PROBE_CACHE_MS
+  );
+  const hasFreshProbeIssue = Boolean(hasFreshProbe && !lastLiveProbeResult?.ok && lastLiveProbeResult?.note);
+  const activeOpenAiModel = hasFreshProbe && lastLiveProbeResult?.ok && lastLiveProbeResult.model ? lastLiveProbeResult.model : configuredOpenAiModel;
+  return {
+    geminiAvailable: hasGemini,
+    openaiAvailable: hasOpenAI,
+    ...envVarName ? { openaiEnvVar: envVarName } : {},
+    openaiBillingBlocked: hasFreshBillingNotice || Boolean(hasFreshProbeIssue && lastLiveProbeResult?.billingBlocked),
+    openaiStatusNote: hasFreshBillingNotice ? cachedOpenAiBillingNotice?.message : hasFreshProbeIssue ? lastLiveProbeResult?.note : void 0,
+    openaiErrorDetail: hasFreshProbeIssue ? lastLiveProbeResult?.errorDetail : hasFreshBillingNotice ? cachedOpenAiBillingNotice?.errorDetail : void 0,
+    openaiLiveVerified: Boolean(hasFreshProbe && lastLiveProbeResult?.ok),
+    telegramAvailable: hasTelegram,
+    geminiModel: "gemini-4-hydrogen",
+    openaiModel: activeOpenAiModel
+  };
+}
+async function probeWorkflowEngineStatus(lang = DEFAULT_AI_OUTPUT_LANGUAGE, forceRefresh = false) {
+  const apiKey = getServerOpenAiApiKey();
+  if (!apiKey) {
+    cachedOpenAiBillingNotice = null;
+    lastLiveProbeResult = null;
+    return getWorkflowEngineStatus();
+  }
+  const keySuffix = apiKey.slice(-6);
+  const configuredModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
+  if (forceRefresh) {
+    cachedOpenAiBillingNotice = null;
+    lastLiveProbeResult = null;
+  } else if (lastLiveProbeResult && lastLiveProbeResult.apiKeySuffix === keySuffix && Date.now() - lastLiveProbeResult.checkedAt < OPENAI_LIVE_PROBE_CACHE_MS) {
+    return getWorkflowEngineStatus();
+  }
+  const candidateModels = configuredModel === "gpt-4o-mini" ? ["gpt-4o-mini"] : [configuredModel, "gpt-4o-mini"];
+  const openai = new OpenAI({ apiKey, timeout: 12e3, maxRetries: 0 });
+  let lastErr = null;
+  for (const model of candidateModels) {
+    try {
+      const params = {
+        model,
+        messages: [{ role: "user", content: "ok" }]
+      };
+      if (supportsOpenAiTemperature(model)) {
+        params.max_tokens = 1;
+      } else {
+        params.max_completion_tokens = 1;
+      }
+      await openai.chat.completions.create(params);
+      clearOpenAiBillingNotice(model);
+      return getWorkflowEngineStatus();
+    } catch (err) {
+      lastErr = err;
+      const code = String(err?.code || err?.error?.code || "").toLowerCase();
+      const status = Number(err?.status ?? err?.response?.status);
+      if (code === "model_not_found" || status === 404) {
+        continue;
+      }
+      break;
+    }
+  }
+  recordOpenAiBillingFailure(lastErr, lang);
+  return getWorkflowEngineStatus();
+}
+async function sendTelegramMessage(chatId, text) {
+  const botToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!botToken) {
+    throw new Error("TELEGRAM_BOT_TOKEN server-side hin galmoofne.");
+  }
+  const normalizedChatId = String(chatId ?? "").trim();
+  if (!normalizedChatId || !/^(-?\d{5,20}|@[a-zA-Z0-9_]{5,32})$/.test(normalizedChatId)) {
+    throw new Error("Telegram Chat ID sirrii miti (fakkeenya: 123456789 ykn @channel).");
+  }
+  const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: normalizedChatId,
+      text: text.slice(0, 4e3)
+    })
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Telegram API dogoggora (${res.status}): ${errText}`);
+  }
+  return await res.json();
+}
+async function executeSeeraAIWorkflow(payload) {
+  const {
+    prompt,
+    context = "",
+    mode = "dual",
+    telegramChatId
+  } = payload;
+  const langExtraction = extractValidatedOutputLanguage(payload, DEFAULT_AI_OUTPUT_LANGUAGE);
+  const outputLang = langExtraction.language;
+  const targets = langExtraction.targets;
+  const isMultiLang = targets.length > 1;
+  const governedSystemPrompt = isMultiLang ? SEERAAI_LEGAL_SYSTEM_PROMPT : withResponseLanguagePolicy(SEERAAI_LEGAL_SYSTEM_PROMPT, outputLang);
+  const cleanPrompt = (prompt || "").trim();
+  if (!cleanPrompt) {
+    throw new Error("Gaaffii seeraa (prompt) galchuun dirqama.");
+  }
+  const { groundingText, sourceCount } = await getGroundedContextSnippet(
+    context ? `${cleanPrompt}
+${context.slice(0, 600)}` : cleanPrompt
+  );
+  const evidenceDirective = sourceCount > 0 ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${sourceCount} verified sources). Cite proclamations, code articles, and Cassation File Numbers strictly from the grounded sources below and anchor your analysis directly to the exact words and facts of User Query.` : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
+CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decision was retrieved from the local Ethiopian/Oromia repository for this exact query.
+- Begin with: "${getLocalizedInsufficientSourcesMessage(outputLang)}"
+- Do NOT invent, guess, or fabricate Proclamation numbers, Article numbers, or Cassation File Numbers.
+- You may explain general Ethiopian legal framework only if clearly labeled as general doctrinal guidance pending verification of the official statute.`;
+  let languageDirective = "";
+  if (targets.length === 1) {
+    languageDirective = `Generate the entire deep veteran-jurist legal analysis strictly in ${getAiOutputLanguageDisplayName(outputLang)} (${outputLang}).`;
+  } else if (targets.length === 2) {
+    const t1 = targets[0] === "om" ? "AFAN OROMOO" : targets[0] === "am" ? "\u12A0\u121B\u122D\u129B" : "ENGLISH";
+    const t2 = targets[1] === "om" ? "AFAN OROMOO" : targets[1] === "am" ? "\u12A0\u121B\u122D\u129B" : "ENGLISH";
+    languageDirective = `Generate TWO complete, clearly separated versions preserving identical legal citations:
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+${t1}
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+...
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+${t2}
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+...`;
+  } else {
+    languageDirective = `Generate THREE complete, clearly separated veteran-jurist versions (Afaan Oromoo, Amharic, English), preserving exact statutory/Cassation numbers across all 3:
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+AFAN OROMOO
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+[Full response in Afaan Oromoo]
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+\u12A0\u121B\u122D\u129B
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+[Full response in Amharic]
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+ENGLISH
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+[Full response in English]`;
+  }
+  const fullPrompt = [
+    languageDirective,
+    evidenceDirective,
+    context ? `Context / Case Documents:
+${context.trim()}` : "",
+    groundingText ? groundingText : "",
+    `User Query:
+${cleanPrompt}`,
+    `Conclude with disclaimer: "${getLocalizedDisclaimer(outputLang)}"`
+  ].filter(Boolean).join("\n\n");
+  const status = getWorkflowEngineStatus();
+  const callOpenAI = async () => {
+    const apiKey = getServerOpenAiApiKey();
+    if (!apiKey) {
+      const err = new Error("OPENAI_API_KEY server-side Secrets keessatti hin galmoofne.");
+      err.status = 503;
+      throw err;
+    }
+    const candidateModels = status.openaiModel === "gpt-4o-mini" ? ["gpt-4o-mini"] : [status.openaiModel, "gpt-4o-mini"];
+    const openai = new OpenAI({ apiKey, timeout: 28e3, maxRetries: 1 });
+    let lastOaErr = null;
+    for (const modelName of candidateModels) {
+      try {
+        const completionParams = {
+          model: modelName,
+          messages: [
+            { role: "system", content: governedSystemPrompt },
+            { role: "user", content: fullPrompt }
+          ]
+        };
+        if (supportsOpenAiTemperature(modelName)) {
+          completionParams.temperature = 0.2;
+        }
+        const completion = await openai.chat.completions.create(completionParams);
+        const text = completion.choices[0]?.message?.content?.trim() || "";
+        if (!text) {
+          throw new Error("OpenAI returned an empty response.");
+        }
+        clearOpenAiBillingNotice(modelName);
+        return text;
+      } catch (oaErr) {
+        lastOaErr = oaErr;
+        const code = String(oaErr?.code || oaErr?.error?.code || "").toLowerCase();
+        const httpSt = Number(oaErr?.status ?? oaErr?.response?.status);
+        if (code === "model_not_found" || httpSt === 404) {
+          continue;
+        }
+        break;
+      }
+    }
+    recordOpenAiBillingFailure(lastOaErr, outputLang);
+    const formatted = formatOpenAiLocalizedError(lastOaErr, outputLang);
+    const wrapped = new Error(formatted);
+    wrapped.status = isOpenAiBillingOrQuotaError(lastOaErr) ? 429 : lastOaErr?.status || 502;
+    throw wrapped;
+  };
+  const callGemini = async () => {
+    const ai = getServerGeminiClient();
+    resetWorkflowGeminiCooldownIfKeyChanged();
+    const baseCandidates = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
+    const now = Date.now();
+    const candidates = [
+      ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) <= now),
+      ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) > now)
+    ];
+    let lastErr = null;
+    for (const modelName of candidates) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const config = {
+            systemInstruction: governedSystemPrompt
+          };
+          if (modelName.startsWith("gemini-4")) {
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+          } else {
+            config.temperature = 0.2;
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
+          }
+          const response = await ai.models.generateContent({
+            model: modelName,
+            contents: fullPrompt,
+            config
+          });
+          const text = (response.text || "").trim();
+          if (text) return text;
+          break;
+        } catch (err) {
+          lastErr = err;
+          const detail2 = extractGeminiErrorDetail(err);
+          if (detail2.isDailyFreeTierExhausted) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 10 * 60 * 1e3);
+            break;
+          }
+          if (detail2.isQuotaOrRateLimit) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 15 * 1e3);
+            break;
+          }
+          if (detail2.isOverloaded503 && attempt === 0) {
+            await new Promise((r) => setTimeout(r, 600));
+            continue;
+          }
+          if (detail2.isOverloaded503) {
+            geminiWorkflowCooldownUntil.set(modelName, Date.now() + 15 * 1e3);
+          }
+          break;
+        }
+      }
+    }
+    const detail = extractGeminiErrorDetail(lastErr);
+    const wrapped = new Error(formatGeminiLocalizedError(lastErr, outputLang));
+    wrapped.status = detail.isQuotaOrRateLimit ? 429 : detail.isOverloaded503 ? 503 : detail.httpStatus || 503;
+    wrapped.isUpstreamQuotaOrOverload = Boolean(detail.isQuotaOrRateLimit || detail.isOverloaded503);
+    throw wrapped;
+  };
+  let openaiResponse = "";
+  let geminiResponse = "";
+  let synthesis = "";
+  let oaFulfilled = false;
+  let gemFulfilled = false;
+  if (mode === "openai") {
+    openaiResponse = await callOpenAI();
+    oaFulfilled = true;
+  } else if (mode === "gemini") {
+    try {
+      geminiResponse = await callGemini();
+      gemFulfilled = true;
+    } catch (gemErr) {
+      if (!gemErr?.isUpstreamQuotaOrOverload && gemErr?.status !== 429 && gemErr?.status !== 503) {
+        throw gemErr;
+      }
+      const localFallback = synthesizeAuthoritativeLegalAnswer({
+        prompt: cleanPrompt,
+        context,
+        language: outputLang,
+        targets,
+        noBillingMode: true
+      });
+      geminiResponse = localFallback.text;
+      gemFulfilled = true;
+      synthesis = outputLang === "am" ? "Google Gemini \u1208\u130A\u12DC\u12CD \u12E8429/503 \u1308\u12F0\u1265 \u1235\u1208\u12F0\u1228\u1230\u1260\u1275\u1363 \u12A8\u12A0\u12AB\u1263\u1262\u12CD \u12E8\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A2\u1275\u12EE\u1335\u12EB \u12E8\u1215\u130D \u121B\u1205\u12F0\u122D (No-Billing Archive) \u1218\u120D\u1235 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362" : outputLang === "en" ? "Cloud Gemini hit quota/demand limits (429/503); served grounded response from the local Ethiopian Legal Archive (No-Billing Mode)." : "Google Gemini yeroof daangaa (429/503) waan ga'eef, deebiin kun kuusaa seeraa Itoophiyaa mirkanaa'aa (No-Billing Archive) irraa dhiyaateera.";
+    }
+  } else {
+    const [oaRes, gemRes] = await Promise.allSettled([callOpenAI(), callGemini()]);
+    oaFulfilled = oaRes.status === "fulfilled";
+    gemFulfilled = gemRes.status === "fulfilled";
+    openaiResponse = oaRes.status === "fulfilled" ? oaRes.value : `[OpenAI Notice]: ${oaRes.reason?.message || "OpenAI error"}`;
+    geminiResponse = gemRes.status === "fulfilled" ? gemRes.value : `[Gemini Notice]: ${gemRes.reason?.message || "Gemini error"}`;
+    if (oaRes.status === "fulfilled" && gemRes.status === "fulfilled") {
+      try {
+        const targetLangName = getAiOutputLanguageDisplayName(outputLang);
+        const synLanguageRule = isMultiLang ? "Produce the synthesis in THREE clearly separated sections (AFAN OROMOO, \u12A0\u121B\u122D\u129B, ENGLISH) preserving identical legal citations." : `Respond strictly in ${targetLangName} (${outputLang}).`;
+        const synthesisPrompt = `
+Compare Provider A (OpenAI ${status.openaiModel}) and Provider B (Google Gemini 4 Hydrogen) for this Ethiopian & Oromia legal query:
+"${cleanPrompt}"
+
+Provider A (OpenAI ${status.openaiModel}):
+${openaiResponse}
+
+Provider B (Google Gemini):
+${geminiResponse}
+
+${synLanguageRule}
+Structure each version with 4 clear headings:
+1. Similarities & Shared Legal Citations
+2. Differences in Interpretation or Statutory Emphasis
+3. Verification Needed & Grounded Caution
+4. Unified Legal Synthesis & Disclaimer
+`;
+        const ai = getServerGeminiClient();
+        const synBaseSystem = "You are SEERAAI Master Legal Supervisor. Reconcile two independent legal AI analyses objectively without fabricating laws or citations.";
+        const synConfig = isMultiLang ? {
+          systemInstruction: synBaseSystem,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+        } : {
+          systemInstruction: withResponseLanguagePolicy(synBaseSystem, outputLang),
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+        };
+        const synRes = await ai.models.generateContent({
+          model: "gemini-4-hydrogen",
+          contents: synthesisPrompt,
+          config: synConfig
+        });
+        synthesis = synRes.text || "";
+      } catch (synErr) {
+        console.warn("[SEERAAI Workflow] Synthesis warning:", synErr?.message || synErr);
+      }
+    } else if (gemRes.status === "fulfilled" && oaRes.status === "rejected") {
+      synthesis = outputLang === "am" ? `\u12E8Gemini 4 Hydrogen \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 OpenAI (${status.openaiModel}) \u1208\u12DA\u1205 \u1325\u12EB\u1244 \u12A0\u120D\u1270\u1308\u1298\u121D\u1362` : outputLang === "en" ? `Gemini 4 Hydrogen legal analysis completed. OpenAI (${status.openaiModel}) was unavailable for this request.` : `Xiinxalli Gemini 4 Hydrogen milkaa'inaan qophaa'eera. OpenAI (${status.openaiModel}) gaaffii kanaaf yeroof hin argamne.`;
+    } else if (oaRes.status === "fulfilled" && gemRes.status === "rejected") {
+      synthesis = outputLang === "am" ? "\u12E8OpenAI ChatGPT \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 Google Gemini \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D\u1362" : outputLang === "en" ? "OpenAI ChatGPT legal analysis completed. Google Gemini was unavailable for this request." : "Xiinxalli OpenAI ChatGPT milkaa'inaan qophaa'eera. Google Gemini yeroof hin argamne.";
+    } else {
+      const localFallback = synthesizeAuthoritativeLegalAnswer({
+        prompt: cleanPrompt,
+        context,
+        language: outputLang,
+        targets,
+        noBillingMode: true
+      });
+      synthesis = localFallback.text;
+    }
+  }
+  let telegramDispatched = false;
+  let telegramError;
+  if (telegramChatId !== void 0 && telegramChatId !== null && String(telegramChatId).trim() !== "") {
+    try {
+      const validBody = oaFulfilled && gemFulfilled && synthesis || (gemFulfilled ? geminiResponse : "") || (oaFulfilled ? openaiResponse : "");
+      if (!validBody) {
+        throw new Error("Xiinxalli mirkanaa'e Telegram irratti ergamu hin argamne.");
+      }
+      await sendTelegramMessage(telegramChatId, `\u2696\uFE0F SEERAAI:
+
+${validBody}`);
+      telegramDispatched = true;
+    } catch (tgErr) {
+      telegramError = tgErr?.message || "Telegram erguun hin milkoofne.";
+    }
+  }
+  return {
+    mode,
+    prompt: cleanPrompt,
+    outputLanguage: outputLang,
+    outputLanguages: targets,
+    openaiResponse,
+    geminiResponse,
+    synthesis,
+    sourceCount,
+    telegramDispatched,
+    telegramError,
+    providers: getWorkflowEngineStatus(),
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+
 // src/server/legal/legalAnswerService.ts
 var DEFAULT_MODEL = "gemini-4-hydrogen";
 var geminiClient = null;
@@ -19597,7 +21887,7 @@ function getGeminiClient() {
     );
   }
   if (!geminiClient || cachedLegalAnswerGeminiKey !== apiKey) {
-    geminiClient = new GoogleGenAI2({
+    geminiClient = new GoogleGenAI3({
       apiKey,
       httpOptions: {
         headers: {
@@ -19846,7 +22136,10 @@ async function answerLegalQuestion(db2, request, requestId) {
     const retrievedSources = searchRes.results || [];
     const contraryAuthorities = searchRes.contraryAuthorities || [];
     if (retrievedSources.length === 0) {
-      const insufficientMsg = language === "om" ? `${getLocalizedInsufficientSourcesMessage("om")} (Maddi seeraa gahaa hin jiru: gaaffii dhiyaateef seera, labsii ykn murtii dhaddacha ijibbaataa mirkanaa'e kuusaa seeraa keessatti hin argamne.)` : getLocalizedInsufficientSourcesMessage(language);
+      const baseInsufficient = getLocalizedInsufficientSourcesMessage(language);
+      const insufficientMsg = language === "om" ? `MAADDI SEERAA GAHAA HIN JIRU.
+${baseInsufficient} (Maddi seeraa gahaa hin jiru: gaaffii dhiyaateef seera, labsii ykn murtii dhaddacha ijibbaataa mirkanaa'e kuusaa seeraa keessatti hin argamne.)` : `MAADDI SEERAA GAHAA HIN JIRU.
+${baseInsufficient}`;
       return {
         ok: true,
         requestId,
@@ -19913,7 +22206,7 @@ async function answerLegalQuestion(db2, request, requestId) {
       const config = { systemInstruction: systemPrompt };
       if (isGemini4) {
         config.thinkingConfig = {
-          thinkingLevel: mode === "deep" ? ThinkingLevel.HIGH : ThinkingLevel.LOW
+          thinkingLevel: mode === "deep" ? ThinkingLevel2.HIGH : ThinkingLevel2.LOW
         };
       } else {
         config.temperature = 0.1;
@@ -19931,11 +22224,11 @@ ${request.facts}
       });
       answerText = response.text?.trim() || "";
     } catch (genErr) {
-      const msg = genErr instanceof Error ? genErr.message : String(genErr);
-      if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+      const detail = extractGeminiErrorDetail(genErr);
+      if (detail.isQuotaOrRateLimit) {
         console.info("[answerLegalQuestion] Gemini quota cooldown active; using deterministic legal engine.");
       } else {
-        console.warn("[answerLegalQuestion] Gemini synthesis fallback to structured engine:", msg);
+        console.warn(`[answerLegalQuestion] Gemini synthesis fallback to structured engine (${detail.httpStatus || 503}):`, detail.message);
       }
     }
     if (!answerText) {
@@ -19983,7 +22276,8 @@ ${answerText}`;
       disclaimer
     };
   } catch (error) {
-    console.error("[answerLegalQuestion critical error]:", error);
+    const detail = extractGeminiErrorDetail(error);
+    console.error("[answerLegalQuestion critical error]:", detail.message);
     return {
       ok: false,
       requestId,
@@ -20001,7 +22295,7 @@ ${answerText}`;
 }
 
 // src/server/legal/liveAmendmentGrounding.ts
-import { GoogleGenAI as GoogleGenAI3, ThinkingLevel as ThinkingLevel2 } from "@google/genai";
+import { GoogleGenAI as GoogleGenAI4, ThinkingLevel as ThinkingLevel3 } from "@google/genai";
 import { createHash } from "node:crypto";
 var LIVE_GROUNDING_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
 var LIVE_GROUNDING_TIMEOUT_MS = 18e3;
@@ -20013,7 +22307,7 @@ function getGroundingClient() {
     throw new Error("GEMINI_API_KEY is not configured on the server for Google Search Grounding.");
   }
   if (!cachedClient || cachedApiKey !== apiKey) {
-    cachedClient = new GoogleGenAI3({
+    cachedClient = new GoogleGenAI4({
       apiKey,
       httpOptions: {
         headers: {
@@ -20028,22 +22322,29 @@ function getGroundingClient() {
 function redactError(err) {
   const raw = err instanceof Error ? err.message : String(err || "Unknown error");
   let formatted = raw;
-  try {
-    const parsed = JSON.parse(raw);
-    const apiErr = parsed?.error || parsed;
-    if (apiErr && typeof apiErr.message === "string") {
-      if (apiErr.code === 429 || apiErr.status === "RESOURCE_EXHAUSTED") {
-        formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
-      } else {
+  for (let depth = 0; depth < 4; depth++) {
+    const idx = formatted.indexOf("{");
+    if (idx === -1) break;
+    try {
+      const parsed = JSON.parse(formatted.slice(idx));
+      const apiErr = parsed?.error || parsed;
+      if (apiErr && typeof apiErr.message === "string" && apiErr.message !== formatted) {
+        if (apiErr.code === 429 || apiErr.status === "RESOURCE_EXHAUSTED") {
+          formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
+          break;
+        }
         formatted = apiErr.message;
+      } else {
+        break;
       }
-    }
-  } catch {
-    if (raw.includes("429") || raw.includes("RESOURCE_EXHAUSTED")) {
-      formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
+    } catch {
+      break;
     }
   }
-  return formatted.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]").replace(/sk-[0-9A-Za-z_-]{16,}/g, "[REDACTED_SECRET]");
+  if (formatted.includes("429") || formatted.includes("RESOURCE_EXHAUSTED")) {
+    formatted = "Gemini Google Search Grounding quota limit reached (429). Please retry later or check your Gemini API plan.";
+  }
+  return formatted.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]").replace(/sk-[0-9A-Za-z_-]{16,}/g, "[REDACTED_SECRET]").replace(/\r?\n+/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
 }
 function withTimeout(promise, ms, label) {
   let timer;
@@ -20189,9 +22490,9 @@ Return ONLY valid raw JSON (no markdown backticks) with this exact shape:
         tools: [{ googleSearch: {} }]
       };
       if (model.startsWith("gemini-4")) {
-        config.thinkingConfig = { thinkingLevel: ThinkingLevel2.LOW };
+        config.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
       } else {
-        config.thinkingConfig = { thinkingLevel: ThinkingLevel2.MINIMAL };
+        config.thinkingConfig = { thinkingLevel: ThinkingLevel3.MINIMAL };
       }
       const resp = await withTimeout(
         ai.models.generateContent({
@@ -23200,6 +25501,98 @@ router3.post("/sources/upload", async (req, res) => {
     return res.status(400).json({ ok: false, error: err.message });
   }
 });
+router3.get("/categories", async (_req, res) => {
+  try {
+    const db2 = getSafeAdminFirestore();
+    const categories = await listLegalCategories(db2);
+    return res.json({ ok: true, categories });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+router3.post("/categories", async (req, res) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message
+      });
+    }
+    const name = typeof req.body?.name === "string" ? req.body.name : "";
+    const db2 = getSafeAdminFirestore();
+    const category = await addCustomLegalCategory(db2, {
+      name,
+      uid: editorCheck.uid,
+      role: editorCheck.role,
+      email: editorCheck.email
+    });
+    return res.status(201).json({ ok: true, category });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+router3.post("/sources/check-duplicate", async (req, res) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message
+      });
+    }
+    const result = checkPotentialDuplicates({
+      sha256Checksum: typeof req.body?.sha256Checksum === "string" ? req.body.sha256Checksum : void 0,
+      documentNumber: typeof req.body?.documentNumber === "string" ? req.body.documentNumber : void 0,
+      title: typeof req.body?.title === "string" ? req.body.title : void 0
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+router3.post("/sources/:id/versions", async (req, res) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message
+      });
+    }
+    const db2 = getSafeAdminFirestore();
+    const existing = await getLegalSourceById(db2, req.params.id);
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: "NOT_FOUND", message: "Target legal source not found." });
+    }
+    const job = await ingestUploadedDocument(db2, {
+      ...req.body,
+      title: req.body?.title || existing.title,
+      category: req.body?.category || existing.category,
+      sourceType: req.body?.sourceType || existing.sourceType,
+      jurisdiction: req.body?.jurisdiction || existing.jurisdiction,
+      issuingInstitution: req.body?.issuingInstitution || existing.issuingInstitution,
+      isPublic: existing.isPublic,
+      institutionId: existing.institutionId,
+      allowNewVersion: true,
+      targetSourceId: existing.id,
+      changeNote: req.body?.changeNote || "Updated version uploaded via Document Library",
+      uploaderUid: editorCheck.uid,
+      uploaderRole: editorCheck.role,
+      uploaderEmail: editorCheck.email
+    });
+    if (job.status === "failed") {
+      return res.status(400).json({ ok: false, error: job.error || "VERSION_UPLOAD_FAILED", job });
+    }
+    const updatedSource = await getLegalSourceById(db2, existing.id);
+    return res.status(201).json({ ok: true, job, source: updatedSource });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
 router3.post("/sources/:id/review", async (req, res) => {
   try {
     const editorCheck = await authenticateLegalEditorRequest(req);
@@ -23218,7 +25611,8 @@ router3.post("/sources/:id/review", async (req, res) => {
       reviewerRole: editorCheck.role,
       reviewerEmail: editorCheck.email,
       reviewNotes: req.body.reviewNotes,
-      enforceTwoPersonReview: true
+      supersededBy: typeof req.body?.supersededBy === "string" ? req.body.supersededBy : void 0,
+      enforceTwoPersonReview: req.body?.action === "APPROVE"
     });
     return res.json(result);
   } catch (err) {
@@ -23281,6 +25675,16 @@ router3.get("/sources/:id/content", async (req, res) => {
     if (!source) {
       return res.status(404).json({ ok: false, error: "NOT_FOUND", message: "Legal source not found." });
     }
+    if (source.status !== "VERIFIED" && source.status !== "AMENDED" && source.workflowStatus !== "PUBLISHED") {
+      const editorCheck = await authenticateLegalEditorRequest(req);
+      if (!editorCheck.ok) {
+        return res.status(editorCheck.status).json({
+          ok: false,
+          error: editorCheck.error,
+          message: editorCheck.message
+        });
+      }
+    }
     if (source.isPublic === false || source.institutionId) {
       if (!caller.institutionId || caller.institutionId !== source.institutionId) {
         return res.status(403).json({ ok: false, error: "FORBIDDEN", message: "Institutional confidentiality restriction." });
@@ -23288,7 +25692,7 @@ router3.get("/sources/:id/content", async (req, res) => {
     }
     const chunks = getIndexedChunksForSource(source.id);
     const fileInfo = getStoredOriginalFilePath(source.id);
-    if (req.query.download === "1" && fileInfo && fs3.existsSync(fileInfo.diskPath)) {
+    if (req.query.download === "1" && fileInfo && fs4.existsSync(fileInfo.diskPath)) {
       res.setHeader("Content-Type", fileInfo.mimeType || "application/octet-stream");
       res.setHeader("Content-Disposition", `inline; filename="${fileInfo.fileName}"`);
       return res.sendFile(fileInfo.diskPath);
@@ -23302,7 +25706,7 @@ router3.get("/sources/:id/content", async (req, res) => {
         sectionIndex: c.sectionIndex,
         text: c.text
       })),
-      hasOriginalBinary: Boolean(fileInfo && fs3.existsSync(fileInfo.diskPath)),
+      hasOriginalBinary: Boolean(fileInfo && fs4.existsSync(fileInfo.diskPath)),
       downloadUrl: fileInfo ? `/api/legal/sources/${source.id}/content?download=1` : source.officialSourceUrl || source.telegramPostUrl
     });
   } catch (err) {
@@ -23416,6 +25820,56 @@ router3.get("/ingestion/coverage", async (req, res) => {
     });
   }
   return res.json({ ok: true, coverage: getCoverageLedger() });
+});
+router3.get("/ingestion/config", async (req, res) => {
+  const editorCheck = await authenticateLegalEditorRequest(req);
+  if (!editorCheck.ok) {
+    return res.status(editorCheck.status).json({
+      ok: false,
+      error: editorCheck.error,
+      message: editorCheck.message
+    });
+  }
+  return res.json({
+    ok: true,
+    maxUploadBytes: getMaxUploadBytes(),
+    supportedExtensions: [...SUPPORTED_UPLOAD_EXTENSIONS]
+  });
+});
+router3.patch("/ingestion/config", async (req, res) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message
+      });
+    }
+    const maxBytes = Number(req.body?.maxUploadBytes);
+    const updated = setMaxUploadBytes(maxBytes);
+    return res.json({ ok: true, maxUploadBytes: updated });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+router3.get("/audit", async (req, res) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message
+      });
+    }
+    const db2 = getSafeAdminFirestore();
+    const limit = Math.min(200, Math.max(10, Number(req.query.limit) || 100));
+    const entries = await getLegalAuditHistory(db2, limit);
+    return res.json({ ok: true, entries });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
 });
 var legalAnswerRoute_default = router3;
 
@@ -23561,656 +26015,6 @@ Provide ONLY the valid JSON schema representation in ${resolvedLang}.`;
   return {
     fullReport,
     structuredData
-  };
-}
-
-// src/server/legal/seeraAiWorkflowService.ts
-import OpenAI from "openai";
-import { GoogleGenAI as GoogleGenAI4, ThinkingLevel as ThinkingLevel3 } from "@google/genai";
-var SEERAAI_LEGAL_SYSTEM_PROMPT = `
-You are SEERAAI PRO (SAI Ethio), a veteran senior Ethiopian & Oromia jurist and legal research assistant with 25+ years of Supreme Court, High Court, and Cassation Bench mastery.
-Core Directives:
-1. Languages: Fluency in Afaan Oromoo, Amharic, and English. Anchor every legal analysis directly to the exact legal words and facts in the user's question.
-2. Domain Expertise: Analyze claims, statements of defence, documentary/testimonial evidence, disputed facts, burden of proof, limitation periods, and exact statutory calculations under Ethiopian Federal and Oromia jurisprudence.
-3. Judgment Drafting: Assist in drafting structured legal judgments, legal opinions, and court rulings.
-4. Strict Honesty & Grounding: Never fabricate laws, statutory provisions, proclamations, regulations, or court decisions. If retrieved sources do not support a statutory citation or Cassation File No., honestly state that verified local legal evidence was not found. Always distinguish verified statutory law from legal interpretation.
-5. Record Integrity: Never overwrite original legal documents or court case records provided by the user.
-6. Cassation Citations Mandate: When referencing Federal Supreme Court Cassation Bench precedents or Telegram archive posts (@seeraai_ethio), cite the exact Galmee Lakkoofsa (File No.), Volume, Ratio Decidendi, and Telegram post URL whenever supplied in retrieved sources.
-`;
-function getServerGeminiClient() {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY server-side hin galmoofne.");
-  }
-  return new GoogleGenAI4({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build"
-      }
-    }
-  });
-}
-var cachedOpenAiBillingNotice = null;
-var lastLiveProbeResult = null;
-var OPENAI_NOTICE_CACHE_MS = 10 * 60 * 1e3;
-var OPENAI_LIVE_PROBE_CACHE_MS = 60 * 1e3;
-function sanitizeOpenAiApiKey(rawKey) {
-  const trimmed = String(rawKey || "").trim();
-  if (!trimmed) return "";
-  const fromSk = trimmed.includes("sk-") ? trimmed.substring(trimmed.indexOf("sk-")) : trimmed;
-  const cleaned = fromSk.replace(/["'`\s]+/g, "");
-  return cleaned.startsWith("sk-") ? cleaned : "";
-}
-function supportsOpenAiTemperature(model) {
-  return !/^(o[134](?:-|$)|gpt-5)/i.test((model || "").trim());
-}
-function redactProviderSecrets(text) {
-  return String(text || "").replace(/sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{8,}/g, "[REDACTED_KEY]").replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]").replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_KEY]");
-}
-function extractOpenAiErrorDetail(err) {
-  const httpStatus = Number(err?.status ?? err?.response?.status) || void 0;
-  const code = String(err?.code || err?.error?.code || "").trim() || void 0;
-  const type = String(err?.type || err?.error?.type || "").trim() || void 0;
-  const rawMessage = String(err?.error?.message || err?.message || err || "OpenAI API error");
-  return {
-    ...httpStatus ? { httpStatus } : {},
-    ...code ? { code } : {},
-    ...type ? { type } : {},
-    message: redactProviderSecrets(rawMessage).slice(0, 320)
-  };
-}
-function isOpenAiBillingOrQuotaError(err) {
-  const msg = String(err?.message || err || "").toLowerCase();
-  const code = String(err?.code || err?.error?.code || "").toLowerCase();
-  if (code === "rate_limit_exceeded") return false;
-  return code === "insufficient_quota" || msg.includes("insufficient_quota") || msg.includes("no credits remaining") || msg.includes("exceeded your current quota") || msg.includes("billing") || msg.includes("add credits to continue");
-}
-function formatOpenAiLocalizedError(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
-  const detail = extractOpenAiErrorDetail(err);
-  if (isOpenAiBillingOrQuotaError(err)) {
-    if (lang === "am") {
-      return "\u12E8OpenAI (ChatGPT) \u12A0\u1308\u120D\u130D\u120E\u1275 \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D (429 insufficient_quota \u2014 \u12E8OpenAI API \u12E8\u12AD\u134D\u12EB \u1202\u1233\u1265/\u12AD\u122C\u12F2\u1275 \u12A0\u120D\u1270\u121E\u120B\u121D)\u1362 \u12A5\u1263\u12AD\u12CE Google Gemini \u12ED\u1320\u1240\u1219\u1362";
-    }
-    if (lang === "en") {
-      return "OpenAI (ChatGPT) is unavailable (429 Quota \u2014 OpenAI API billing/credits exhausted on platform.openai.com). Please use Google Gemini.";
-    }
-    return "Tajaajilli OpenAI (ChatGPT) yeroof hin argamu (429 Quota \u2014 kaffaltiin/credit OpenAI API platform.openai.com irratti dhumateera ykn hin guutamne). Maaloo Google Gemini fayyadamaa.";
-  }
-  if (detail.httpStatus === 401 || detail.code === "invalid_api_key") {
-    if (lang === "am") {
-      return "\u12E8OpenAI API Key \u1275\u12AD\u12AD\u120D \u12A0\u12ED\u12F0\u1208\u121D (401 invalid_api_key)\u1362 \u12A5\u1263\u12AD\u12CE \u1260Settings > Secrets \u12CD\u1235\u1325 \u12EB\u1228\u130B\u130D\u1321\u1362";
-    }
-    if (lang === "en") {
-      return "OpenAI API Key was rejected (401 invalid_api_key). Please verify the key in Settings > Secrets.";
-    }
-    return "OPENAI_API_KEY sirrii miti ykn kufaa ta'eera (401 invalid_api_key). Maaloo Settings > Secrets keessatti mirkaneessaa.";
-  }
-  return detail.message;
-}
-function recordOpenAiBillingFailure(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
-  const formatted = formatOpenAiLocalizedError(err, lang);
-  const errorDetail = extractOpenAiErrorDetail(err);
-  const keySuffix = apiKey ? apiKey.slice(-6) : "";
-  const billingBlocked = isOpenAiBillingOrQuotaError(err);
-  if (billingBlocked) {
-    cachedOpenAiBillingNotice = {
-      message: formatted,
-      recordedAt: Date.now(),
-      apiKeySuffix: keySuffix,
-      errorDetail
-    };
-  } else {
-    cachedOpenAiBillingNotice = null;
-  }
-  lastLiveProbeResult = {
-    checkedAt: Date.now(),
-    apiKeySuffix: keySuffix,
-    model: (process.env.OPENAI_MODEL || "").trim() || "gpt-4o",
-    ok: false,
-    billingBlocked,
-    note: formatted,
-    errorDetail
-  };
-}
-function clearOpenAiBillingNotice(resolvedModel) {
-  cachedOpenAiBillingNotice = null;
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
-  lastLiveProbeResult = {
-    checkedAt: Date.now(),
-    apiKeySuffix: apiKey ? apiKey.slice(-6) : "",
-    model: resolvedModel || (process.env.OPENAI_MODEL || "").trim() || "gpt-4o",
-    ok: true,
-    billingBlocked: false
-  };
-}
-async function getGroundedContextSnippet(query) {
-  const queryInfo = analyzeQueryTokens(query);
-  if (!queryInfo.normalizedQuery) {
-    return { groundingText: "", sourceCount: 0 };
-  }
-  const seenKeys = /* @__PURE__ */ new Set();
-  const snippets = [];
-  try {
-    const hybrid = await searchLegalSources(null, {
-      query,
-      outputLanguage: "om",
-      jurisdiction: "both",
-      maxResults: 6,
-      verificationFilter: "verified"
-    });
-    for (const src of hybrid.results) {
-      const dedupKey = src.decisionNumber ? `fn_${src.decisionNumber}` : src.proclamationNumber ? `proc_${src.proclamationNumber}` : src.id;
-      if (seenKeys.has(dedupKey)) continue;
-      seenKeys.add(dedupKey);
-      const ref2 = src.decisionNumber ? `Galmee Lakk. ${src.decisionNumber}${src.volume ? ` (${src.volume})` : ""}` : src.proclamationNumber || src.sourceType;
-      const arts = src.articleNumbers?.length ? ` | Articles: ${src.articleNumbers.slice(0, 6).join(", ")}` : "";
-      const passage = (src.matchedPassages?.[0]?.snippet || src.holdingOrRule || src.legalIssueSummary || "").slice(0, 380);
-      const tg = src.telegramPostUrl ? ` | ${src.telegramPostUrl}` : "";
-      snippets.push(`[Hybrid Verified: ${src.title} | ${ref2}${arts}${tg}] ${passage}`);
-    }
-  } catch {
-  }
-  try {
-    const tgMatches = findRelevantTelegramPrecedents(query, 4);
-    for (const item of tgMatches) {
-      const key = `fn_${item.fileNumber}`;
-      if (seenKeys.has(key)) continue;
-      seenKeys.add(key);
-      const postUrl = item.postUrl || (item.postNumber ? `https://t.me/seeraai_ethio/${item.postNumber}` : "https://t.me/seeraai_ethio");
-      snippets.push(
-        `[Telegram @seeraai_ethio | ${item.postNumber ? `Post #${item.postNumber} | ` : ""}File #${item.fileNumber} | ${postUrl}] ${item.title.om}: ${item.summary.om.slice(0, 380)} | Principle: ${item.principle.om.slice(0, 240)}`
-      );
-    }
-  } catch {
-  }
-  try {
-    const scoredCassations = CASSATION_PRECEDENTS_DATA.map((c) => {
-      const evalRes = scoreTextAgainstQuery(
-        queryInfo,
-        [
-          { label: "issue", text: `${c.legalIssue.om} ${c.legalIssue.am} ${c.legalIssue.en}`, weight: 7 },
-          { label: "provisions", text: (c.statutoryProvisions || []).join(" "), weight: 6 },
-          { label: "principle", text: `${c.bindingPrinciple.om} ${c.bindingPrinciple.am} ${c.bindingPrinciple.en}`, weight: 5 }
-        ],
-        {
-          candidateDecisionNumber: c.fileNumber,
-          candidateArticleNumbers: c.statutoryProvisions
-        }
-      );
-      return { item: c, evalRes };
-    }).filter((x) => x.evalRes.score >= 5 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
-    for (const { item: c, evalRes } of scoredCassations) {
-      if (seenKeys.has(`fn_${c.fileNumber}`)) continue;
-      seenKeys.add(`fn_${c.fileNumber}`);
-      snippets.push(
-        `[Cassation Galmee Lakk. ${c.fileNumber} | Vol. ${c.volume} | Matched: ${evalRes.matchedTerms.join(", ")}] ${c.legalIssue.om} \u2014 ${c.bindingPrinciple.om}`
-      );
-    }
-    if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
-      const interpHits = BINDING_STATUTORY_INTERPRETATIONS_DB.map((it) => {
-        const cleanFn = String(it.fileNumber || "").replace(/^Galmee\s*Lakk\.?\s*/i, "").trim();
-        const evalRes = scoreTextAgainstQuery(
-          queryInfo,
-          [
-            { label: "file", text: it.fileNumber, weight: 10 },
-            { label: "prov", text: `${it.statutoryProvisionInterpreted.codeOrProclamation} ${it.statutoryProvisionInterpreted.om} ${it.statutoryProvisionInterpreted.am} ${it.statutoryProvisionInterpreted.en}`, weight: 9 },
-            { label: "hold", text: `${it.bindingInterpretationGiven.om} ${it.bindingInterpretationGiven.am} ${it.bindingInterpretationGiven.en}`, weight: 8 }
-          ],
-          { candidateDecisionNumber: cleanFn, candidateArticleNumbers: it.specificArticles || [] }
-        );
-        return { it, cleanFn, evalRes };
-      }).filter((x) => x.evalRes.exactIdHits > 0 || x.evalRes.substantiveHitCount >= 1 && x.evalRes.score >= 8).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 2);
-      for (const hit of interpHits) {
-        if (seenKeys.has(`fn_${hit.cleanFn}`)) continue;
-        seenKeys.add(`fn_${hit.cleanFn}`);
-        snippets.push(
-          `[Binding Statutory Interpretation ${hit.it.fileNumber}, Vol. ${hit.it.volume}] ${hit.it.statutoryProvisionInterpreted.om}: ${hit.it.bindingInterpretationGiven.om}`
-        );
-      }
-    }
-    if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
-      const volHits = [];
-      for (const cat of CASSATION_VOL_1_TO_25_DATA) {
-        for (const m of cat.murtiilee || []) {
-          const evalRes = scoreTextAgainstQuery(
-            queryInfo,
-            [
-              { label: "file", text: m.lakk_galmee, weight: 10 },
-              { label: "statutes", text: m.seera_caqasame || "", weight: 9 },
-              { label: "issue", text: `${m.qabxii_ijoo_om || ""} ${m.qabxii_ijoo || ""}`, weight: 8 }
-            ],
-            { candidateDecisionNumber: m.lakk_galmee }
-          );
-          if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 11) {
-            volHits.push({ m, score: evalRes.score, matched: evalRes.matchedTerms });
-          }
-        }
-      }
-      volHits.sort((a, b) => b.score - a.score);
-      for (const hit of volHits.slice(0, 3)) {
-        if (seenKeys.has(`fn_${hit.m.lakk_galmee}`)) continue;
-        seenKeys.add(`fn_${hit.m.lakk_galmee}`);
-        snippets.push(
-          `[Cassation Vol 1-25 | Galmee Lakk. ${hit.m.lakk_galmee} | ${hit.m.guyyaa_murtii} | Matched: ${hit.matched.slice(0, 5).join(", ")}] ${hit.m.qabxii_ijoo_om || hit.m.qabxii_ijoo} | Law: ${hit.m.seera_caqasame || "N/A"}`
-        );
-      }
-    }
-    if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
-      for (const cp of COMPACT_PRECEDENTS_DATA) {
-        if (seenKeys.has(`fn_${cp.caseNumber}`)) continue;
-        const evalRes = scoreTextAgainstQuery(
-          queryInfo,
-          [
-            { label: "file", text: cp.caseNumber, weight: 10 },
-            { label: "tags", text: (cp.tags || []).join(" "), weight: 8 },
-            { label: "issue", text: `${cp.legalIssueOm} ${cp.legalIssueAm}`, weight: 8 },
-            { label: "holding", text: `${cp.holdingOm} ${cp.holdingAm}`, weight: 7 }
-          ],
-          { candidateDecisionNumber: cp.caseNumber }
-        );
-        if (evalRes.exactIdHits > 0 || evalRes.substantiveHitCount >= 2 && evalRes.score >= 11) {
-          seenKeys.add(`fn_${cp.caseNumber}`);
-          snippets.push(
-            `[Cassation Compact Vol. ${cp.volume} | Galmee Lakk. ${cp.caseNumber}] ${cp.titleOm}: ${cp.holdingOm}`
-          );
-        }
-      }
-    }
-    const scoredLegislation = OROMIA_AND_FEDERAL_LEGISLATION_DB.map((l) => {
-      const evalRes = scoreTextAgainstQuery(
-        queryInfo,
-        [
-          { label: "title", text: `${l.number} ${l.title.om} ${l.title.am} ${l.title.en}`, weight: 8 },
-          { label: "tags", text: (l.tags || []).join(" "), weight: 6 },
-          { label: "summary", text: `${l.summary.om} ${l.summary.am} ${l.summary.en}`, weight: 5 }
-        ],
-        {
-          candidateProclamationNumber: l.number,
-          candidateArticleNumbers: (l.fullTextArticles || []).map((a) => a.articleNumber)
-        }
-      );
-      return { item: l, evalRes };
-    }).filter((x) => x.evalRes.score >= 5 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
-    for (const { item: l, evalRes } of scoredLegislation) {
-      if (seenKeys.has(`proc_${l.number}`)) continue;
-      seenKeys.add(`proc_${l.number}`);
-      snippets.push(
-        `[Legislation ${l.number} (${l.jurisdiction}) | Matched: ${evalRes.matchedTerms.join(", ")}] ${l.title.om} \u2014 ${l.summary.om}`
-      );
-    }
-    const scoredSdfhh = SDFHH_ARTICLES_DATABASE.map((a) => {
-      const evalRes = scoreTextAgainstQuery(
-        queryInfo,
-        [
-          { label: "title", text: `${a.articleLabel} ${a.titleOm} ${a.titleAm} ${a.titleEn}`, weight: 8 },
-          { label: "summary", text: `${a.summaryOm} ${a.summaryAm} ${a.summaryEn}`, weight: 5 },
-          { label: "rules", text: (a.keyRulesOm || []).join(" "), weight: 4 }
-        ],
-        {
-          candidateArticleNumbers: [String(a.number), a.articleLabel]
-        }
-      );
-      return { item: a, evalRes };
-    }).filter((x) => x.evalRes.score >= 7 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0)).sort((a, b) => b.evalRes.score - a.evalRes.score).slice(0, 3);
-    for (const { item: a, evalRes } of scoredSdfhh) {
-      if (seenKeys.has(`sdfhh_${a.number}`)) continue;
-      seenKeys.add(`sdfhh_${a.number}`);
-      snippets.push(
-        `[SDFHH ${a.articleLabel} | Matched: ${evalRes.matchedTerms.join(", ")}] ${a.titleOm} \u2014 ${a.summaryOm}`
-      );
-    }
-  } catch {
-  }
-  const limitedSnippets = snippets.slice(0, 10);
-  if (limitedSnippets.length === 0) {
-    return { groundingText: "", sourceCount: 0 };
-  }
-  return {
-    groundingText: `
-
-[VERIFIED ETHIOPIAN & OROMIA LEGAL GROUNDING]:
-${limitedSnippets.join("\n")}`,
-    sourceCount: limitedSnippets.length
-  };
-}
-function getWorkflowEngineStatus() {
-  const normalizedOpenAi = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
-  const hasOpenAI = Boolean(normalizedOpenAi);
-  const hasGemini = Boolean((process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim());
-  const hasTelegram = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
-  const configuredOpenAiModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
-  const keySuffix = normalizedOpenAi ? normalizedOpenAi.slice(-6) : "";
-  const hasFreshBillingNotice = Boolean(
-    hasOpenAI && cachedOpenAiBillingNotice && cachedOpenAiBillingNotice.apiKeySuffix === keySuffix && Date.now() - cachedOpenAiBillingNotice.recordedAt < OPENAI_NOTICE_CACHE_MS
-  );
-  const hasFreshProbe = Boolean(
-    hasOpenAI && lastLiveProbeResult && lastLiveProbeResult.apiKeySuffix === keySuffix && Date.now() - lastLiveProbeResult.checkedAt < OPENAI_LIVE_PROBE_CACHE_MS
-  );
-  const hasFreshProbeIssue = Boolean(hasFreshProbe && !lastLiveProbeResult?.ok && lastLiveProbeResult?.note);
-  const activeOpenAiModel = hasFreshProbe && lastLiveProbeResult?.ok && lastLiveProbeResult.model ? lastLiveProbeResult.model : configuredOpenAiModel;
-  return {
-    geminiAvailable: hasGemini,
-    openaiAvailable: hasOpenAI,
-    openaiBillingBlocked: hasFreshBillingNotice || Boolean(hasFreshProbeIssue && lastLiveProbeResult?.billingBlocked),
-    openaiStatusNote: hasFreshBillingNotice ? cachedOpenAiBillingNotice?.message : hasFreshProbeIssue ? lastLiveProbeResult?.note : void 0,
-    openaiErrorDetail: hasFreshProbeIssue ? lastLiveProbeResult?.errorDetail : hasFreshBillingNotice ? cachedOpenAiBillingNotice?.errorDetail : void 0,
-    openaiLiveVerified: Boolean(hasFreshProbe && lastLiveProbeResult?.ok),
-    telegramAvailable: hasTelegram,
-    geminiModel: "gemini-4-hydrogen",
-    openaiModel: activeOpenAiModel
-  };
-}
-async function probeWorkflowEngineStatus(lang = DEFAULT_AI_OUTPUT_LANGUAGE, forceRefresh = false) {
-  const current = getWorkflowEngineStatus();
-  const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
-  if (!apiKey) {
-    return current;
-  }
-  const keySuffix = apiKey.slice(-6);
-  const configuredModel = (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
-  if (!forceRefresh && lastLiveProbeResult && lastLiveProbeResult.apiKeySuffix === keySuffix && Date.now() - lastLiveProbeResult.checkedAt < OPENAI_LIVE_PROBE_CACHE_MS) {
-    return getWorkflowEngineStatus();
-  }
-  const candidateModels = configuredModel === "gpt-4o-mini" ? ["gpt-4o-mini"] : [configuredModel, "gpt-4o-mini"];
-  const openai = new OpenAI({ apiKey, timeout: 12e3, maxRetries: 0 });
-  let lastErr = null;
-  for (const model of candidateModels) {
-    try {
-      const params = {
-        model,
-        messages: [{ role: "user", content: "ok" }]
-      };
-      if (supportsOpenAiTemperature(model)) {
-        params.max_tokens = 1;
-      } else {
-        params.max_completion_tokens = 1;
-      }
-      await openai.chat.completions.create(params);
-      clearOpenAiBillingNotice(model);
-      return getWorkflowEngineStatus();
-    } catch (err) {
-      lastErr = err;
-      const code = String(err?.code || err?.error?.code || "").toLowerCase();
-      const status = Number(err?.status ?? err?.response?.status);
-      if (code === "model_not_found" || status === 404) {
-        continue;
-      }
-      break;
-    }
-  }
-  recordOpenAiBillingFailure(lastErr, lang);
-  return getWorkflowEngineStatus();
-}
-async function sendTelegramMessage(chatId, text) {
-  const botToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  if (!botToken) {
-    throw new Error("TELEGRAM_BOT_TOKEN server-side hin galmoofne.");
-  }
-  const normalizedChatId = String(chatId ?? "").trim();
-  if (!normalizedChatId || !/^(-?\d{5,20}|@[a-zA-Z0-9_]{5,32})$/.test(normalizedChatId)) {
-    throw new Error("Telegram Chat ID sirrii miti (fakkeenya: 123456789 ykn @channel).");
-  }
-  const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: normalizedChatId,
-      text: text.slice(0, 4e3)
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Telegram API dogoggora (${res.status}): ${errText}`);
-  }
-  return await res.json();
-}
-async function executeSeeraAIWorkflow(payload) {
-  const {
-    prompt,
-    context = "",
-    mode = "dual",
-    telegramChatId
-  } = payload;
-  const langExtraction = extractValidatedOutputLanguage(payload, DEFAULT_AI_OUTPUT_LANGUAGE);
-  const outputLang = langExtraction.language;
-  const targets = langExtraction.targets;
-  const isMultiLang = targets.length > 1;
-  const governedSystemPrompt = isMultiLang ? SEERAAI_LEGAL_SYSTEM_PROMPT : withResponseLanguagePolicy(SEERAAI_LEGAL_SYSTEM_PROMPT, outputLang);
-  const cleanPrompt = (prompt || "").trim();
-  if (!cleanPrompt) {
-    throw new Error("Gaaffii seeraa (prompt) galchuun dirqama.");
-  }
-  const { groundingText, sourceCount } = await getGroundedContextSnippet(
-    context ? `${cleanPrompt}
-${context.slice(0, 600)}` : cleanPrompt
-  );
-  const evidenceDirective = sourceCount > 0 ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${sourceCount} verified sources). Cite proclamations, code articles, and Cassation File Numbers strictly from the grounded sources below and anchor your analysis directly to the exact words and facts of User Query.` : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
-CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decision was retrieved from the local Ethiopian/Oromia repository for this exact query.
-- Begin with: "${getLocalizedInsufficientSourcesMessage(outputLang)}"
-- Do NOT invent, guess, or fabricate Proclamation numbers, Article numbers, or Cassation File Numbers.
-- You may explain general Ethiopian legal framework only if clearly labeled as general doctrinal guidance pending verification of the official statute.`;
-  let languageDirective = "";
-  if (targets.length === 1) {
-    languageDirective = `Generate the entire deep veteran-jurist legal analysis strictly in ${getAiOutputLanguageDisplayName(outputLang)} (${outputLang}).`;
-  } else if (targets.length === 2) {
-    const t1 = targets[0] === "om" ? "AFAN OROMOO" : targets[0] === "am" ? "\u12A0\u121B\u122D\u129B" : "ENGLISH";
-    const t2 = targets[1] === "om" ? "AFAN OROMOO" : targets[1] === "am" ? "\u12A0\u121B\u122D\u129B" : "ENGLISH";
-    languageDirective = `Generate TWO complete, clearly separated versions preserving identical legal citations:
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-${t1}
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-...
-
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-${t2}
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-...`;
-  } else {
-    languageDirective = `Generate THREE complete, clearly separated veteran-jurist versions (Afaan Oromoo, Amharic, English), preserving exact statutory/Cassation numbers across all 3:
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-AFAN OROMOO
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-[Full response in Afaan Oromoo]
-
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-\u12A0\u121B\u122D\u129B
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-[Full response in Amharic]
-
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-ENGLISH
-\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
-[Full response in English]`;
-  }
-  const fullPrompt = [
-    languageDirective,
-    evidenceDirective,
-    context ? `Context / Case Documents:
-${context.trim()}` : "",
-    groundingText ? groundingText : "",
-    `User Query:
-${cleanPrompt}`,
-    `Conclude with disclaimer: "${getLocalizedDisclaimer(outputLang)}"`
-  ].filter(Boolean).join("\n\n");
-  const status = getWorkflowEngineStatus();
-  const callOpenAI = async () => {
-    const apiKey = sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
-    if (!apiKey) {
-      const err = new Error("OPENAI_API_KEY server-side Secrets keessatti hin galmoofne.");
-      err.status = 503;
-      throw err;
-    }
-    const candidateModels = status.openaiModel === "gpt-4o-mini" ? ["gpt-4o-mini"] : [status.openaiModel, "gpt-4o-mini"];
-    const openai = new OpenAI({ apiKey, timeout: 28e3, maxRetries: 1 });
-    let lastOaErr = null;
-    for (const modelName of candidateModels) {
-      try {
-        const completionParams = {
-          model: modelName,
-          messages: [
-            { role: "system", content: governedSystemPrompt },
-            { role: "user", content: fullPrompt }
-          ]
-        };
-        if (supportsOpenAiTemperature(modelName)) {
-          completionParams.temperature = 0.2;
-        }
-        const completion = await openai.chat.completions.create(completionParams);
-        const text = completion.choices[0]?.message?.content?.trim() || "";
-        if (!text) {
-          throw new Error("OpenAI returned an empty response.");
-        }
-        clearOpenAiBillingNotice(modelName);
-        return text;
-      } catch (oaErr) {
-        lastOaErr = oaErr;
-        const code = String(oaErr?.code || oaErr?.error?.code || "").toLowerCase();
-        const httpSt = Number(oaErr?.status ?? oaErr?.response?.status);
-        if (code === "model_not_found" || httpSt === 404) {
-          continue;
-        }
-        break;
-      }
-    }
-    recordOpenAiBillingFailure(lastOaErr, outputLang);
-    const formatted = formatOpenAiLocalizedError(lastOaErr, outputLang);
-    const wrapped = new Error(formatted);
-    wrapped.status = isOpenAiBillingOrQuotaError(lastOaErr) ? 429 : lastOaErr?.status || 502;
-    throw wrapped;
-  };
-  const callGemini = async () => {
-    const ai = getServerGeminiClient();
-    const candidates = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
-    let lastErr = null;
-    for (const modelName of candidates) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const config = {
-            systemInstruction: governedSystemPrompt
-          };
-          if (modelName.startsWith("gemini-4")) {
-            config.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
-          } else {
-            config.temperature = 0.2;
-            config.thinkingConfig = { thinkingLevel: ThinkingLevel3.MINIMAL };
-          }
-          const response = await ai.models.generateContent({
-            model: modelName,
-            contents: fullPrompt,
-            config
-          });
-          const text = (response.text || "").trim();
-          if (text) return text;
-          break;
-        } catch (err) {
-          lastErr = err;
-          const msg = String(err?.message || err || "").toLowerCase();
-          const status2 = Number(err?.status ?? err?.code);
-          const isTransient503 = status2 === 503 || msg.includes("503") || msg.includes("unavailable") || msg.includes("high demand");
-          if (isTransient503 && attempt === 0) {
-            await new Promise((r) => setTimeout(r, 600));
-            continue;
-          }
-          break;
-        }
-      }
-    }
-    throw lastErr || new Error("Gemini returned an empty response.");
-  };
-  let openaiResponse = "";
-  let geminiResponse = "";
-  let synthesis = "";
-  let oaFulfilled = false;
-  let gemFulfilled = false;
-  if (mode === "openai") {
-    openaiResponse = await callOpenAI();
-    oaFulfilled = true;
-  } else if (mode === "gemini") {
-    geminiResponse = await callGemini();
-    gemFulfilled = true;
-  } else {
-    const [oaRes, gemRes] = await Promise.allSettled([callOpenAI(), callGemini()]);
-    oaFulfilled = oaRes.status === "fulfilled";
-    gemFulfilled = gemRes.status === "fulfilled";
-    openaiResponse = oaRes.status === "fulfilled" ? oaRes.value : `[OpenAI Notice]: ${oaRes.reason?.message || "OpenAI error"}`;
-    geminiResponse = gemRes.status === "fulfilled" ? gemRes.value : `[Gemini Notice]: ${gemRes.reason?.message || "Gemini error"}`;
-    if (oaRes.status === "fulfilled" && gemRes.status === "fulfilled") {
-      try {
-        const targetLangName = getAiOutputLanguageDisplayName(outputLang);
-        const synLanguageRule = isMultiLang ? "Produce the synthesis in THREE clearly separated sections (AFAN OROMOO, \u12A0\u121B\u122D\u129B, ENGLISH) preserving identical legal citations." : `Respond strictly in ${targetLangName} (${outputLang}).`;
-        const synthesisPrompt = `
-Compare Provider A (OpenAI ${status.openaiModel}) and Provider B (Google Gemini 4 Hydrogen) for this Ethiopian & Oromia legal query:
-"${cleanPrompt}"
-
-Provider A (OpenAI ${status.openaiModel}):
-${openaiResponse}
-
-Provider B (Google Gemini):
-${geminiResponse}
-
-${synLanguageRule}
-Structure each version with 4 clear headings:
-1. Similarities & Shared Legal Citations
-2. Differences in Interpretation or Statutory Emphasis
-3. Verification Needed & Grounded Caution
-4. Unified Legal Synthesis & Disclaimer
-`;
-        const ai = getServerGeminiClient();
-        const synBaseSystem = "You are SEERAAI Master Legal Supervisor. Reconcile two independent legal AI analyses objectively without fabricating laws or citations.";
-        const synConfig = isMultiLang ? {
-          systemInstruction: synBaseSystem,
-          thinkingConfig: { thinkingLevel: ThinkingLevel3.LOW }
-        } : {
-          systemInstruction: withResponseLanguagePolicy(synBaseSystem, outputLang),
-          thinkingConfig: { thinkingLevel: ThinkingLevel3.LOW }
-        };
-        const synRes = await ai.models.generateContent({
-          model: "gemini-4-hydrogen",
-          contents: synthesisPrompt,
-          config: synConfig
-        });
-        synthesis = synRes.text || "";
-      } catch (synErr) {
-        console.warn("[SEERAAI Workflow] Synthesis warning:", synErr?.message || synErr);
-      }
-    } else if (gemRes.status === "fulfilled" && oaRes.status === "rejected") {
-      synthesis = outputLang === "am" ? `\u12E8Gemini 4 Hydrogen \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 OpenAI (${status.openaiModel}) \u1208\u12DA\u1205 \u1325\u12EB\u1244 \u12A0\u120D\u1270\u1308\u1298\u121D\u1362` : outputLang === "en" ? `Gemini 4 Hydrogen legal analysis completed. OpenAI (${status.openaiModel}) was unavailable for this request.` : `Xiinxalli Gemini 4 Hydrogen milkaa'inaan qophaa'eera. OpenAI (${status.openaiModel}) gaaffii kanaaf yeroof hin argamne.`;
-    } else if (oaRes.status === "fulfilled" && gemRes.status === "rejected") {
-      synthesis = outputLang === "am" ? "\u12E8OpenAI ChatGPT \u1275\u1295\u1270\u1293 \u1260\u1270\u1233\u12AB \u1201\u1294\u1273 \u1270\u12D8\u130B\u1305\u1277\u120D\u1362 Google Gemini \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D\u1362" : outputLang === "en" ? "OpenAI ChatGPT legal analysis completed. Google Gemini was unavailable for this request." : "Xiinxalli OpenAI ChatGPT milkaa'inaan qophaa'eera. Google Gemini yeroof hin argamne.";
-    }
-  }
-  let telegramDispatched = false;
-  let telegramError;
-  if (telegramChatId !== void 0 && telegramChatId !== null && String(telegramChatId).trim() !== "") {
-    try {
-      const validBody = oaFulfilled && gemFulfilled && synthesis || (gemFulfilled ? geminiResponse : "") || (oaFulfilled ? openaiResponse : "");
-      if (!validBody) {
-        throw new Error("Xiinxalli mirkanaa'e Telegram irratti ergamu hin argamne.");
-      }
-      await sendTelegramMessage(telegramChatId, `\u2696\uFE0F SEERAAI:
-
-${validBody}`);
-      telegramDispatched = true;
-    } catch (tgErr) {
-      telegramError = tgErr?.message || "Telegram erguun hin milkoofne.";
-    }
-  }
-  return {
-    mode,
-    prompt: cleanPrompt,
-    outputLanguage: outputLang,
-    outputLanguages: targets,
-    openaiResponse,
-    geminiResponse,
-    synthesis,
-    sourceCount,
-    telegramDispatched,
-    telegramError,
-    providers: getWorkflowEngineStatus(),
-    createdAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
 
@@ -24612,9 +26416,9 @@ function formatTelegramFaqAutoReply(result, lang = "om") {
 }
 
 // src/server/githubSyncDiagnostics.ts
-import fs4 from "fs";
+import fs5 from "fs";
 import os2 from "os";
-import path3 from "path";
+import path4 from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
 var execFileAsync = promisify(execFile);
@@ -24677,7 +26481,7 @@ function mapGitPorcelainCode(code) {
 }
 async function inspectWorkspaceForGitHubSync(rootDir = process.cwd()) {
   const scannedAt = (/* @__PURE__ */ new Date()).toISOString();
-  const hasLocalGit = fs4.existsSync(path3.join(rootDir, ".git"));
+  const hasLocalGit = fs5.existsSync(path4.join(rootDir, ".git"));
   let hasGitBinary = false;
   let gitRemoteOrigin = null;
   let gitDirtyCount = null;
@@ -24712,11 +26516,11 @@ async function inspectWorkspaceForGitHubSync(rootDir = process.cwd()) {
           if (relPath.startsWith('"') && relPath.endsWith('"')) {
             relPath = relPath.slice(1, -1);
           }
-          const fullPath = path3.resolve(rootDir, relPath);
+          const fullPath = path4.resolve(rootDir, relPath);
           let sizeBytes = 0;
           let modifiedAt = scannedAt;
           try {
-            const stat = fs4.statSync(fullPath);
+            const stat = fs5.statSync(fullPath);
             sizeBytes = stat.size;
             modifiedAt = stat.mtime.toISOString();
           } catch {
@@ -24742,35 +26546,35 @@ async function inspectWorkspaceForGitHubSync(rootDir = process.cwd()) {
   let aistudioAssetsBytes = 0;
   const workspaceFiles = [];
   const stack = [rootDir];
-  const aistudioAssetsPrefix = path3.join(rootDir, "public", "assets", "aistudio");
+  const aistudioAssetsPrefix = path4.join(rootDir, "public", "assets", "aistudio");
   while (stack.length > 0) {
     const currentDir = stack.pop();
     let entries;
     try {
-      entries = fs4.readdirSync(currentDir, { withFileTypes: true });
+      entries = fs5.readdirSync(currentDir, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
       if (entry.isDirectory()) {
         if (!IGNORED_DIRS.has(entry.name)) {
-          stack.push(path3.join(currentDir, entry.name));
+          stack.push(path4.join(currentDir, entry.name));
         }
         continue;
       }
       if (!entry.isFile() || shouldSkipFile(entry.name)) {
         continue;
       }
-      const fullPath = path3.join(currentDir, entry.name);
+      const fullPath = path4.join(currentDir, entry.name);
       try {
-        const stat = fs4.statSync(fullPath);
+        const stat = fs5.statSync(fullPath);
         totalFiles += 1;
         totalBytes += stat.size;
         if (fullPath.startsWith(aistudioAssetsPrefix)) {
           aistudioAssetsCount += 1;
           aistudioAssetsBytes += stat.size;
         }
-        const relPath = path3.relative(rootDir, fullPath).replace(/\\/g, "/");
+        const relPath = path4.relative(rootDir, fullPath).replace(/\\/g, "/");
         workspaceFiles.push({
           path: relPath,
           sizeBytes: stat.size,
@@ -25271,7 +27075,7 @@ async function pushWorkspaceViaTempGitRepo(params) {
   const { rootDir, remoteUrl, branch, token, retryOptions } = params;
   const basicCreds = token ? Buffer.from(`x-access-token:${token}`).toString("base64") : "";
   const authGitArgs = basicCreds ? ["-c", `http.extraheader=AUTHORIZATION: basic ${basicCreds}`] : [];
-  const tempDir = fs4.mkdtempSync(path3.join(os2.tmpdir(), "seeraai-manual-push-"));
+  const tempDir = fs5.mkdtempSync(path4.join(os2.tmpdir(), "seeraai-manual-push-"));
   const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
   const pushSleeper = retryOptions?.sleepImpl || defaultServerSleep;
   const pushMaxRetries = Math.max(0, Math.min(5, retryOptions?.maxRetries ?? 3));
@@ -25304,38 +27108,38 @@ async function pushWorkspaceViaTempGitRepo(params) {
     const stack = [rootDir];
     while (stack.length > 0) {
       const current = stack.pop();
-      const entries = fs4.readdirSync(current, { withFileTypes: true });
+      const entries = fs5.readdirSync(current, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.isDirectory()) {
           if (!IGNORED_DIRS.has(entry.name)) {
-            stack.push(path3.join(current, entry.name));
+            stack.push(path4.join(current, entry.name));
           }
           continue;
         }
         if (!entry.isFile() || shouldSkipFile(entry.name)) continue;
-        const srcPath = path3.join(current, entry.name);
-        const relPath = path3.relative(rootDir, srcPath).replace(/\\/g, "/");
+        const srcPath = path4.join(current, entry.name);
+        const relPath = path4.relative(rootDir, srcPath).replace(/\\/g, "/");
         workspaceRelPaths.add(relPath);
-        const destPath = path3.join(tempDir, relPath);
-        fs4.mkdirSync(path3.dirname(destPath), { recursive: true });
-        fs4.copyFileSync(srcPath, destPath);
+        const destPath = path4.join(tempDir, relPath);
+        fs5.mkdirSync(path4.dirname(destPath), { recursive: true });
+        fs5.copyFileSync(srcPath, destPath);
       }
     }
     const tempStack = [tempDir];
     while (tempStack.length > 0) {
       const current = tempStack.pop();
-      const entries = fs4.readdirSync(current, { withFileTypes: true });
+      const entries = fs5.readdirSync(current, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.name === ".git") continue;
-        const full = path3.join(current, entry.name);
+        const full = path4.join(current, entry.name);
         if (entry.isDirectory()) {
           tempStack.push(full);
           continue;
         }
         if (entry.isFile()) {
-          const rel = path3.relative(tempDir, full).replace(/\\/g, "/");
+          const rel = path4.relative(tempDir, full).replace(/\\/g, "/");
           if (!workspaceRelPaths.has(rel)) {
-            fs4.rmSync(full, { force: true });
+            fs5.rmSync(full, { force: true });
           }
         }
       }
@@ -25400,7 +27204,7 @@ async function pushWorkspaceViaTempGitRepo(params) {
       retried503Count
     };
   } finally {
-    fs4.rmSync(tempDir, { recursive: true, force: true });
+    fs5.rmSync(tempDir, { recursive: true, force: true });
   }
 }
 async function triggerManualGitHubSync(params) {
@@ -26382,9 +28186,9 @@ import {
 dotenv.config();
 initializeFirebaseAdmin();
 var __filename = fileURLToPath(import.meta.url);
-var __dirname = path4.dirname(__filename);
-var isInsideDist = path4.basename(__dirname) === "dist" || path4.basename(__dirname) === "build";
-var projectRoot = isInsideDist ? path4.resolve(__dirname, "..") : __dirname;
+var __dirname = path5.dirname(__filename);
+var isInsideDist = path5.basename(__dirname) === "dist" || path5.basename(__dirname) === "build";
+var projectRoot = isInsideDist ? path5.resolve(__dirname, "..") : __dirname;
 var app2 = express();
 app2.set("trust proxy", 1);
 app2.use(
@@ -26424,9 +28228,9 @@ var trackVisitor = async (req, _res, next) => {
   next();
 };
 app2.use(trackVisitor);
-var courtAudioUploadsDir = path4.resolve(projectRoot, "public", "uploads", "court-audio");
-if (!fs5.existsSync(courtAudioUploadsDir)) {
-  fs5.mkdirSync(courtAudioUploadsDir, { recursive: true });
+var courtAudioUploadsDir = path5.resolve(projectRoot, "public", "uploads", "court-audio");
+if (!fs6.existsSync(courtAudioUploadsDir)) {
+  fs6.mkdirSync(courtAudioUploadsDir, { recursive: true });
 }
 var apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1e3,
@@ -26553,7 +28357,7 @@ var authorizeAdmin = (req, res, next) => {
   }
 };
 app2.use("/uploads/court-audio", authenticateUser, authorizeCourtStaff, express.static(courtAudioUploadsDir));
-app2.use("/uploads", express.static(path4.resolve(projectRoot, "public", "uploads")));
+app2.use("/uploads", express.static(path5.resolve(projectRoot, "public", "uploads")));
 app2.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
@@ -27078,8 +28882,9 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
       }
     }
     if (!data) {
-      const msg = redactGeminiError(lastWisdomErr) || (liveGrounding ? "Live Google Search Grounding for Daily Legal Wisdom is temporarily unavailable." : "Daily Legal Wisdom AI service is temporarily unavailable.");
-      const status = msg.includes("429") || msg.toLowerCase().includes("quota") ? 429 : 503;
+      const detail = extractGeminiErrorDetail(lastWisdomErr);
+      const msg = detail.message || (liveGrounding ? "Live Google Search Grounding for Daily Legal Wisdom is temporarily unavailable." : "Daily Legal Wisdom AI service is temporarily unavailable.");
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
       return res.status(status).json({
         ok: false,
         liveGroundingUsed: false,
@@ -27093,9 +28898,10 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
     }
     return res.json({ ok: true, cached: false, liveGroundingUsed: liveGrounding, wisdom: data });
   } catch (err) {
-    const safeMsg = redactGeminiError(err);
-    console.warn("[Daily Legal Wisdom Notice]:", safeMsg);
-    const isQuota = safeMsg.includes("429") || safeMsg.toLowerCase().includes("quota");
+    const detail = extractGeminiErrorDetail(err);
+    const safeMsg = detail.message || redactGeminiError(err);
+    console.warn("[Daily Legal Wisdom Notice]:", safeMsg.slice(0, 200));
+    const isQuota = detail.isQuotaOrRateLimit || safeMsg.includes("429");
     return res.status(isQuota ? 429 : 503).json({
       ok: false,
       liveGroundingUsed: false,
@@ -27107,8 +28913,10 @@ var geminiModelCooldownUntil = /* @__PURE__ */ new Map();
 var googleSearchCooldownUntil = 0;
 var groundedLegalNewsCache = /* @__PURE__ */ new Map();
 function redactGeminiError(err) {
-  const raw = String(err?.message || err || "");
-  return raw.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_KEY]").replace(/([?&]key=)[^&\s]+/gi, "$1[REDACTED]");
+  if (!err) return "";
+  const detail = extractGeminiErrorDetail(err);
+  const base = detail.message && !detail.message.startsWith("{") ? detail.message : String(err?.error?.message || err?.message || err || "");
+  return redactProviderSecrets(base).replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_KEY]").replace(/([?&]key=)[^&\s]+/gi, "$1[REDACTED]").replace(/\r?\n+/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
 }
 function isGoogleSearchInCooldown() {
   if (!googleSearchCooldownUntil) return false;
@@ -27137,20 +28945,22 @@ function isModelInCooldown(model) {
 function markModelCooldown(model, err, usedGoogleSearch = false) {
   const msg = redactGeminiError(err);
   const lower = msg.toLowerCase();
-  const isQuota = lower.includes("429") || lower.includes("resource_exhausted") || lower.includes("quota") || lower.includes("rate-limit") || lower.includes("rate limit");
+  const detail = extractGeminiErrorDetail(err);
+  const isQuota = detail.isQuotaOrRateLimit;
   const isNotFound = lower.includes("404") || lower.includes("not_found");
-  const isOverloaded503 = lower.includes("503") || lower.includes("unavailable") || lower.includes("high demand");
+  const isOverloaded503 = detail.isOverloaded503;
   if (usedGoogleSearch && (isQuota || lower.includes("search") || lower.includes("grounding") || lower.includes("tool") || lower.includes("400"))) {
     markGoogleSearchCooldown(err);
     return false;
   }
   if (isQuota || isNotFound || isOverloaded503) {
-    const durationMs = isNotFound ? 5 * 60 * 1e3 : isOverloaded503 ? 10 * 1e3 : 15 * 1e3;
+    const durationMs = detail.isDailyFreeTierExhausted ? 10 * 60 * 1e3 : isNotFound ? 5 * 60 * 1e3 : 15 * 1e3;
+    const reason = detail.isDailyFreeTierExhausted ? "429/daily-free-tier" : isNotFound ? "404" : isOverloaded503 ? "503/high-demand" : "429/quota";
     const wasAlreadyCooling = isModelInCooldown(model);
     geminiModelCooldownUntil.set(model, Date.now() + durationMs);
     if (!wasAlreadyCooling) {
       console.info(
-        `[Gemini Quota Manager] Placed ${model} on ${Math.round(durationMs / 1e3)}s cooldown (${isNotFound ? "404" : isOverloaded503 ? "503/high-demand" : "429/quota"}).`
+        `[Gemini Quota Manager] Placed ${model} on ${Math.round(durationMs / 1e3)}s cooldown (${reason}).`
       );
     }
     return true;
@@ -27215,14 +29025,18 @@ Return ONLY the raw JSON array without markdown backticks.`;
       } catch (modelErr) {
         lastNewsErr = modelErr;
         markModelCooldown(model, modelErr, true);
-        console.info(`[Grounded Legal News] Model ${model} skipped:`, redactGeminiError(modelErr).slice(0, 250));
+        const detail = extractGeminiErrorDetail(modelErr);
+        console.info(
+          `[Grounded Legal News] Model ${model} skipped (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+        );
       }
     }
     if (!responseText) {
-      return res.status(503).json({
+      const detail = extractGeminiErrorDetail(lastNewsErr);
+      return res.status(detail.isQuotaOrRateLimit ? 429 : 503).json({
         ok: false,
         grounded: false,
-        error: redactGeminiError(lastNewsErr) || "Live Google Search legal news service is temporarily unavailable or rate-limited."
+        error: detail.message || "Live Google Search legal news service is temporarily unavailable or rate-limited."
       });
     }
     let items = [];
@@ -27259,11 +29073,12 @@ Return ONLY the raw JSON array without markdown backticks.`;
     });
     return res.json(successPayload);
   } catch (err) {
-    console.warn("[Grounded Legal News Error]:", err?.message || err);
+    const safeMsg = redactGeminiError(err) || "Grounded legal news service unavailable.";
+    console.warn("[Grounded Legal News Error]:", safeMsg);
     return res.status(503).json({
       ok: false,
       grounded: false,
-      error: err?.message || "Grounded legal news service unavailable."
+      error: safeMsg
     });
   }
 });
@@ -27439,12 +29254,12 @@ app2.post("/api/evidence/extract-video-metadata", authenticateUser, async (req, 
     });
   }
 });
-var publicDir = fs5.existsSync(path4.join(projectRoot, "public")) ? path4.join(projectRoot, "public") : path4.resolve(__dirname, "public");
+var publicDir = fs6.existsSync(path5.join(projectRoot, "public")) ? path5.join(projectRoot, "public") : path5.resolve(__dirname, "public");
 app2.use(express.static(publicDir));
 app2.get(["/og-image.jpg", "/og-image.png", "/legal-lady-justice.jpg", "/apple-touch-icon.png", "/favicon.png"], (req, res) => {
   const filename = req.path.replace(/^\//, "") || "og-image.jpg";
-  const filePath = path4.join(publicDir, filename);
-  if (fs5.existsSync(filePath)) {
+  const filePath = path5.join(publicDir, filename);
+  if (fs6.existsSync(filePath)) {
     const isPng = filename.endsWith(".png");
     res.setHeader("Content-Type", isPng ? "image/png" : "image/jpeg");
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -27529,7 +29344,7 @@ function getConfiguredGeminiApiKey() {
   return (process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
 }
 function getConfiguredOpenAiApiKey() {
-  return sanitizeOpenAiApiKey(process.env.OPENAI_API_KEY);
+  return sanitizeOpenAiApiKey(getServerOpenAiApiKey());
 }
 function getConfiguredOpenAiModel() {
   return (process.env.OPENAI_MODEL || "").trim() || "gpt-4o";
@@ -27560,6 +29375,7 @@ function getAiClient2(_req) {
   }
   return cachedGeminiClient;
 }
+var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function cleanProseAndFormatting(rawText, isJson = false) {
   if (!rawText || isJson) return rawText;
   let cleaned = rawText;
@@ -27610,8 +29426,38 @@ function formatOpenAiRouteError(err, lang = DEFAULT_AI_OUTPUT_LANGUAGE) {
     const msg = lang === "am" ? "\u12E8OpenAI (ChatGPT) \u12A0\u1308\u120D\u130D\u120E\u1275 \u1208\u130A\u12DC\u12CD \u12A0\u120D\u1270\u1308\u1298\u121D (429 insufficient_quota \u2014 \u12E8OpenAI API \u12AD\u122C\u12F2\u1275 \u12A0\u120D\u1270\u121E\u120B\u121D)\u1362 \u12A5\u1263\u12AD\u12CE Google Gemini \u12ED\u1320\u1240\u1219\u1362" : lang === "en" ? "OpenAI (ChatGPT) is unavailable (429 insufficient_quota \u2014 OpenAI API credits exhausted). Please use Google Gemini." : "Tajaajilli OpenAI (ChatGPT) yeroof hin argamu (429 insufficient_quota \u2014 kaffaltiin/credit OpenAI API dhumateera ykn hin guutamne). Maaloo Google Gemini fayyadamaa.";
     return { status: 429, message: msg };
   }
-  const safeMsg = String(err?.message || "OpenAI API error").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[REDACTED_KEY]");
+  const safeMsg = redactProviderSecrets(String(err?.message || "OpenAI API error")).slice(0, 320);
   return { status: Number(err?.status) >= 400 ? Number(err.status) : 502, message: safeMsg };
+}
+function handleAiRouteError(routeTag, err, res, lang = DEFAULT_AI_OUTPUT_LANGUAGE, options = {}) {
+  const safeRaw = redactProviderSecrets(redactGeminiError(err));
+  const isOpenAiErr = Boolean(err?.isOpenAiError) || isOpenAiBillingError(err) || isOpenAiBillingOrQuotaError(err) || safeRaw.toLowerCase().includes("openai");
+  const gemDetail = extractGeminiErrorDetail(err);
+  let statusCode = Number(err?.status) >= 400 && Number(err?.status) < 600 ? Number(err.status) : 0;
+  let clientMessage = safeRaw;
+  if (isOpenAiErr) {
+    const mapped = formatOpenAiRouteError(err, lang);
+    statusCode = statusCode || mapped.status;
+    clientMessage = mapped.message;
+  } else if (gemDetail.isDailyFreeTierExhausted || gemDetail.isQuotaOrRateLimit || gemDetail.isOverloaded503 || gemDetail.isInvalidKey) {
+    statusCode = gemDetail.isQuotaOrRateLimit ? 429 : gemDetail.isOverloaded503 ? 503 : gemDetail.httpStatus || 503;
+    clientMessage = formatGeminiLocalizedError(err, lang);
+  } else {
+    statusCode = statusCode || 500;
+    clientMessage = safeRaw.slice(0, 320) || getLocalizedAiUnavailableMessage(lang);
+  }
+  const isExpectedUpstreamNotice = statusCode === 429 || statusCode === 503 || Boolean(err?.isUpstreamQuotaOrOverload) || gemDetail.isQuotaOrRateLimit || gemDetail.isOverloaded503;
+  if (isExpectedUpstreamNotice) {
+    console.warn(`[${routeTag}] Upstream AI notice (${statusCode}): ${clientMessage.slice(0, 220)}`);
+  } else {
+    console.error(`[${routeTag}] Execution error (${statusCode}):`, safeRaw.slice(0, 320));
+  }
+  const body = {
+    ...options.envelope === "successFalse" ? { success: false } : {},
+    error: clientMessage,
+    ...options.extraBody || {}
+  };
+  return res.status(statusCode).json(body);
 }
 async function generateWithModelFallback(contents, systemInstruction, options = {}, req) {
   let primaryModel = "gemini-4-hydrogen";
@@ -27646,87 +29492,107 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
     ];
     for (let idx = 0; idx < attemptConfigs.length; idx++) {
       const attemptCfg = attemptConfigs[idx];
-      try {
-        const isGemini4 = model.startsWith("gemini-4");
-        const config = {
-          systemInstruction: effectiveSystemInstruction,
-          ...options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}
-        };
-        if (!isGemini4) {
-          config.temperature = options.temperature ?? 0.2;
-        }
-        if (attemptCfg.useGoogleSearch) {
-          config.tools = [{ googleSearch: {} }];
-        }
-        if (attemptCfg.useThinking) {
-          if (isGemini4) {
-            config.thinkingConfig = {
-              thinkingLevel: isThinkingRequested ? options.thinkingLevel || ThinkingLevel4.HIGH : options.thinkingLevel || ThinkingLevel4.LOW
-            };
-          } else if (model === "gemini-3.1-flash-lite") {
-            config.thinkingConfig = {
-              thinkingLevel: ThinkingLevel4.MINIMAL
-            };
+      const maxTransientTries = attemptCfg.useGoogleSearch ? 1 : 2;
+      for (let transientTry = 0; transientTry < maxTransientTries; transientTry++) {
+        try {
+          const isGemini4 = model.startsWith("gemini-4");
+          const config = {
+            systemInstruction: effectiveSystemInstruction,
+            ...options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}
+          };
+          if (!isGemini4) {
+            config.temperature = options.temperature ?? 0.2;
           }
-        }
-        const activeAi = getAiClient2(req);
-        const attemptTimeoutMs = attemptCfg.useGoogleSearch ? Math.min(options.perAttemptTimeoutMs || 12e3, 12e3) : options.perAttemptTimeoutMs || 45e3;
-        let attemptTimer;
-        const response = await Promise.race([
-          activeAi.models.generateContent({
-            model,
-            contents,
-            config
-          }),
-          new Promise((_, reject) => {
-            attemptTimer = setTimeout(
-              () => reject(new Error(`${model}${attemptCfg.useGoogleSearch ? "+search" : ""} timed out after ${attemptTimeoutMs}ms`)),
-              attemptTimeoutMs
-            );
-          })
-        ]).finally(() => {
-          if (attemptTimer) clearTimeout(attemptTimer);
-        });
-        if (response && response.text && response.text.trim().length > 0) {
-          const isJson = options.responseMimeType === "application/json";
-          let finalText = isJson || options.skipProseCleaning ? response.text.trim() : cleanProseAndFormatting(response.text);
-          const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-          if (attemptCfg.useGoogleSearch && chunks && Array.isArray(chunks) && chunks.length > 0) {
-            const citations = chunks.map((c) => c.web?.uri ? `\u2022 [${c.web.title || "Madda Web/Grounding"}](${c.web.uri})` : null).filter(Boolean);
-            if (citations.length > 0 && !isJson && !finalText.includes("MADDOOTA SAKATTA'INSA LIVE")) {
-              finalText += `
+          if (attemptCfg.useGoogleSearch) {
+            config.tools = [{ googleSearch: {} }];
+          }
+          if (attemptCfg.useThinking) {
+            if (isGemini4) {
+              config.thinkingConfig = {
+                thinkingLevel: isThinkingRequested ? options.thinkingLevel || ThinkingLevel4.HIGH : options.thinkingLevel || ThinkingLevel4.LOW
+              };
+            } else if (model === "gemini-3.1-flash-lite") {
+              config.thinkingConfig = {
+                thinkingLevel: ThinkingLevel4.MINIMAL
+              };
+            }
+          }
+          const activeAi = getAiClient2(req);
+          const attemptTimeoutMs = attemptCfg.useGoogleSearch ? Math.min(options.perAttemptTimeoutMs || 12e3, 12e3) : options.perAttemptTimeoutMs || 45e3;
+          let attemptTimer;
+          const response = await Promise.race([
+            activeAi.models.generateContent({
+              model,
+              contents,
+              config
+            }),
+            new Promise((_, reject) => {
+              attemptTimer = setTimeout(
+                () => reject(new Error(`${model}${attemptCfg.useGoogleSearch ? "+search" : ""} timed out after ${attemptTimeoutMs}ms`)),
+                attemptTimeoutMs
+              );
+            })
+          ]).finally(() => {
+            if (attemptTimer) clearTimeout(attemptTimer);
+          });
+          if (response && response.text && response.text.trim().length > 0) {
+            const isJson = options.responseMimeType === "application/json";
+            let finalText = isJson || options.skipProseCleaning ? response.text.trim() : cleanProseAndFormatting(response.text);
+            const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+            if (attemptCfg.useGoogleSearch && chunks && Array.isArray(chunks) && chunks.length > 0) {
+              const citations = chunks.map((c) => c.web?.uri ? `\u2022 [${c.web.title || "Madda Web/Grounding"}](${c.web.uri})` : null).filter(Boolean);
+              if (citations.length > 0 && !isJson && !finalText.includes("MADDOOTA SAKATTA'INSA LIVE")) {
+                finalText += `
 
 \u{1F310} **MADDOOTA SAKATTA'INSA LIVE (GOOGLE SEARCH GROUNDING CITATIONS):**
 ${citations.join("\n")}`;
+              }
             }
+            return {
+              text: finalText,
+              modelUsed: model
+            };
           }
-          return {
-            text: finalText,
-            modelUsed: model
-          };
+          break;
+        } catch (err) {
+          lastError = err;
+          const msg = redactGeminiError(err);
+          const detail = extractGeminiErrorDetail(err);
+          const isTimeout = msg.toLowerCase().includes("timed out");
+          if (attemptCfg.useGoogleSearch && isTimeout) {
+            markGoogleSearchCooldown(err, 5 * 60 * 1e3);
+          }
+          if (!attemptCfg.useGoogleSearch && detail.isOverloaded503 && transientTry === 0) {
+            console.info(`[Gemini Model Engine] Model ${model} transient 503; retrying once after 500ms backoff.`);
+            await sleep(500);
+            continue;
+          }
+          const isModelQuota = markModelCooldown(model, err, attemptCfg.useGoogleSearch);
+          if (attemptCfg.useGoogleSearch && !isModelQuota) {
+            console.info(`[Gemini Model Engine] Model ${model} bypassed googleSearch and is retrying directly.`);
+          } else {
+            console.info(
+              `[Gemini Model Engine] Model ${model} attempt ${idx + 1} (search=${attemptCfg.useGoogleSearch}, thinking=${attemptCfg.useThinking}) fallback (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+            );
+          }
+          if (isModelQuota || isTimeout) {
+            idx = attemptConfigs.length;
+          }
+          break;
         }
-      } catch (err) {
-        lastError = err;
-        const msg = redactGeminiError(err);
-        const isTimeout = msg.toLowerCase().includes("timed out");
-        if (attemptCfg.useGoogleSearch && isTimeout) {
-          markGoogleSearchCooldown(err, 5 * 60 * 1e3);
-        }
-        const isModelQuota = markModelCooldown(model, err, attemptCfg.useGoogleSearch);
-        if (attemptCfg.useGoogleSearch && !isModelQuota) {
-          console.info(`[Gemini Model Engine] Model ${model} bypassed googleSearch and is retrying directly.`);
-        } else {
-          console.info(
-            `[Gemini Model Engine] Model ${model} attempt ${idx + 1} (search=${attemptCfg.useGoogleSearch}, thinking=${attemptCfg.useThinking}) fallback: ${msg.slice(0, 180)}`
-          );
-        }
-        if (isModelQuota || isTimeout) break;
       }
     }
   }
-  const errMsg = redactGeminiError(lastError) || "AI model failed to generate a response. Please verify GEMINI_API_KEY in Settings > Secrets.";
-  const serviceErr = new Error(errMsg);
-  serviceErr.status = lastError?.status || (String(errMsg).includes("429") ? 429 : 503);
+  const finalDetail = extractGeminiErrorDetail(lastError);
+  const localizedErrMsg = formatGeminiLocalizedError(
+    lastError,
+    options.outputLanguage || DEFAULT_AI_OUTPUT_LANGUAGE
+  );
+  const serviceErr = new Error(localizedErrMsg);
+  serviceErr.status = finalDetail.isQuotaOrRateLimit ? 429 : finalDetail.isOverloaded503 ? 503 : Number(lastError?.status) || 503;
+  serviceErr.isUpstreamQuotaOrOverload = Boolean(
+    finalDetail.isQuotaOrRateLimit || finalDetail.isOverloaded503
+  );
   throw serviceErr;
 }
 var TRANSLATION_SYSTEM_INSTRUCTION = `You are a certified trilingual Ethiopian Legal Translator, Judicial Terminologist, and Legal Editor specializing exclusively in Afaan Oromoo, Amharic (\u12A0\u121B\u122D\u129B), and English.
@@ -28054,13 +29920,24 @@ ${text}` }]
       const metadata = JSON.parse(result.text);
       return res.json(metadata);
     } catch (parseError) {
-      console.error("Failed to parse metadata JSON:", result.text);
+      console.error("Failed to parse metadata JSON:", String(result.text || "").replace(/\s+/g, " ").slice(0, 180));
       return res.status(500).json({ error: "Failed to extract structured metadata" });
     }
   } catch (error) {
-    return res.status(500).json({ error: error.message || "Metadata extraction failed" });
+    return handleAiRouteError("Metadata Extraction", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
+function isOffTopicForTortDeathQuery(queryText, candidateText) {
+  const qLower = (queryText || "").toLowerCase();
+  const isTortDeath = /(beenyaa\s+du|qallaba|wrongful\s+death|death\s+compensation|dependents\s+maintenance|የሞት\s*ካሳ|በልጅ\s*ቀለብ)/.test(qLower);
+  if (!isTortDeath) return false;
+  const mentionsExpropOrLease = /(gadhiisiis|faayidaa\s+ummataa|misooma|invastimant|kiraa\s+lafa|lease|expropriat|1161|455|472|242\/2014)/.test(qLower);
+  const mentionsInheritance = /(dhaala|dhaalt|dhaamoo|ውርስ|ወራሽ|inherit|succession)/.test(qLower);
+  const cLower = (candidateText || "").toLowerCase();
+  const isExpropOrLease = !mentionsExpropOrLease && /(1161\/2011|1161\/2019|472\/2012|472\/2020|242\/2014|05\/2015|expropriat|gadhiisiis|faayidaa uummaataa|faayidaa ummataa|lafa misooma|lafa invastimant|kiraa lafa magaal|ልማት|መነሳት)/.test(cLower);
+  const isInheritance = !mentionsInheritance && /(16568|138286|90543|\bdhaala\b|\bdhaaltummaa\b|\bdhaamoo\b|ውርስ)/.test(cLower);
+  return isExpropOrLease || isInheritance;
+}
 function retrieveAuthoritativeLegalGrounding(prompt, context) {
   const combinedQuery = `${prompt} ${context || ""}`.trim();
   if (!combinedQuery) return "";
@@ -28119,6 +29996,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
         }
       );
       if (evalRes.exactIdHits === 0 && evalRes.substantiveHitCount === 0) continue;
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${item.number} ${item.title?.om || ""} ${item.title?.en || ""} ${item.summary?.om || ""}`)) continue;
       let adjustedScore = evalRes.score;
       const isRepealed = item.status === "repealed";
       if (isRepealed && evalRes.exactIdHits === 0) {
@@ -28166,6 +30044,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
   if (Array.isArray(CASSATION_PRECEDENTS_DATA)) {
     const cassHits = [];
     for (const prec of CASSATION_PRECEDENTS_DATA) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${prec.fileNumber} ${prec.legalIssue?.om || ""} ${prec.legalIssue?.en || ""} ${prec.bindingPrinciple?.om || ""}`)) continue;
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
         [
@@ -28203,6 +30082,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
   if (Array.isArray(BINDING_STATUTORY_INTERPRETATIONS_DB)) {
     const interpHits = [];
     for (const item of BINDING_STATUTORY_INTERPRETATIONS_DB) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${item.fileNumber} ${item.statutoryProvisionInterpreted.om} ${item.bindingInterpretationGiven.om}`)) continue;
       const cleanFn = String(item.fileNumber || "").replace(/^Galmee\s*Lakk\.?\s*/i, "").trim();
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
@@ -28240,6 +30120,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
     for (const cat of CASSATION_VOL_1_TO_25_DATA) {
       if (!Array.isArray(cat.murtiilee)) continue;
       for (const m of cat.murtiilee) {
+        if (isOffTopicForTortDeathQuery(combinedQuery, `${m.lakk_galmee} ${cat.categoryOm} ${m.qabxii_ijoo_om || ""} ${m.qabxii_ijoo || ""}`)) continue;
         const evalRes = scoreTextAgainstQuery(
           queryTokens,
           [
@@ -28272,6 +30153,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
   }
   if (Array.isArray(COMPACT_PRECEDENTS_DATA)) {
     for (const cp of COMPACT_PRECEDENTS_DATA) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${cp.caseNumber} ${cp.titleOm} ${cp.legalIssueOm || ""}`)) continue;
       const evalRes = scoreTextAgainstQuery(
         queryTokens,
         [
@@ -28299,6 +30181,7 @@ function retrieveAuthoritativeLegalGrounding(prompt, context) {
   try {
     const archiveMatches = findRelevantTelegramPrecedents(combinedQuery, 4);
     for (const af of archiveMatches) {
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${af.fileNumber} ${af.title?.om || ""} ${af.title?.en || ""} ${af.summary?.om || ""}`)) continue;
       const fnKey = `fn_${af.fileNumber}`;
       if (!scoredSnippets.some((s) => s.key === fnKey || s.snippet.includes(af.fileNumber))) {
         const channel = (af.channelHandle || "seeraai_ethio").replace(/^@/, "");
@@ -28523,11 +30406,8 @@ Focus this section on counter-arguments, evidentiary gaps, and opposing statutor
       });
     }
   } catch (error) {
-    console.error("Dual AI legal analyze error:", error?.message || error);
-    const status = error?.status || (String(error?.message || "").includes("429") ? 429 : 503);
-    return res.status(status).json({
-      success: false,
-      error: error?.message || getLocalizedAiUnavailableMessage(outputLang)
+    return handleAiRouteError("Dual AI Legal Analyze", error, res, outputLang, {
+      envelope: "successFalse"
     });
   }
 });
@@ -28702,17 +30582,43 @@ ${legalGrounding}
 `;
     const baseSystemInstructionForTask = taskType === "explain_law" ? TRILINGUAL_SYSTEM_INSTRUCTION : DRAFTING_AND_STRUCTURED_SYSTEM_INSTRUCTION;
     const systemInstructionForTask = targets.length === 1 ? withResponseLanguagePolicy(baseSystemInstructionForTask, primaryLang) : baseSystemInstructionForTask;
-    const response = await generateWithModelFallback(
-      fullPrompt,
-      systemInstructionForTask,
-      {
-        modelTier,
-        enableGoogleSearch: taskType === "explain_law" || taskType === "general",
-        outputLanguage: targets.length === 1 ? primaryLang : void 0
-      },
-      req
-    );
-    const outputText = (response.text || "").trim();
+    let outputText = "";
+    let modelUsed = "";
+    let noBillingFallback = false;
+    try {
+      const response = await generateWithModelFallback(
+        fullPrompt,
+        systemInstructionForTask,
+        {
+          modelTier,
+          enableGoogleSearch: taskType === "explain_law" || taskType === "general",
+          outputLanguage: targets.length === 1 ? primaryLang : void 0
+        },
+        req
+      );
+      outputText = (response.text || "").trim();
+      modelUsed = response.modelUsed;
+    } catch (genErr) {
+      const errDetail = extractGeminiErrorDetail(genErr);
+      const isQuotaOrUnavailable = errDetail.isQuotaOrRateLimit || errDetail.isOverloaded503 || errDetail.httpStatus === 429 || errDetail.httpStatus === 503 || Number(genErr?.status) === 429 || Number(genErr?.status) === 503;
+      if (!isQuotaOrUnavailable) {
+        throw genErr;
+      }
+      console.warn(
+        `[Generate] Cloud AI quota/overload (${errDetail.httpStatus || genErr?.status || 429}); serving grounded Local Legal Archive fallback.`
+      );
+      const localSynth = synthesizeAuthoritativeLegalAnswer({
+        prompt,
+        context: typeof context === "string" ? context : "",
+        language: primaryLang,
+        targets,
+        taskType,
+        noBillingMode: true
+      });
+      outputText = (localSynth.text || "").trim();
+      modelUsed = "SEERAAI Local Legal Archive (No-Billing)";
+      noBillingFallback = true;
+    }
     let separatedVersions = {};
     if (!outputText) {
       return res.status(502).json({ error: "AI model returned an empty response." });
@@ -28728,12 +30634,12 @@ ${legalGrounding}
       detectedInputLang,
       outputLanguage: primaryLang,
       outputLanguages: targets,
-      modelUsed: response.modelUsed
+      modelUsed,
+      ...noBillingFallback ? { noBillingFallback: true } : {}
     });
   } catch (error) {
-    console.error("Generate error:", error);
-    const status = error?.status || (String(error?.message || "").includes("429") ? 429 : 500);
-    return res.status(status).json({ error: error.message || getLocalizedAiUnavailableMessage(DEFAULT_AI_OUTPUT_LANGUAGE) });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Generate", error, res, reqLang);
   }
 });
 app2.post("/api/legal/stream", optionalAuthenticateUser, aiLimiter, async (req, res) => {
@@ -28850,6 +30756,7 @@ data: ${JSON.stringify(data)}
       if (Array.isArray(OROMIA_AND_FEDERAL_LEGISLATION_DB)) {
         const supplementalLegs = [];
         for (const leg of OROMIA_AND_FEDERAL_LEGISLATION_DB) {
+          if (isOffTopicForTortDeathQuery(queryForSources, `${leg.number} ${leg.title?.om || ""} ${leg.title?.en || ""} ${leg.summary?.om || ""}`)) continue;
           const evalRes = scoreTextAgainstQuery(
             streamQueryTokens,
             [
@@ -28904,6 +30811,7 @@ data: ${JSON.stringify(data)}
       }
       const telegramMatches = findRelevantTelegramPrecedents(queryForSources, 2);
       for (const af of telegramMatches) {
+        if (isOffTopicForTortDeathQuery(queryForSources, `${af.fileNumber} ${af.title?.om || ""} ${af.title?.en || ""} ${af.summary?.om || ""}`)) continue;
         const channel = af.channelHandle || "seeraai_ethio";
         const postUrl = af.postUrl || (af.postNumber ? `https://t.me/${channel}/${af.postNumber}` : void 0);
         const tgEval = scoreTextAgainstQuery(
@@ -28972,7 +30880,11 @@ ${(hybridSearch.contraryAuthorities || []).map((c) => `\u2022 ${c.title}: ${safe
 CASSATION FACT COMPARISON MATRIX:
 ${(hybridSearch.cassationComparisons || []).map((c) => `\u2022 Galmee ${c.caseNumber} (${c.court}, Vol. ${c.volume || "N/A"}, Applicability: ${c.ruleApplies}): ${c.whyRelevant}`).join("\n")}` : "";
     const hasRetrievedEvidence = hybridSearch.results.length > 0 || structuredSources.length > 0 || legalGrounding.trim().length > 0;
-    const evidenceStatusDirective = hasRetrievedEvidence ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${structuredSources.length} retrieved sources). Ground all citations, statutes, and Cassation holdings strictly in the verified materials below and anchor every analytical paragraph directly to the exact words of User Legal Inquiry.` : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
+    const evidenceStatusDirective = hasRetrievedEvidence ? `EVIDENCE_STATUS: VERIFIED_SOURCES_RETRIEVED (${structuredSources.length} retrieved sources).
+STRICT CITATION & ANTI-FABRICATION RULE:
+- Ground verified citations, Proclamations, Articles, and Cassation File Numbers strictly in the retrieved materials below and anchor every paragraph directly to the exact words of User Legal Inquiry.
+- NEVER cite unretrieved Civil Code articles (e.g., inheritance articles 996/1060/1062 for a tort compensation claim) or unretrieved Cassation numbers as verified repository facts. If a broader statutory principle (such as tort fatal-accident / dependent maintenance or general evidentiary proof rules) is helpful beyond the retrieved records, explicitly label it as general Ethiopian legal doctrine requiring verification against the official Negarit Gazeta / Civil Code text.
+- NEVER confuse wrongful-death / child-maintenance tort compensation (beenyaa du'aa fi qallaba daa'imaa) with estate debt or public-purpose land expropriation (Labsii 1161/2011) when landholding size/boundaries are raised merely to prove the deceased's lost agricultural income.` : `EVIDENCE_STATUS: NO_VERIFIED_SOURCES_RETRIEVED.
 CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decision was retrieved from the repository for this exact query.
 - Begin your answer with the exact localized notice (${targets.length > 1 ? "in each of the 3 languages" : `in ${getAiOutputLanguageDisplayName(primaryLang)}`}): "${getLocalizedInsufficientSourcesMessage(primaryLang)}"
 - Do NOT fabricate, guess, or invent Proclamation numbers, Article numbers, or Cassation File Numbers.
@@ -29057,16 +30969,21 @@ ${contraryNotes}`;
       "gemini-4-hydrogen",
       "gemini-3.1-flash-lite"
     ]);
-    const activeAi = getAiClient2(req);
+    let activeAi = null;
     let accumulatedText = "";
     let usedModel = "";
     let fallbackUsed = false;
     let lastStreamErr = null;
     const webGroundingLinks = [];
+    try {
+      activeAi = getAiClient2(req);
+    } catch (clientErr) {
+      lastStreamErr = clientErr;
+    }
     const requestedAiProvider = typeof req.body?.aiProvider === "string" ? req.body.aiProvider.trim().toLowerCase() : "auto";
     const openAiKey = getConfiguredOpenAiApiKey();
     const canTryOpenAi = Boolean(openAiKey) && (requestedAiProvider === "openai" || !isOpenAiBillingCooldownActive() && !getWorkflowEngineStatus().openaiBillingBlocked);
-    if (requestedAiProvider !== "openai") {
+    if (activeAi && requestedAiProvider !== "openai") {
       for (const model of candidateModels) {
         if (aborted) break;
         const attemptPlans = !isGoogleSearchInCooldown() ? [
@@ -29079,78 +30996,90 @@ ${contraryNotes}`;
         ];
         for (const plan of attemptPlans) {
           if (aborted) break;
-          try {
-            const isGemini4 = model.startsWith("gemini-4");
-            const governedStreamInstruction = targets.length === 1 ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang) : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
-            const config = {
-              systemInstruction: governedStreamInstruction,
-              abortSignal: abortController.signal,
-              ...plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}
-            };
-            if (!isGemini4) {
-              config.temperature = 0.2;
-            }
-            if (plan.useThinking) {
-              if (isGemini4) {
-                config.thinkingConfig = {
-                  thinkingLevel: isThinkingMode ? ThinkingLevel4.HIGH : ThinkingLevel4.LOW
-                };
-              } else if (model === "gemini-3.1-flash-lite") {
-                config.thinkingConfig = {
-                  thinkingLevel: ThinkingLevel4.MINIMAL
-                };
+          const maxTransientTries = !plan.useGoogleSearch ? 2 : 1;
+          for (let transientTry = 0; transientTry < maxTransientTries; transientTry++) {
+            if (aborted) break;
+            try {
+              const isGemini4 = model.startsWith("gemini-4");
+              const governedStreamInstruction = targets.length === 1 ? withResponseLanguagePolicy(STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION, primaryLang) : STREAM_VETERAN_JURIST_SYSTEM_INSTRUCTION;
+              const config = {
+                systemInstruction: governedStreamInstruction,
+                abortSignal: abortController.signal,
+                ...plan.useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}
+              };
+              if (!isGemini4) {
+                config.temperature = 0.2;
               }
-            }
-            const stream = await activeAi.models.generateContentStream({
-              model,
-              contents: fullPrompt,
-              config
-            });
-            let emittedForModel = "";
-            for await (const chunk of stream) {
-              if (aborted) break;
-              const delta = typeof chunk.text === "string" ? chunk.text : "";
-              if (delta) {
-                emittedForModel += delta;
-                accumulatedText += delta;
-                sendEvent("chunk", { delta, model });
+              if (plan.useThinking) {
+                if (isGemini4) {
+                  config.thinkingConfig = {
+                    thinkingLevel: isThinkingMode ? ThinkingLevel4.HIGH : ThinkingLevel4.LOW
+                  };
+                } else if (model === "gemini-3.1-flash-lite") {
+                  config.thinkingConfig = {
+                    thinkingLevel: ThinkingLevel4.MINIMAL
+                  };
+                }
               }
-              const gChunks = chunk.candidates?.[0]?.groundingMetadata?.groundingChunks;
-              if (Array.isArray(gChunks)) {
-                for (const c of gChunks) {
-                  if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
-                    webGroundingLinks.push({
-                      title: c.web.title || "Madda Web/Grounding",
-                      uri: c.web.uri
-                    });
+              const stream = await activeAi.models.generateContentStream({
+                model,
+                contents: fullPrompt,
+                config
+              });
+              let emittedForModel = "";
+              for await (const chunk of stream) {
+                if (aborted) break;
+                const delta = typeof chunk.text === "string" ? chunk.text : "";
+                if (delta) {
+                  emittedForModel += delta;
+                  accumulatedText += delta;
+                  sendEvent("chunk", { delta, model });
+                }
+                const gChunks = chunk.candidates?.[0]?.groundingMetadata?.groundingChunks;
+                if (Array.isArray(gChunks)) {
+                  for (const c of gChunks) {
+                    if (c?.web?.uri && !webGroundingLinks.some((w) => w.uri === c.web.uri)) {
+                      webGroundingLinks.push({
+                        title: c.web.title || "Madda Web/Grounding",
+                        uri: c.web.uri
+                      });
+                    }
                   }
                 }
               }
-            }
-            if (aborted) break;
-            if (emittedForModel.trim().length > 0) {
-              usedModel = model;
-              fallbackUsed = model !== requestedModel;
+              if (aborted) break;
+              if (emittedForModel.trim().length > 0) {
+                usedModel = model;
+                fallbackUsed = model !== requestedModel;
+                break;
+              }
+              break;
+            } catch (streamErr) {
+              if (aborted || abortController.signal.aborted) break;
+              lastStreamErr = streamErr;
+              const detail = extractGeminiErrorDetail(streamErr);
+              if (!plan.useGoogleSearch && detail.isOverloaded503 && transientTry === 0 && accumulatedText.trim().length === 0) {
+                console.info(`[Legal Stream] Model ${model} transient 503; retrying once after 500ms backoff.`);
+                await sleep(500);
+                continue;
+              }
+              const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
+              if (plan.useGoogleSearch && !isModelQuota) {
+                console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
+              } else {
+                console.info(
+                  `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback (${detail.httpStatus || 503}): ${detail.message.slice(0, 180)}`
+                );
+              }
+              if (accumulatedText.trim().length > 0) {
+                usedModel = model;
+                break;
+              }
+              if (isModelQuota) break;
               break;
             }
-          } catch (streamErr) {
-            if (aborted || abortController.signal.aborted) break;
-            lastStreamErr = streamErr;
-            const isModelQuota = markModelCooldown(model, streamErr, plan.useGoogleSearch);
-            if (plan.useGoogleSearch && !isModelQuota) {
-              console.info(`[Legal Stream] Model ${model} bypassed googleSearch and is retrying direct streaming.`);
-            } else {
-              console.info(
-                `[Legal Stream] Model ${model} (search=${plan.useGoogleSearch}, thinking=${plan.useThinking}) fallback:`,
-                redactGeminiError(streamErr).slice(0, 180)
-              );
-            }
-            if (accumulatedText.trim().length > 0) {
-              usedModel = model;
-              break;
-            }
-            if (isModelQuota) break;
           }
+          if (usedModel || accumulatedText.trim().length > 0) break;
         }
         if (usedModel || accumulatedText.trim().length > 0) break;
       }
@@ -29210,6 +31139,30 @@ ${webGroundingLinks.map((w) => `\u2022 ${w.title}: ${w.uri}`).join("\n")}`;
       sendEvent("chunk", { delta: citationAppend, model: usedModel || "gemini-4-hydrogen" });
     }
     if (!aborted && accumulatedText.trim().length === 0) {
+      try {
+        const localSynth = synthesizeAuthoritativeLegalAnswer({
+          prompt,
+          context,
+          language: primaryLang,
+          targets,
+          hybridSources: hybridSearch.results,
+          noBillingMode: true
+        });
+        if (localSynth.text && localSynth.text.trim()) {
+          sendEvent("phase", {
+            phase: "streaming",
+            label: primaryLang === "am" ? "\u12E8\u1200\u1308\u122D \u12CD\u1235\u1325 \u12E8\u1215\u130D \u121B\u1205\u12F0\u122D (No-Billing Archive) \u1260\u121B\u12D8\u130B\u1300\u1275 \u120B\u12ED..." : primaryLang === "en" ? "Serving verified Ethiopian legal archive (No-Billing Mode)..." : "Kuusaa seeraa mirkanaa'aa (No-Billing Archive) irraa qopheessaa jira..."
+          });
+          accumulatedText = localSynth.text.trim();
+          usedModel = "SEERAAI Local Legal Archive (No-Billing)";
+          fallbackUsed = true;
+          sendEvent("chunk", { delta: accumulatedText, model: usedModel });
+        }
+      } catch (archiveErr) {
+        console.warn("[Legal Stream] Local legal archive fallback warning:", archiveErr?.message || archiveErr);
+      }
+    }
+    if (!aborted && accumulatedText.trim().length === 0) {
       const safeErr = redactGeminiError(lastStreamErr);
       const isQuotaErr = safeErr.includes("429") || safeErr.toLowerCase().includes("quota") || safeErr.toLowerCase().includes("credits");
       sendEvent("error", {
@@ -29249,10 +31202,17 @@ ${webGroundingLinks.map((w) => `\u2022 ${w.title}: ${w.uri}`).join("\n")}`;
     }
   } catch (err) {
     if (!aborted) {
-      console.error("[Legal Stream] Fatal streaming error:", err);
+      const detail = extractGeminiErrorDetail(err);
+      const status = detail.isQuotaOrRateLimit ? 429 : detail.isOverloaded503 ? 503 : Number(err?.status) || 500;
+      const safeErrMsg = formatGeminiLocalizedError(err, targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE);
+      if (status === 429 || status === 503) {
+        console.warn(`[Legal Stream] Upstream AI notice (${status}):`, safeErrMsg.slice(0, 220));
+      } else {
+        console.error("[Legal Stream] Fatal streaming error:", redactGeminiError(err));
+      }
       sendEvent("error", {
-        message: err?.message || getLocalizedAiUnavailableMessage(targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE),
-        status: err?.status || 500
+        message: safeErrMsg || getLocalizedAiUnavailableMessage(targets[0] || DEFAULT_AI_OUTPUT_LANGUAGE),
+        status
       });
     }
   } finally {
@@ -29385,9 +31345,8 @@ ${sourceText}
       ...issuedMeta
     });
   } catch (error) {
-    console.error("Translation error:", error);
-    const status = error?.status || (String(error?.message || "").includes("429") ? 429 : 503);
-    return res.status(status).json({ error: error.message || "Translation failed" });
+    const reqLang = extractValidatedOutputLanguage({ outputLanguage: req.body?.targetLang || "om" }).language;
+    return handleAiRouteError("Translate", error, res, reqLang);
   }
 });
 app2.post("/api/rag-search", authenticateUser, async (req, res) => {
@@ -29487,15 +31446,17 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
         lastErr = err;
         const isQuota = markModelCooldown(model, err);
         if (!isQuota) {
-          console.warn(`[Transcribe] Model ${model} notice:`, err?.message || err);
+          console.warn(`[Transcribe] Model ${model} notice:`, redactGeminiError(err));
         }
       }
     }
     if (!transcription) {
-      console.warn("[Transcribe] All AI transcription models failed:", lastErr?.message || lastErr);
-      const isQuota = String(lastErr?.message || "").includes("429");
-      return res.status(isQuota ? 429 : 503).json({
-        error: lastErr?.message || "Speech-to-text transcription models are currently unavailable. Please retry shortly."
+      const detail = extractGeminiErrorDetail(lastErr);
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
+      const safeMsg = formatGeminiLocalizedError(lastErr, DEFAULT_AI_OUTPUT_LANGUAGE);
+      console.warn(`[Transcribe] Transcription models unavailable (${status}):`, safeMsg.slice(0, 200));
+      return res.status(status).json({
+        error: safeMsg || "Speech-to-text transcription models are currently unavailable. Please retry shortly."
       });
     }
     let detectedLang = "om";
@@ -29510,10 +31471,7 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
       modelUsed: usedModel
     });
   } catch (error) {
-    console.error("Transcription error:", error);
-    return res.status(500).json({
-      error: error.message || "Transcription failed"
-    });
+    return handleAiRouteError("Transcribe", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 app2.post(["/api/tts/oromo", "/api/tts/generate"], aiLimiter, async (req, res) => {
@@ -29564,7 +31522,7 @@ app2.post(["/api/tts/oromo", "/api/tts/generate"], aiLimiter, async (req, res) =
       } catch (ttsErr) {
         const isQuota = markModelCooldown(ttsModel, ttsErr);
         if (!isQuota) {
-          console.warn(`[TTS] Model ${ttsModel} notice:`, ttsErr?.message || ttsErr);
+          console.warn(`[TTS] Model ${ttsModel} notice:`, redactGeminiError(ttsErr));
         }
       }
     }
@@ -29585,8 +31543,9 @@ app2.post(["/api/tts/oromo", "/api/tts/generate"], aiLimiter, async (req, res) =
       text: sanitizedText
     });
   } catch (error) {
-    console.error("[TTS] Server error:", error);
-    return res.status(500).json({ error: error.message || "TTS generation failed", fallbackToWebSpeech: true });
+    return handleAiRouteError("TTS", error, res, DEFAULT_AI_OUTPUT_LANGUAGE, {
+      extraBody: { fallbackToWebSpeech: true }
+    });
   }
 });
 app2.post("/api/tts/download", async (req, res) => {
@@ -29688,17 +31647,17 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
             ocrError = err;
             const isQuota = markModelCooldown(model, err);
             if (!isQuota) {
-              console.warn(`[OCR Convert] Model ${model} notice, trying next:`, err?.message || err);
+              console.warn(`[OCR Convert] Model ${model} notice, trying next:`, redactGeminiError(err));
             }
           }
         }
       }
     }
     if (!extractedText) {
-      const isQuota = String(ocrError?.message || "").includes("429");
-      return res.status(isQuota ? 429 : 503).json({
-        error: ocrError?.message || `Unable to extract text from "${fileName}". Ensure the file is a readable PDF, DOCX, TXT, or clear image and retry.`
-      });
+      const detail = extractGeminiErrorDetail(ocrError);
+      const status = detail.isQuotaOrRateLimit ? 429 : 503;
+      const safeMsg = ocrError ? formatGeminiLocalizedError(ocrError, DEFAULT_AI_OUTPUT_LANGUAGE) : `Unable to extract text from "${fileName}". Ensure the file is a readable PDF, DOCX, TXT, or clear image and retry.`;
+      return res.status(status).json({ error: safeMsg });
     }
     const detected = detectDocumentLanguage(extractedText);
     const resolvedLanguage = language === "om" || language === "am" || language === "en" ? language : detected.language;
@@ -29710,8 +31669,7 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
       wordCount: extractedText.split(/\s+/).filter(Boolean).length
     });
   } catch (error) {
-    console.error("OCR conversion error:", error);
-    return res.status(500).json({ error: error.message || "OCR conversion failed" });
+    return handleAiRouteError("OCR Convert", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 app2.get(["/mmurtii", "/s/mmurtii", "/go/mmurtii", "/app/mmurtii"], (_req, res) => {
@@ -29918,8 +31876,7 @@ Format as a strict JSON object with this structure:
       disclaimer: "AI draft \u2014 unverified. Subject to qualified legal reviewer approval before publication in the official trilingual glossary."
     });
   } catch (error) {
-    console.error("Legal dictionary error:", error);
-    return res.status(error?.status || 500).json({ error: error.message || "Dictionary lookup failed" });
+    return handleAiRouteError("Legal Dictionary", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 app2.post("/api/analyze-document", aiLimiter, async (req, res) => {
@@ -30201,8 +32158,7 @@ ${fileText.trim()}
         structuredAnalysis = result.structuredData;
         modelUsed = "Refined Judicial Engine v2.0 (Dual Pass)";
       } catch (err) {
-        console.error("[Analyze Document] Refined analysis error:", err);
-        return res.status(err?.status || 500).json({ error: err.message || "Refined analysis failed" });
+        return handleAiRouteError("Analyze Document V2", err, res, primaryLang);
       }
     } else if (modelProvider === "openai" || modelProvider === "chatgpt") {
       if (!openAiKey || !openAiKey.startsWith("sk-")) {
@@ -30292,8 +32248,8 @@ ${fileText.trim()}` : ""
       structuredAnalysis
     });
   } catch (error) {
-    console.error("Document analysis error:", error);
-    return res.status(error?.status || 500).json({ error: error.message || "Document analysis failed" });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Analyze Document", error, res, reqLang);
   }
 });
 app2.post("/api/qa-document", async (req, res) => {
@@ -30390,8 +32346,8 @@ CRITICAL INSTRUCTIONS:
       language: outputLang
     });
   } catch (error) {
-    console.error("Document Q&A error:", error);
-    return res.status(error?.status || 500).json({ error: error.message || "Document Q&A failed" });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Document Q&A", error, res, reqLang);
   }
 });
 app2.get("/api/sdfhh/articles", (req, res) => {
@@ -30477,8 +32433,8 @@ Return a strictly valid JSON array of objects with NO markdown fences:
       modelUsed: aiResult.modelUsed
     });
   } catch (error) {
-    console.error("Citation refinement error:", error);
-    return res.status(error?.status || 500).json({ error: error.message || "Citation refinement failed" });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Refine Citation", error, res, reqLang);
   }
 });
 app2.post("/api/audit-legal-logic", async (req, res) => {
@@ -30573,8 +32529,8 @@ Return a strictly valid JSON object with NO markdown fences:
       modelUsed: aiResult.modelUsed
     });
   } catch (error) {
-    console.error("Legal logic audit API error:", error);
-    return res.status(error?.status || 500).json({ error: error.message || "Legal logic audit failed" });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Legal Logic Audit", error, res, reqLang);
   }
 });
 var sharedDraftsDb = /* @__PURE__ */ new Map();
@@ -31754,7 +33710,7 @@ Return ONLY valid JSON. Zero imaginary article or case numbers.`;
           }
         }
       } catch (aiErr) {
-        console.warn("[Citation Finder] AI fallback note:", aiErr);
+        console.warn("[Citation Finder] AI fallback note:", redactGeminiError(aiErr));
       }
     }
     return res.json({
@@ -31764,8 +33720,9 @@ Return ONLY valid JSON. Zero imaginary article or case numbers.`;
       suggestions: suggestions.slice(0, maxResults)
     });
   } catch (error) {
-    console.error("[Citation Finder] Error:", error);
-    return res.status(500).json({ error: error.message || "Citation search failed" });
+    const safeErr = redactGeminiError(error) || "Citation search failed";
+    console.error("[Citation Finder] Error:", safeErr);
+    return res.status(500).json({ error: safeErr });
   }
 });
 app2.post("/api/legal/suggest-citations", async (req, res) => {
@@ -31848,8 +33805,8 @@ Provide a structured, authoritative legal response in ${targetLangName} with 4 c
       endpoint: "local-gemini-archive-assistant"
     });
   } catch (error) {
-    console.error("Archive assistant error:", error);
-    return res.status(500).json({ error: error.message || "Error occurred" });
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("Archive Assistant", error, res, reqLang);
   }
 });
 async function runAutomated24hDeadlineScanner(scopedInstitutionId) {
@@ -32061,8 +34018,8 @@ app2.post(["/api/cases/:caseId/audio-recording", "/api/court/audio/save-to-case"
         const extension = mimeType.includes("wav") ? "wav" : mimeType.includes("mp4") || mimeType.includes("m4a") ? "mp4" : "webm";
         const safeCasePrefix = String(caseNumber || rawCaseId).replace(/[^a-zA-Z0-9_-]/g, "_");
         const filename = `${safeCasePrefix}_${recordingId}.${extension}`;
-        const filePath = path4.join(courtAudioUploadsDir, filename);
-        fs5.writeFileSync(filePath, buffer);
+        const filePath = path5.join(courtAudioUploadsDir, filename);
+        fs6.writeFileSync(filePath, buffer);
         audioUrl = `/uploads/court-audio/${filename}`;
       } catch (fileErr) {
         console.warn("[Court Audio Recording] Failed to save physical file to disk, will keep metadata:", fileErr);
@@ -32315,16 +34272,12 @@ ${cleanPrompt}` : cleanPrompt,
       }
     });
   } catch (err) {
-    console.error("Dual AI integration error:", err);
     if (requestedProvider === "openai" || isOpenAiBillingError(err)) {
-      const mapped = formatOpenAiRouteError(err, outputLang);
-      return res.status(mapped.status).json({ success: false, error: mapped.message });
+      err.isOpenAiError = true;
     }
-    const msg = err?.message || String(err);
-    const isQuota = msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED") || msg.includes("quota");
-    const status = isQuota ? 503 : 500;
-    const errorText = isQuota ? "Google Gemini API quota limit reached (429). Please verify your GEMINI_API_KEY / API_KEY or try OpenAI mode." : err?.message || "AI service error";
-    return res.status(status).json({ success: false, error: errorText });
+    return handleAiRouteError("Dual AI Integration", err, res, outputLang, {
+      envelope: "successFalse"
+    });
   }
 };
 app2.post("/api/ai/dual-analyze", aiLimiter, handleDualAiAnalyze);
@@ -32335,6 +34288,17 @@ app2.get("/api/seeraai/workflow/status", async (req, res) => {
   const langParam = typeof req.query?.lang === "string" ? req.query.lang : void 0;
   const lang = extractValidatedOutputLanguage({ outputLanguage: langParam }).language;
   const status = live ? await probeWorkflowEngineStatus(lang, refresh) : getWorkflowEngineStatus();
+  if (live) {
+    const activeKey = getConfiguredOpenAiApiKey();
+    const currentSuffix = activeKey ? activeKey.slice(-6) : "";
+    if (status.openaiLiveVerified && !status.openaiBillingBlocked) {
+      openAiBillingCooldownUntil = 0;
+      openAiBillingCooldownKeySuffix = currentSuffix;
+    } else if (status.openaiBillingBlocked) {
+      openAiBillingCooldownKeySuffix = currentSuffix;
+      openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1e3;
+    }
+  }
   return res.json({
     success: true,
     status
@@ -32395,11 +34359,9 @@ app2.post("/api/seeraai/workflow", optionalAuthenticateUser, aiLimiter, async (r
       data: result
     });
   } catch (err) {
-    console.error("[SEERAAI Workflow] Execution error:", err?.message || err);
-    const statusCode = Number(err?.status) >= 400 && Number(err?.status) < 600 ? Number(err.status) : 500;
-    return res.status(statusCode).json({
-      success: false,
-      error: err?.message || "SEERAAI workflow execution error"
+    const reqLang = extractValidatedOutputLanguage(req.body || {}).language;
+    return handleAiRouteError("SEERAAI Workflow", err, res, reqLang, {
+      envelope: "successFalse"
     });
   }
 });
@@ -32563,13 +34525,13 @@ ${promptInstructions}`
       extractErr = aiErr;
       const isQuota = markModelCooldown("gemini-4-hydrogen", aiErr);
       if (!isQuota) {
-        console.warn("[Evidence Metadata Service] Gemini extraction failed:", aiErr?.message || aiErr);
+        console.warn("[Evidence Metadata Service] Gemini extraction failed:", redactGeminiError(aiErr));
       }
     }
     if (!extractedMetadata || !extractedMetadata.evidenceCategory) {
       return res.status(503).json({
         success: false,
-        error: extractErr?.message || "AI evidence metadata extraction failed or is temporarily unavailable."
+        error: (extractErr ? redactGeminiError(extractErr) : "") || "AI evidence metadata extraction failed or is temporarily unavailable."
       });
     }
     let firestoreUpdated = false;
@@ -32618,10 +34580,11 @@ ${promptInstructions}`
       processedAt: (/* @__PURE__ */ new Date()).toISOString()
     });
   } catch (error) {
-    console.error("Evidence metadata extraction error:", error);
+    const safeErr = redactGeminiError(error) || "Evidence metadata extraction failed";
+    console.error("Evidence metadata extraction error:", safeErr);
     return res.status(500).json({
       success: false,
-      error: error.message || "Evidence metadata extraction failed"
+      error: safeErr
     });
   }
 });
@@ -33481,11 +35444,19 @@ async function startTelegramBotEngine(options = {}) {
       console.warn("[Telegram Engine Webhook Delete Warning]:", redactTelegramSecrets(e?.message || String(e)));
     });
     console.log("[Telegram Engine] Webhook cleared. Launching Telegraf long-polling listener...");
-    pollingConflictCount = 0;
+    if (forcePolling) {
+      pollingConflictCount = 0;
+    }
+    const pollingStableTimer = setTimeout(() => {
+      if (isTelegramPollingActive) {
+        pollingConflictCount = 0;
+      }
+    }, 3e4);
     botInstance.launch({
       dropPendingUpdates: false,
       allowedUpdates: [...TELEGRAM_ALLOWED_UPDATES]
     }).catch((err) => {
+      clearTimeout(pollingStableTimer);
       const errMsg = redactTelegramSecrets(err?.message || String(err));
       const isConflict = errMsg.includes("409") || errMsg.includes("Conflict") || errMsg.includes("getUpdates");
       if (isConflict) {
@@ -33500,6 +35471,7 @@ async function startTelegramBotEngine(options = {}) {
       isTelegramPollingActive = false;
       telegramBotMode = "stopped";
       if (!isServerlessRuntime() && pollingConflictCount < 3) {
+        const backoffMs = 15e3 * Math.pow(2, Math.max(0, pollingConflictCount - 1));
         setTimeout(async () => {
           if (!isTelegramPollingActive && !isBotLaunching && botInstance) {
             const latestInfo = await botInstance.telegram.getWebhookInfo().catch(() => null);
@@ -33508,11 +35480,11 @@ async function startTelegramBotEngine(options = {}) {
               telegramLastError = null;
               return;
             }
-            console.log("[Telegram Engine] Retrying long-polling listener connection...");
+            console.log(`[Telegram Engine] Retrying long-polling listener connection (backoff ${backoffMs}ms)...`);
             startTelegramBotEngine().catch(() => {
             });
           }
-        }, 15e3);
+        }, backoffMs);
       }
     });
     isTelegramPollingActive = true;
@@ -33623,10 +35595,11 @@ Afaan Oromoo, \u12A0\u121B\u122D\u129B, ykn English fayyadamuun gaaffii seeraa q
       ctx,
       `\u2696\uFE0F *Gargaarsa SEERAAI Bot:*
 
-1. Gaaffii seeraa keessan kallattiin barreessuun ergaa (fkn: "Labsii hojjataa lakk 1156/2019 waa'ee boqonnaa maal jedha?").
-2. /hiwot - Ergaa kakaasaa seeraa har'aa (Daily Legal Motivation).
-3. /stats - Ragaa gaaffiiwwan keessanii ilaaluuf.
-4. /commands - Ajajoota hunda arguuf.`,
+1. Gaaffii seeraa keessan barreeffamaan, suuraan (OCR), dookumentiin (PDF/DOCX/TXT), ykn sagaleen (Voice) kallattiin ergaa.
+2. /lang - Afaan deebii filachuuf (Afaan Oromoo, \u12A0\u121B\u122D\u129B, English).
+3. /hiwot - Ergaa kakaasaa seeraa har'aa (Daily Legal Motivation).
+4. /stats - Ragaa gaaffiiwwan keessanii ilaaluuf.
+5. /commands - Ajajoota hunda arguuf.`,
       { parse_mode: "Markdown" }
     );
   });
@@ -34130,7 +36103,7 @@ ${disclaimer}`;
       const language = await getTelegramUserOutputLanguage(userId, adminDb);
       const faqLang = language === "am" || language === "en" ? language : "om";
       const faqResult = matchTelegramFaqProclamations(userQuery, { lang: faqLang, limit: 4 });
-      if (faqResult.isDirectFaqLookup && faqResult.matches.length > 0) {
+      if ((updateType === "text" || updateType === "edited_message") && faqResult.isDirectFaqLookup && faqResult.matches.length > 0) {
         const faqReplyText = formatTelegramFaqAutoReply(faqResult, faqLang);
         const inlineButtons = faqResult.matches.slice(0, 3).map((m) => [
           {
@@ -34256,8 +36229,8 @@ ${userQuery}`;
         );
         answer = typeof geminiResult?.text === "string" ? geminiResult.text.trim() : "";
       } catch (geminiError) {
-        aiFailureReason = redactTelegramSecrets(geminiError?.message || String(geminiError));
-        console.warn("[Telegram Legal Q&A] Gemini generation failed:", aiFailureReason.slice(0, 220));
+        aiFailureReason = redactTelegramSecrets(redactGeminiError(geminiError));
+        console.warn("[Telegram Legal Q&A] Gemini generation notice:", aiFailureReason.slice(0, 220));
       } finally {
         clearInterval(typingKeepAlive);
       }
@@ -34299,13 +36272,21 @@ ${userQuery}`;
             openAiBillingCooldownUntil = Date.now() + 15 * 60 * 1e3;
             console.log("[Telegram Legal Q&A] OpenAI fallback skipped: Insufficient quota / no credits remaining in OpenAI account.");
           } else {
-            console.warn("[Telegram Legal Q&A] OpenAI fallback failed:", redactTelegramSecrets(openAiError?.message || String(openAiError)));
+            console.warn("[Telegram Legal Q&A] OpenAI fallback failed:", redactTelegramSecrets(redactGeminiError(openAiError)));
           }
         }
       }
       if (!answer) {
+        const localSynth = synthesizeAuthoritativeLegalAnswer({
+          prompt: userQuery,
+          language: faqLang,
+          targets: [faqLang],
+          noBillingMode: true
+        });
         const archiveSnippets = archiveGrounding || fastGrounding;
-        if (archiveSnippets) {
+        if (localSynth.hasVerifiedEvidence && localSynth.text.trim()) {
+          answer = appendTelegramDisclaimer(telegramTrimAtBoundary(localSynth.text, 3500), language);
+        } else if (archiveSnippets) {
           const noticeHeader = language === "am" ? "\u26A0\uFE0F \u12E8AI \u1275\u1295\u1270\u1293 \u121E\u12F4\u120D \u1208\u130A\u12DC\u12CD \u12A8\u134D\u1270\u129B \u132B\u1293 \u12C8\u12ED\u121D \u12AE\u1273 \u120B\u12ED \u1235\u1208\u1206\u1290 \u12A8\u1270\u1228\u130B\u1308\u1320\u12CD \u12E8\u1215\u130D \u121B\u1205\u12F0\u122D \u12E8\u1270\u1308\u1299 \u1240\u1325\u1270\u129B \u121D\u1295\u132E\u127D \u12A8\u12DA\u1205 \u1260\u1273\u127D \u1240\u122D\u1260\u12CB\u120D\u1361" : language === "en" ? "\u26A0\uFE0F The AI synthesis engine is temporarily at capacity/quota (429/503). Below are the verified legal records retrieved directly from the SEERAAI archive:" : "\u26A0\uFE0F Sirni xiinxala AI yeroof quota/dhiibbaa irra waan jiruuf, maddoota seeraa mirkanaa'oo kuusaa SEERAAI keessaa argaman qofa kallattiin isiniif dhiyeessineerra:";
           answer = appendTelegramDisclaimer(`${noticeHeader}
 
@@ -34369,10 +36350,23 @@ ${refLines.join("\n")}`;
       });
     }
   };
-  botInstance.on("text", async (ctx, next) => {
-    const rawText = String(ctx.message?.text ?? "");
-    if (rawText.trim().startsWith("/")) {
-      await next();
+  botInstance.on("text", async (ctx) => {
+    const rawText = String(ctx.message?.text ?? "").trim();
+    if (rawText.startsWith("/")) {
+      const askMatch = rawText.match(/^\/ask(?:@\w+)?(?:\s+([\s\S]+))?$/i);
+      if (askMatch) {
+        const question = (askMatch[1] || "").trim();
+        if (!question) {
+          await safeTelegramReply(ctx, "Maaloo gaaffii seeraa keessan /ask booda barreessaa (Fkn: /ask Mirga hojjetaa).");
+          return;
+        }
+        await handleTelegramTextQuery(ctx, question, "text");
+        return;
+      }
+      await safeTelegramReply(
+        ctx,
+        "Ajajni kun hin beekamne. Ajajoota jiran arguuf /commands barreessaa ykn gaaffii seeraa keessan kallattiin barreessaa ergaa."
+      );
       return;
     }
     await handleTelegramTextQuery(ctx, rawText, "text");
@@ -34390,10 +36384,300 @@ ${refLines.join("\n")}`;
     }
     await handleTelegramTextQuery(ctx, normalizedText || "faq", "edited_message");
   });
+  const MAX_TELEGRAM_FILE_BYTES = 15 * 1024 * 1024;
+  const downloadTelegramFileBuffer = async (ctx, fileId, declaredSize) => {
+    if (typeof declaredSize === "number" && declaredSize > MAX_TELEGRAM_FILE_BYTES) {
+      throw new Error("FILE_TOO_LARGE");
+    }
+    const fileLink = await ctx.telegram.getFileLink(fileId);
+    const resp = await fetch(fileLink.href || String(fileLink), {
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (!resp.ok) {
+      throw new Error(`Telegram file download HTTP ${resp.status}`);
+    }
+    const arrBuf = await resp.arrayBuffer();
+    const buf = Buffer.from(arrBuf);
+    if (buf.length > MAX_TELEGRAM_FILE_BYTES) {
+      throw new Error("FILE_TOO_LARGE");
+    }
+    return buf;
+  };
+  const transcribeTelegramAudioBuffer = async (buffer, mimeType) => {
+    try {
+      const activeAi = getAiClient2();
+      const candidateModels = orderModelsByCooldown([
+        "gemini-3.5-transcribe",
+        "gemini-4-hydrogen",
+        "gemini-3.1-flash-lite"
+      ]);
+      const audioPart = {
+        inlineData: {
+          mimeType: mimeType || "audio/ogg",
+          data: buffer.toString("base64")
+        }
+      };
+      const promptText = "Transcribe this Ethiopian legal voice message verbatim in its exact original language (Afaan Oromoo, Amharic, or English). Preserve article numbers, case numbers, and legal terms accurately. Do NOT translate and do NOT invent unclear speech\u2014mark unclear words as [unclear]. Output ONLY the verbatim transcript.";
+      let lastErr = null;
+      for (const model of candidateModels) {
+        try {
+          const config = model.startsWith("gemini-4") ? {} : { temperature: 0 };
+          const res = await telegramWithTimeout(
+            activeAi.models.generateContent({
+              model,
+              contents: { parts: [audioPart, { text: promptText }] },
+              config
+            }),
+            2e4,
+            `Telegram Voice STT (${model})`
+          );
+          const text = res?.text?.trim() || "";
+          if (text) return { text };
+        } catch (err) {
+          lastErr = err;
+          markModelCooldown(model, err);
+        }
+      }
+      return { text: "", error: lastErr || new Error("Transcription failed") };
+    } catch (err) {
+      return { text: "", error: err };
+    }
+  };
+  const extractTelegramVisualOrPdfText = async (buffer, mimeType, fileName) => {
+    try {
+      const parsed = await extractDocumentContent({
+        buffer,
+        mimeType,
+        fileName
+      });
+      const candidateText = (parsed?.text || "").trim();
+      if (candidateText.length >= 15 && !parsed.needsHumanReview) {
+        return {
+          text: candidateText,
+          warning: parsed?.structure?.warnings?.[0]
+        };
+      }
+      if (mimeType.startsWith("image/") || mimeType === "application/pdf") {
+        const activeAi = getAiClient2();
+        const candidateModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.1-flash-lite"]);
+        const filePart = {
+          inlineData: {
+            mimeType: mimeType || "image/jpeg",
+            data: buffer.toString("base64")
+          }
+        };
+        const ocrPrompt = "Extract ALL visible printed or handwritten text from this Ethiopian legal document/image verbatim in its exact original language (Afaan Oromoo, Amharic, or English). Preserve article numbers, case numbers, dates, and headings. Do NOT invent unreadable text\u2014mark unclear parts as [unclear]. Output ONLY the extracted text.";
+        let lastErr = null;
+        for (const model of candidateModels) {
+          try {
+            const res = await telegramWithTimeout(
+              activeAi.models.generateContent({
+                model,
+                contents: { parts: [filePart, { text: ocrPrompt }] }
+              }),
+              22e3,
+              `Telegram OCR (${model})`
+            );
+            const ocrText = res?.text?.trim() || "";
+            if (ocrText) {
+              return { text: ocrText };
+            }
+          } catch (err) {
+            lastErr = err;
+            markModelCooldown(model, err);
+          }
+        }
+        if (candidateText.length > 0) {
+          return { text: candidateText, warning: parsed?.structure?.warnings?.[0] };
+        }
+        return { text: "", error: lastErr || new Error("OCR failed") };
+      }
+      return {
+        text: candidateText,
+        warning: parsed?.structure?.warnings?.[0]
+      };
+    } catch (err) {
+      return { text: "", error: err };
+    }
+  };
+  botInstance.on("photo", async (ctx) => {
+    const photos = ctx.message?.photo || [];
+    const bestPhoto = photos[photos.length - 1];
+    const caption = String(ctx.message?.caption || "").trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : "anonymous";
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+    if (!bestPhoto?.file_id) {
+      await safeTelegramReply(ctx, "Suuraan sirriitti hin argamne. Maaloo suuraa ifaa ta'e irra deebi'aa ergaa.");
+      return;
+    }
+    await ctx.sendChatAction("typing").catch(() => {
+    });
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, bestPhoto.file_id, bestPhoto.file_size);
+      const extracted = await extractTelegramVisualOrPdfText(buf, "image/jpeg", "telegram_photo.jpg");
+      const extractedText = extracted.text.trim();
+      if (!extractedText && !caption) {
+        const errNotice = extracted.error ? formatGeminiLocalizedError(extracted.error, lang) : "";
+        await safeTelegramReply(
+          ctx,
+          errNotice || (lang === "am" ? "\u12A8\u121D\u1235\u1209 \u120B\u12ED \u12E8\u121A\u1290\u1260\u1265 \u133D\u1211\u134D \u121B\u12CD\u1323\u1275 \u12A0\u120D\u1270\u127B\u1208\u121D\u1362 \u12A5\u1263\u12AD\u12CE \u130D\u120D\u133D \u121D\u1235\u120D \u12ED\u120B\u12A9 \u12C8\u12ED\u121D \u1325\u12EB\u1244\u12CE\u1295 \u1260\u133D\u1211\u134D \u12ED\u133B\u1349\u1362" : lang === "en" ? "Could not extract readable text from that image. Please send a clearer photo or type your legal question." : "Suuraa kana irraa barreeffama dubbifamu baasuun hin danda'amne. Maaloo suuraa ifaa ta'e ergaa ykn gaaffii keessan barreeffamaan barreessaa.")
+        );
+        return;
+      }
+      const combinedQuery = extractedText ? caption ? `${caption}
+
+[Barreeffama Suuraa Irraa Bahe / Extracted Photo Text]:
+${extractedText}` : `Sanada suuraa kana keessatti argamu xiinxali:
+
+${extractedText}` : caption;
+      if (!extractedText && caption) {
+        await safeTelegramReply(
+          ctx,
+          lang === "am" ? "\u26A0\uFE0F \u12A8\u121D\u1235\u1209 \u120B\u12ED \u133D\u1211\u134D \u121B\u1295\u1260\u1265 \u12A0\u120D\u1270\u127B\u1208\u121D\u1364 \u1290\u1308\u122D \u130D\u1295 \u12E8\u133B\u1349\u1275\u1295 \u1325\u12EB\u1244 \u1260\u1218\u1218\u122D\u12AE\u12DD \u1275\u1295\u1273\u1294 \u12A5\u12EB\u12D8\u130B\u1300\u1201 \u1290\u12CD..." : lang === "en" ? "\u26A0\uFE0F Could not extract text from the image; analyzing your written caption instead..." : "\u26A0\uFE0F Barreeffama suuraa keessaa baasuun hin danda'amne; gaaffii barreeffamaa waliin ergitan qofa irratti hundaa'ee deebii qopheessaa jira..."
+        );
+      }
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        "photo"
+      );
+    } catch (err) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn("[Telegram Photo Handler Warning]:", safeErr);
+      if (err?.message === "FILE_TOO_LARGE") {
+        await safeTelegramReply(
+          ctx,
+          "Suuraan ergitan baay'ee guddaadha (15MB caala). Maaloo suuraa xiqqaa ergaa ykn SeeraAI Web Dashboard fayyadamaa."
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          "Suuraa dubbisuu irratti rakkoon teeknikaa mudateera. Maaloo gaaffii keessan barreeffamaan ergaa ykn SeeraAI Web Dashboard fayyadamaa."
+        );
+      }
+    }
+  });
+  botInstance.on("document", async (ctx) => {
+    const doc3 = ctx.message?.document;
+    const caption = String(ctx.message?.caption || "").trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : "anonymous";
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+    if (!doc3?.file_id) {
+      await safeTelegramReply(ctx, "Dookumentiin sirriitti hin argamne.");
+      return;
+    }
+    const fileName = String(doc3.file_name || "document");
+    const lowerName = fileName.toLowerCase();
+    const mimeType = String(doc3.mime_type || "application/octet-stream").toLowerCase();
+    const isSupported = mimeType === "application/pdf" || mimeType.includes("wordprocessingml") || mimeType === "application/msword" || mimeType.startsWith("text/") || mimeType.startsWith("image/") || /\.(pdf|docx?|txt|md|jpg|jpeg|png|webp)$/i.test(lowerName);
+    if (!isSupported) {
+      await safeTelegramReply(
+        ctx,
+        lang === "am" ? `\u134B\u12ED\u1209 (${fileName}) \u1260Telegram Bot \u12A0\u12ED\u12F0\u1308\u134D\u121D\u1362 PDF\u1363 DOCX\u1363 TXT \u12C8\u12ED\u121D \u121D\u1235\u120D \u12ED\u120B\u12A9 \u12C8\u12ED\u121D SeeraAI Web Dashboard \u12ED\u1320\u1240\u1219\u1362` : lang === "en" ? `File format (${fileName}) is not supported directly in Telegram. Please send PDF, DOCX, TXT, or an image, or use the SeeraAI Web Dashboard.` : `Gosti faayila kanaa (${fileName}) kallattiin Telegram irratti hin deeggaramu. Maaloo PDF, DOCX, TXT ykn suuraa ergaa, yookaan SeeraAI Web Dashboard fayyadamaa.`
+      );
+      return;
+    }
+    await ctx.sendChatAction("typing").catch(() => {
+    });
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, doc3.file_id, doc3.file_size);
+      const effectiveMime = mimeType === "application/octet-stream" && lowerName.endsWith(".pdf") ? "application/pdf" : mimeType === "application/octet-stream" && lowerName.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : mimeType;
+      const extracted = await extractTelegramVisualOrPdfText(buf, effectiveMime, fileName);
+      const extractedText = extracted.text.trim();
+      if (!extractedText && !caption) {
+        const errNotice = extracted.error ? formatGeminiLocalizedError(extracted.error, lang) : "";
+        await safeTelegramReply(
+          ctx,
+          errNotice || (lang === "am" ? `\u12A8"${fileName}" \u12CD\u1235\u1325 \u12E8\u121A\u1290\u1260\u1265 \u133D\u1211\u134D \u121B\u12CD\u1323\u1275 \u12A0\u120D\u1270\u127B\u1208\u121D\u1362 \u12A5\u1263\u12AD\u12CE \u134B\u12ED\u1209\u1295 \u1260SeeraAI Web Dashboard (Document Analysis) \u120B\u12ED \u12ED\u132B\u1291\u1362` : lang === "en" ? `Could not extract readable text from "${fileName}". Please upload it on the SeeraAI Web Dashboard (Document Analysis).` : `Faayila "${fileName}" irraa barreeffama dubbifamu baasuun hin danda'amne. Maaloo SeeraAI Web Dashboard (Xiinxala Galmee) irratti fe'aa.`)
+        );
+        return;
+      }
+      const combinedQuery = extractedText ? caption ? `${caption}
+
+[Qabiyyee Dookumentii "${fileName}"]:
+${extractedText}` : `Dookumentii "${fileName}" kana seeraan xiinxali:
+
+${extractedText}` : caption;
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        "document"
+      );
+    } catch (err) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn("[Telegram Document Handler Warning]:", safeErr);
+      if (err?.message === "FILE_TOO_LARGE") {
+        await safeTelegramReply(
+          ctx,
+          `Faayilli "${fileName}" baay'ee guddaadha (15MB caala). Maaloo SeeraAI Web Dashboard (Xiinxala Galmee) irratti ol-kaasaa.`
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          `Dookumentii "${fileName}" dubbisuu irratti rakkoon mudateera. Maaloo SeeraAI Web Dashboard fayyadamaa.`
+        );
+      }
+    }
+  });
+  botInstance.on(["voice", "audio"], async (ctx) => {
+    const media = ctx.message?.voice || ctx.message?.audio;
+    const caption = String(ctx.message?.caption || "").trim();
+    const userId = ctx.from?.id ? String(ctx.from.id) : "anonymous";
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
+    if (!media?.file_id) {
+      await safeTelegramReply(ctx, "Sagaleen sirriitti hin argamne.");
+      return;
+    }
+    await ctx.sendChatAction("typing").catch(() => {
+    });
+    try {
+      const buf = await downloadTelegramFileBuffer(ctx, media.file_id, media.file_size);
+      const mimeType = String(media.mime_type || "audio/ogg");
+      const stt = await transcribeTelegramAudioBuffer(buf, mimeType);
+      const transcript = stt.text.trim();
+      if (!transcript && !caption) {
+        const errNotice = stt.error ? formatGeminiLocalizedError(stt.error, lang) : "";
+        await safeTelegramReply(
+          ctx,
+          errNotice || (lang === "am" ? "\u12F5\u121D\u1341\u1295 \u12C8\u12F0 \u133D\u1211\u134D \u1218\u1240\u12E8\u122D \u12A0\u120D\u1270\u127B\u1208\u121D\u1362 \u12A5\u1263\u12AD\u12CE \u130D\u120D\u133D \u12F5\u121D\u1345 \u12ED\u120B\u12A9 \u12C8\u12ED\u121D \u1260\u133D\u1211\u134D \u12ED\u1320\u12ED\u1241\u1362" : lang === "en" ? "Could not transcribe that voice note. Please send a clearer recording or type your legal question." : "Sagalee kana gara barreeffamaatti jijjiiruun hin danda'amne. Maaloo sagalee qulqulluu ergaa ykn gaaffii keessan barreeffamaan barreessaa.")
+        );
+        return;
+      }
+      if (transcript) {
+        const header = lang === "am" ? `\u{1F399}\uFE0F \u12E8\u1270\u1228\u12F3\u1201\u1275 \u1325\u12EB\u1244\u1361 "${transcript.slice(0, 260)}"` : lang === "en" ? `\u{1F399}\uFE0F Transcribed question: "${transcript.slice(0, 260)}"` : `\u{1F399}\uFE0F Sagalee keessan irraa kan barreeffame: "${transcript.slice(0, 260)}"`;
+        await safeTelegramReply(ctx, header).catch(() => {
+        });
+      }
+      const combinedQuery = transcript ? caption ? `${caption}
+
+${transcript}` : transcript : caption;
+      await handleTelegramTextQuery(
+        ctx,
+        telegramTrimAtBoundary(combinedQuery, TELEGRAM_MAX_QUERY_LENGTH - 100),
+        "voice"
+      );
+    } catch (err) {
+      const safeErr = redactTelegramSecrets(redactGeminiError(err));
+      console.warn("[Telegram Voice Handler Warning]:", safeErr);
+      if (err?.message === "FILE_TOO_LARGE") {
+        await safeTelegramReply(
+          ctx,
+          "Sagaleen ergitan baay'ee dheeraadha (15MB caala). Maaloo sagalee gabaabaa ergaa ykn SeeraAI Web Dashboard fayyadamaa."
+        );
+      } else {
+        await safeTelegramReply(
+          ctx,
+          "Sagalee hiikuu irratti rakkoon mudateera. Maaloo gaaffii keessan barreeffamaan ergaa ykn SeeraAI Web Dashboard fayyadamaa."
+        );
+      }
+    }
+  });
   botInstance.on("message", async (ctx) => {
+    const userId = ctx.from?.id ? String(ctx.from.id) : "anonymous";
+    const lang = await getTelegramUserOutputLanguage(userId, getSafeAdminFirestore());
     await safeTelegramReply(
       ctx,
-      "Maaloo gaaffii seeraa keessan barreeffamaan ergaa. Deeggarsi suuraa, dookumentii fi sagalee SeeraAI Web Dashboard irratti argama."
+      lang === "am" ? "\u12A5\u1263\u12AD\u12CE \u12E8\u1215\u130D \u1325\u12EB\u1244\u12CE\u1295 \u1260\u133D\u1211\u134D\u1363 \u1260\u121D\u1235\u120D (\u134E\u1276)\u1363 \u1260\u1230\u1290\u12F5 (PDF/DOCX/TXT) \u12C8\u12ED\u121D \u1260\u12F5\u121D\u1345 \u1218\u120D\u12A5\u12AD\u1275 \u12ED\u120B\u12A9\u1362 \u1208\u1275\u120B\u120D\u1245 \u134B\u12ED\u120E\u127D \u12E8SeeraAI Web Dashboard \u12ED\u1320\u1240\u1219\u1362" : lang === "en" ? "Please send your legal question as text, a photo, a document (PDF/DOCX/TXT), or a voice message. Use the SeeraAI Web Dashboard for large files." : "Maaloo gaaffii seeraa keessan barreeffamaan, suuraan, dookumentiin (PDF/DOCX/TXT) ykn sagaleen ergaa. Faayiloota gurguddaaf SeeraAI Web Dashboard fayyadamaa."
     );
   });
 }
@@ -35059,6 +37343,7 @@ app2.get("/api/telegram/status", authenticateUser, authorizeAdmin, async (req, r
       firestoreSettingMeta: validation.firestoreSettingMeta,
       webhookReachability: validation.webhookReachability,
       secretsStatus,
+      openAiStatus: getWorkflowEngineStatus(),
       bot: botInfo || { id: 0, username: "AyebeBot", name: "SEERAAI Bot" },
       webhook: webhookInfo || {
         url: "",
@@ -36460,8 +38745,8 @@ app2.all("/api/*", (req, res) => {
 async function setupServer() {
   const isExplicitDev = process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
   const isProduction = !isExplicitDev && (process.env.NODE_ENV === "production" || isInsideDist || Boolean(process.env.AIS_PROD));
-  const distPath = isInsideDist ? __dirname : path4.join(projectRoot, "dist");
-  const hasDist = fs5.existsSync(path4.join(distPath, "index.html"));
+  const distPath = isInsideDist ? __dirname : path5.join(projectRoot, "dist");
+  const hasDist = fs6.existsSync(path5.join(distPath, "index.html"));
   console.log(`[Server] Detected Mode: ${isProduction ? "PRODUCTION" : "DEVELOPMENT"}`);
   console.log(`[Server] Project Root: ${projectRoot}`);
   console.log(`[Server] Static Dist Path: ${distPath} (exists: ${hasDist})`);
@@ -36484,7 +38769,7 @@ async function setupServer() {
       res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       res.setHeader("Pragma", "no-cache");
       res.setHeader("Expires", "0");
-      res.sendFile(path4.join(distPath, "index.html"));
+      res.sendFile(path5.join(distPath, "index.html"));
     });
   } else {
     if (isProduction && !hasDist) {
@@ -36497,8 +38782,45 @@ async function setupServer() {
     viteReadyPromise.catch((err) => {
       console.error("[Server] Vite middleware initialization failed:", err);
     });
+    const getActiveViteBrowserHash = async () => {
+      try {
+        const vite = await viteReadyPromise;
+        const mod = await vite.moduleGraph.getModuleByUrl("/src/main.tsx");
+        const cachedCode = mod?.transformResult?.code;
+        const code = cachedCode || (await vite.transformRequest("/src/main.tsx"))?.code || "";
+        const match = code.match(/\/node_modules\/\.vite\/deps\/(?:react|react-dom_client)\.js\?v=([a-zA-Z0-9_-]+)/);
+        if (match?.[1]) {
+          return match[1];
+        }
+        const envOptHash = vite?.environments?.client?.depsOptimizer?.metadata?.browserHash;
+        if (typeof envOptHash === "string" && envOptHash) {
+          return envOptHash;
+        }
+        const legacyOptHash = vite?._optimizeDepsMetadata?.browserHash;
+        if (typeof legacyOptHash === "string" && legacyOptHash) {
+          return legacyOptHash;
+        }
+      } catch {
+      }
+      try {
+        const metaPath = path5.join(projectRoot, "node_modules", ".vite", "deps", "_metadata.json");
+        if (!fs6.existsSync(metaPath)) return "";
+        const parsed = JSON.parse(fs6.readFileSync(metaPath, "utf-8"));
+        return typeof parsed?.browserHash === "string" ? parsed.browserHash : "";
+      } catch {
+        return "";
+      }
+    };
+    app2.get("/__seera_vite_hash", async (_req, res) => {
+      res.set({
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0"
+      });
+      res.json({ browserHash: await getActiveViteBrowserHash() });
+    });
     app2.use(async (req, res, next) => {
-      if (req.path.startsWith("/api/") || req.path === "/live" || req.path === "/kiosk-ws") {
+      if (req.path.startsWith("/api/") || req.path === "/live" || req.path === "/kiosk-ws" || req.path === "/__seera_vite_hash") {
         return next();
       }
       try {
@@ -36512,8 +38834,16 @@ async function setupServer() {
       const url = req.originalUrl;
       try {
         const vite = await viteReadyPromise;
-        let template = fs5.readFileSync(path4.resolve(projectRoot, "index.html"), "utf-8");
+        let template = fs6.readFileSync(path5.resolve(projectRoot, "index.html"), "utf-8");
         template = await vite.transformIndexHtml(url, template);
+        const browserHash = await getActiveViteBrowserHash();
+        if (browserHash && template.includes("</head>")) {
+          template = template.replace(
+            "</head>",
+            `  <meta name="seera-vite-hash" content="${browserHash}" />
+  </head>`
+          );
+        }
         res.status(200).set({
           "Content-Type": "text/html",
           "Cache-Control": "no-cache, no-store, must-revalidate",
