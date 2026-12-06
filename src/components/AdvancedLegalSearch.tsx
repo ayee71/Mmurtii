@@ -150,6 +150,7 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
   }, [initialQuery]);
 
   const sourceLabels: Record<LegalSourceType, string> = {
+    constitution: currentLang === 'om' ? 'Heera Mootummaa' : currentLang === 'am' ? 'ሕገ መንግሥት' : 'Constitution',
     proclamation: currentLang === 'om' ? 'Labsii' : currentLang === 'am' ? 'አዋጅ' : 'Proclamation',
     regulation: currentLang === 'om' ? 'Dambii' : currentLang === 'am' ? 'ደንብ' : 'Regulation',
     directive: currentLang === 'om' ? 'Qajeelfama' : currentLang === 'am' ? 'መመሪያ' : 'Directive',
@@ -157,6 +158,11 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
     civil_code: 'Civil Code',
     criminal_code: 'Criminal Code',
     court_decision: 'Court Decision',
+    court_judgment: currentLang === 'om' ? 'Murtii Mana Murtii' : currentLang === 'am' ? 'የፍርድ ቤት ውሳኔ' : 'Court Judgment',
+    legal_textbook: 'Legal Textbook',
+    research_paper: 'Research Paper',
+    land_administration: 'Land Administration',
+    evidence_reference: 'Evidence / Reference',
     official_guideline: 'Guideline',
     other: 'Other'
   };

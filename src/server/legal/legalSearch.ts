@@ -137,7 +137,7 @@ function isUsableSource(source: LegalSourceRecord, allowUnverified: boolean): bo
   if (allowUnverified) {
     return true;
   }
-  return source.status === "VERIFIED" && source.sourceAuthenticityConfirmed === true;
+  return (source.status === "VERIFIED" || source.status === "AMENDED") && source.sourceAuthenticityConfirmed === true;
 }
 
 function isTenantAccessible(source: LegalSourceRecord, callerInstitutionId?: string): boolean {
@@ -615,12 +615,15 @@ function gatherLocalLegalCorpus(
   const corpus: LegalSourceRecord[] = [];
 
   // 0. Recently ingested & workflow sources (PDF, DOCX, OCR, Telegram Exports)
+  const cachedIds = new Set<string>();
   for (const s of getLocalCachedLegalSources()) {
     corpus.push(s);
+    cachedIds.add(s.id);
   }
 
   // 1..4 Indexed static verified datasets
   for (const src of buildStaticLocalLegalCorpus()) {
+    if (src.id.startsWith("local_leg_") && cachedIds.has(src.id.replace(/^local_leg_/, ""))) continue;
     if (!includeTelegramArchive && src.id.startsWith("tg_archive_")) continue;
     if (!jurisdictionMatches(src.jurisdiction, requestedJurisdiction)) continue;
     corpus.push(src);
@@ -1157,8 +1160,8 @@ export async function searchLegalSources(
       if (!isTenantAccessible(source, request.callerInstitutionId)) continue;
       if (!isUsableSource(source, allowUnverified)) continue;
 
-      if (request.verificationFilter === "verified" && source.status !== "VERIFIED") continue;
-      if (request.verificationFilter === "unverified" && source.status === "VERIFIED") continue;
+      if (request.verificationFilter === "verified" && source.status !== "VERIFIED" && source.status !== "AMENDED") continue;
+      if (request.verificationFilter === "unverified" && (source.status === "VERIFIED" || source.status === "AMENDED")) continue;
 
       if (request.jurisdiction && !jurisdictionMatches(source.jurisdiction, request.jurisdiction)) continue;
 

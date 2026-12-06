@@ -2,6 +2,91 @@ import React, { lazy } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Language } from '../i18n/translations';
 
+let cachedLoadedViteHash: string | null = null;
+
+function getLoadedViteDepHash(): string {
+  if (cachedLoadedViteHash) return cachedLoadedViteHash;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return '';
+
+  const bootGlobalHash = typeof (window as any).__SEERA_BOOT_VITE_HASH__ === 'string'
+    ? (window as any).__SEERA_BOOT_VITE_HASH__.trim()
+    : '';
+  if (bootGlobalHash) {
+    cachedLoadedViteHash = bootGlobalHash;
+    return bootGlobalHash;
+  }
+
+  const metaHash = document.querySelector('meta[name="seera-vite-hash"]')?.getAttribute('content')?.trim() || '';
+  if (metaHash) {
+    cachedLoadedViteHash = metaHash;
+    return metaHash;
+  }
+
+  try {
+    const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+    for (const entry of entries) {
+      const match = entry.name.match(/\/node_modules\/\.vite\/deps\/(?:react|react-dom_client)\.js\?v=([a-zA-Z0-9_-]+)/);
+      if (match?.[1]) {
+        cachedLoadedViteHash = match[1];
+        return match[1];
+      }
+    }
+  } catch {
+    // Ignore unsupported performance API
+  }
+  return '';
+}
+
+async function fetchServerViteDepHash(): Promise<string | null> {
+  if (typeof window === 'undefined' || !import.meta.env.DEV) return null;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 700);
+  try {
+    const res = await fetch('/__seera_vite_hash', {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return typeof data?.browserHash === 'string' && data.browserHash ? data.browserHash : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function reloadIfViteHashDrifted(exportName?: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !import.meta.env.DEV) return false;
+  const loadedHash = getLoadedViteDepHash();
+  const serverHash = await fetchServerViteDepHash();
+  if (!loadedHash || !serverHash || loadedHash === serverHash) {
+    return false;
+  }
+
+  try {
+    const lastReload = Number(sessionStorage.getItem('seera_vite_hash_reload_ts') || '0');
+    const now = Date.now();
+    if (now - lastReload > 10000) {
+      sessionStorage.setItem('seera_vite_hash_reload_ts', String(now));
+      console.info(
+        `[safeLazy] Detected Vite bundle hash change (${loadedHash} -> ${serverHash}) before rendering ${exportName || 'module'}. Reloading to keep single React instance.`
+      );
+      if ('caches' in window) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        } catch {}
+      }
+      window.location.reload();
+      return true;
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+  return false;
+}
+
 /**
  * safeLazy: A robust wrapper around React.lazy that handles dynamic import failures
  * (chunk load errors, stale deployments, network drops) by attempting a clean reload
@@ -13,7 +98,13 @@ export function safeLazy<T extends React.ComponentType<any>>(
 ) {
   return lazy(async () => {
     try {
+      if (await reloadIfViteHashDrifted(exportName)) {
+        return new Promise(() => {});
+      }
       const module = await importFn();
+      if (await reloadIfViteHashDrifted(exportName)) {
+        return new Promise(() => {});
+      }
       if (exportName && module[exportName]) {
         return { default: module[exportName] };
       }

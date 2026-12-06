@@ -617,10 +617,11 @@ export async function answerLegalQuestion(
 
     // Strict Anti-Fabrication Gate (§11 exact wording + backward compatible Oromoo clause)
     if (retrievedSources.length === 0) {
+      const baseInsufficient = getLocalizedInsufficientSourcesMessage(language);
       const insufficientMsg =
         language === "om"
-          ? `${getLocalizedInsufficientSourcesMessage("om")} (Maddi seeraa gahaa hin jiru: gaaffii dhiyaateef seera, labsii ykn murtii dhaddacha ijibbaataa mirkanaa'e kuusaa seeraa keessatti hin argamne.)`
-          : getLocalizedInsufficientSourcesMessage(language);
+          ? `MAADDI SEERAA GAHAA HIN JIRU.\n${baseInsufficient} (Maddi seeraa gahaa hin jiru: gaaffii dhiyaateef seera, labsii ykn murtii dhaddacha ijibbaataa mirkanaa'e kuusaa seeraa keessatti hin argamne.)`
+          : `MAADDI SEERAA GAHAA HIN JIRU.\n${baseInsufficient}`;
 
       return {
         ok: true,

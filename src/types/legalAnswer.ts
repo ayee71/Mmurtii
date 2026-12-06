@@ -2,6 +2,26 @@ export type LegalLanguage = "om" | "am" | "en";
 export type LegalJurisdiction = "federal" | "oromia" | "both" | "unknown";
 export type ResearchMode = "fast" | "deep";
 
+export const PERMANENT_LEGAL_CATEGORIES = [
+  "Federal Constitution",
+  "Federal Proclamations",
+  "Federal Regulations",
+  "Federal Directives",
+  "Oromia Regional Laws",
+  "Oromia Regional Regulations",
+  "Oromia Regional Directives",
+  "Federal Cassation Decisions",
+  "Oromia Court Decisions",
+  "Court Judgments",
+  "Legal Textbooks",
+  "Legal Research Papers",
+  "Land Administration Documents",
+  "Evidence and Legal Reference Documents",
+  "Other Legal Documents",
+] as const;
+
+export type PermanentLegalCategory = (typeof PERMANENT_LEGAL_CATEGORIES)[number];
+
 export type LegalDocumentCategory =
   | "Federal Supreme Court Cassation Decisions"
   | "Oromia Supreme Court Decisions"
@@ -14,9 +34,12 @@ export type LegalDocumentCategory =
   | "Land and Property Law"
   | "Family and Inheritance Law"
   | "Evidence and Procedure"
-  | "Other verified legal materials";
+  | "Other verified legal materials"
+  | PermanentLegalCategory
+  | (string & {});
 
 export const LEGAL_DOCUMENT_CATEGORIES: LegalDocumentCategory[] = [
+  ...PERMANENT_LEGAL_CATEGORIES,
   "Federal Supreme Court Cassation Decisions",
   "Oromia Supreme Court Decisions",
   "Oromia High Court Decisions",
@@ -41,6 +64,7 @@ export type AuthorityTier =
   | "user_discussion";
 
 export type LegalSourceType =
+  | "constitution"
   | "proclamation"
   | "regulation"
   | "directive"
@@ -48,6 +72,11 @@ export type LegalSourceType =
   | "criminal_code"
   | "cassation_decision"
   | "court_decision"
+  | "court_judgment"
+  | "legal_textbook"
+  | "research_paper"
+  | "land_administration"
+  | "evidence_reference"
   | "official_guideline"
   | "other";
 

@@ -144,6 +144,8 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-is'],
   },
   optimizeDeps: {
+    entries: ['index.html'],
+    holdUntilCrawlEnd: true,
     include: [
       'react',
       'react-dom',

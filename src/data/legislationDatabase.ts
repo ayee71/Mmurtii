@@ -767,6 +767,38 @@ export const OROMIA_AND_FEDERAL_LEGISLATION_DB: LegalEnactment[] = [
     status: 'active',
     lastUpdatedDate: '2026-10-24',
     tags: ['Federal', 'Labor', 'Overseas Employment', 'Migrant Workers', 'Human Rights'],
+  },
+  {
+    id: 'oro_dir_01_2009_bbiflb_132',
+    type: 'directive',
+    jurisdiction: 'oromia',
+    number: 'Qajeelfama 01/2009',
+    title: {
+      om: 'Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009 (BBIFLB/132)',
+      am: 'በኦሮሚያ ክልል በሕገ-ወጥ መንገድ የተሰጠ የገጠር መሬት ይዞታ ማረጋገጫ ደብተር የሚሰረዝበት መመሪያ ቁጥር 01/2009',
+      en: 'Oromia Rural Land Illegal Holding Certificate Cancellation Directive No. 01/2009 (BBIFLB/132)',
+    },
+    authority: {
+      om: 'Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa',
+      am: 'የኦሮሚያ ገጠር መሬት አስተዳደርና አጠቃቀም ቢሮ',
+      en: 'Oromia Bureau of Rural Land Administration and Use',
+    },
+    yearEC: 2009,
+    yearGC: 2017,
+    category: 'property_land',
+    summary: {
+      om: 'Bu\'uura Dambii Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa Lakk. 151/2005 keewwata 25(1) fi 34tiin waraqaa ragaa abbaa qabiyyummaa seeraan ala namoota mirga hin qabneef kenname qulqulleessuu, haquu (void), darbiinsa yeroo ji\'a 6 fi adeemsa komii murteessa.',
+      am: 'በኦሮሚያ የገጠር መሬት አስተዳደርና አጠቃቀም ደንብ ቁጥር 151/2005 አንቀጽ 25(1) እና 34 መሠረት በሕገ-ወጥ መንገድ የተሰጠ የይዞታ ማረጋገጫ ደብተር የሚጣራበት፣ የሚሰረዝበት፣ የ6 ወር የይርጋ ጊዜና የቅሬታ አቀራረብ ሥርዓትን የሚደነግግ መመሪያ።',
+      en: 'Directive issued pursuant to Oromia Rural Land Regulation No. 151/2005 Articles 25(1) and 34 governing verification, cancellation (voiding) of illegally issued rural land holding certificates, 20-day Woreda inquiry timeline, administrative appeals, and 6-month limitation period.',
+    },
+    keyPrinciples: {
+      om: 'Kwt 3: Iyyannoon Waajjira Lafa Baadiyyaa Aanaatti dhiyaatee guyyoota 20 keessatti furmaata argata. Kwt 5: Sababoota haqiinsa waraqaa ragaa 16 (lafa nama dhuunfaa, dubartootaa, daa\'imman abbaa fi haadha hin qabnee, lafa waliinii, lafa mootummaa/uummataa). Kwt 14: Darbiinsi yeroo guyyaa beekame irraa ji\'a 6 dha.',
+      am: 'አንቀጽ 3፡ አቤቱታ በወረዳ ገጠር መሬት ጽ/ቤት ቀርቦ በ20 ቀናት ውስጥ ውሳኔ ይሰጣል። አንቀጽ 5፡ የይዞታ ደብተር የሚሰረዝባቸው 16 ምክንያቶች። አንቀጽ 14፡ ጉዳዩ ከታወቀበት ቀን ጀምሮ የ6 ወር የይርጋ ጊዜ።',
+      en: 'Art. 3: Woreda Rural Land Office resolves petitions within 20 days; court-ordered verifications must be completed. Art. 5: 16 grounds for cancelling illegal certificates. Art. 14: 6-month limitation from date of knowledge.',
+    },
+    status: 'active',
+    lastUpdatedDate: '2026-12-05',
+    tags: ['Oromia', 'Rural Land', 'Qajeelfama 01/2009', 'BBIFLB/132', 'Certificate Cancellation', 'Dambii 151/2005'],
   }
 ];
 

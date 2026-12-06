@@ -11,6 +11,7 @@ import {
   getLocalizedInsufficientSourcesMessage,
 } from '../../shared/aiOutputLanguage';
 import { expandLegalSynonymsAndConcepts } from './questionUnderstanding';
+import { getLocalCachedLegalSources } from './legalSourceWorkflowService';
 import type { RetrievedLegalSource } from './legalTypes';
 
 export interface SynthesizeLegalParams {
@@ -287,8 +288,14 @@ function detectTopicAndCollectSources(
     if (me.number) seenProclamations.add(String(me.number).trim());
   }
 
-  // 7. Extra verified hybrid results not already included
+  // 7. Extra verified hybrid results + published uploaded library sources not already included
   const hybridExtras: RetrievedLegalSource[] = [];
+  const seenTitles = new Set<string>(
+    [
+      ...matchedEnactments.map((e) => e.title.om.toLowerCase()),
+      ...matchedPrecedents.map((p) => p.title.om.toLowerCase()),
+    ].filter(Boolean)
+  );
   for (const hs of hybridSources) {
     const fn = hs.decisionNumber ? String(hs.decisionNumber).trim() : '';
     const proc = hs.proclamationNumber ? String(hs.proclamationNumber).trim() : '';
@@ -296,8 +303,53 @@ function detectTopicAndCollectSources(
     if (proc && seenProclamations.has(proc)) continue;
     if (fn) seenFileNumbers.add(fn);
     if (proc) seenProclamations.add(proc);
+    seenTitles.add(hs.title.toLowerCase());
     hybridExtras.push(hs);
     if (hybridExtras.length >= 4) break;
+  }
+
+  if (hybridExtras.length < 4 && queryInfo.substantiveTokens.length > 0) {
+    const uploadedPublished = getLocalCachedLegalSources()
+      .filter((s) => !s.archived && s.isPublic !== false && (s.status === 'VERIFIED' || s.status === 'AMENDED' || s.workflowStatus === 'PUBLISHED'))
+      .map((s) => ({
+        src: s,
+        evalRes: scoreTextAgainstQuery(
+          queryInfo,
+          [
+            { label: 'title', text: `${s.documentNumber || ''} ${s.proclamationNumber || ''} ${s.title} ${s.titleEn || ''}`, weight: 9 },
+            { label: 'keywords', text: (s.keywords || []).join(' '), weight: 6 },
+            { label: 'body', text: `${s.legalIssueSummary} ${s.holdingOrRule} ${(s.relevantText || '').slice(0, 6000)}`, weight: 5 },
+          ],
+          {
+            candidateProclamationNumber: s.proclamationNumber || s.documentNumber,
+            candidateDecisionNumber: s.decisionNumber,
+            candidateArticleNumbers: s.articleNumbers || [],
+          }
+        ),
+      }))
+      .filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+      .sort((a, b) => b.evalRes.score - a.evalRes.score);
+
+    for (const hit of uploadedPublished) {
+      const s = hit.src;
+      const fn = s.decisionNumber ? String(s.decisionNumber).trim() : '';
+      const proc = (s.proclamationNumber || s.documentNumber || '').trim();
+      if (fn && seenFileNumbers.has(fn)) continue;
+      if (proc && proc !== 'unknown' && seenProclamations.has(proc)) continue;
+      if (seenTitles.has(s.title.toLowerCase())) continue;
+      if (fn) seenFileNumbers.add(fn);
+      if (proc && proc !== 'unknown') seenProclamations.add(proc);
+      seenTitles.add(s.title.toLowerCase());
+      hybridExtras.push({
+        ...s,
+        score: hit.evalRes.score,
+        whyRelevant: 'Matched from Permanent Legal Document Library',
+        matchedTerms: hit.evalRes.matchedTerms,
+        matchedPhrases: [],
+        matchedPassages: [],
+      });
+      if (hybridExtras.length >= 4) break;
+    }
   }
 
   // Detect dominant topic using concept graph + trilingual keywords
@@ -370,7 +422,7 @@ function formatPrecedentEntry(p: MasterLegalFile, lang: 'om' | 'am' | 'en'): str
 function buildOromoContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
   const banner = noBillingMode ? buildNoBillingBanner('om') : '';
   if (pkg.totalSourceCount === 0) {
-    return `${banner}${getLocalizedInsufficientSourcesMessage('om')}\n\nGaaffii: "${prompt.trim().slice(0, 220)}"\n\nIbsa Waliigalaa (Madda Kuusaa Alaa): Kuusaa seeraa SEERAAI keessatti gaaffii kanaaf labsii, keewwata ykn galmee ijibbaataa kallattiin walsimu hin argamne. Lakkoofsa labsii, keewwata (fakkeenyaaf: Labsii 1156/2019, SDFHH Kwt 244, Seera Lafa Baadiyyaa 130/1999) ykn ibsa bal'aa galchuun irra deebi'aa yaalaa.\n\n${getLocalizedDisclaimer('om')}`;
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.\n${getLocalizedInsufficientSourcesMessage('om')}\n\nGaaffii: "${prompt.trim().slice(0, 220)}"\n\nIbsa Waliigalaa (Madda Kuusaa Alaa): Kuusaa seeraa SEERAAI keessatti gaaffii kanaaf labsii, keewwata ykn galmee ijibbaataa kallattiin walsimu hin argamne. Lakkoofsa labsii, keewwata (fakkeenyaaf: Labsii 1156/2019, SDFHH Kwt 244, Seera Lafa Baadiyyaa 130/1999) ykn ibsa bal'aa galchuun irra deebi'aa yaalaa.\n\n${getLocalizedDisclaimer('om')}`;
   }
 
   let statutoryLines = '';
@@ -424,7 +476,7 @@ ${getLocalizedDisclaimer('om')}`;
 function buildAmharicContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
   const banner = noBillingMode ? buildNoBillingBanner('am') : '';
   if (pkg.totalSourceCount === 0) {
-    return `${banner}${getLocalizedInsufficientSourcesMessage('am')}\n\nጥያቄ፡ "${prompt.trim().slice(0, 220)}"\n\nጠቅላላ ማብራሪያ፡ ከዚህ ጥያቄ ጋር በቀጥታ የሚዛመድ አዋጅ፣ አንቀጽ ወይም የሰበር ውሳኔ በSEERAAI ማህደር ውስጥ አልተገኘም። እባክዎ የአዋጅ ቁጥር ወይም አንቀጽ (ለምሳሌ፡ አዋጅ 1156/2019፣ ፍ/ሥ/ሥ/ሕግ አንቀጽ 244) በመጥቀስ እንደገና ይፈልጉ።\n\n${getLocalizedDisclaimer('am')}`;
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.\n${getLocalizedInsufficientSourcesMessage('am')}\n\nጥያቄ፡ "${prompt.trim().slice(0, 220)}"\n\nጠቅላላ ማብራሪያ፡ ከዚህ ጥያቄ ጋር በቀጥታ የሚዛመድ አዋጅ፣ አንቀጽ ወይም የሰበር ውሳኔ በSEERAAI ማህደር ውስጥ አልተገኘም። እባክዎ የአዋጅ ቁጥር ወይም አንቀጽ (ለምሳሌ፡ አዋጅ 1156/2019፣ ፍ/ሥ/ሥ/ሕግ አንቀጽ 244) በመጥቀስ እንደገና ይፈልጉ።\n\n${getLocalizedDisclaimer('am')}`;
   }
 
   let statutoryLines = '';
@@ -478,7 +530,7 @@ ${getLocalizedDisclaimer('am')}`;
 function buildEnglishContent(prompt: string, pkg: LegalContextPackage, noBillingMode: boolean): string {
   const banner = noBillingMode ? buildNoBillingBanner('en') : '';
   if (pkg.totalSourceCount === 0) {
-    return `${banner}${getLocalizedInsufficientSourcesMessage('en')}\n\nQuery: "${prompt.trim().slice(0, 220)}"\n\nGeneral Note: No matching proclamation, code article, or Cassation decision was retrieved from the verified SEERAAI repository for these terms. Try including a specific Proclamation/Article reference (e.g., Proc. 1156/2019, Civil Procedure Code Art. 244, Oromia Rural Land Proc. 130/1999) or retry shortly.\n\n${getLocalizedDisclaimer('en')}`;
+    return `${banner}MAADDI SEERAA GAHAA HIN JIRU.\n${getLocalizedInsufficientSourcesMessage('en')}\n\nQuery: "${prompt.trim().slice(0, 220)}"\n\nGeneral Note: No matching proclamation, code article, or Cassation decision was retrieved from the verified SEERAAI repository for these terms. Try including a specific Proclamation/Article reference (e.g., Proc. 1156/2019, Civil Procedure Code Art. 244, Oromia Rural Land Proc. 130/1999) or retry shortly.\n\n${getLocalizedDisclaimer('en')}`;
   }
 
   let statutoryLines = '';

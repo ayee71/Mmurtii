@@ -1,301 +1,430 @@
-/**
- * SEERAAI PRO — PERMANENT LEGAL DOCUMENT SERVICE
- * Manages permanent legal document uploads, metadata, categories, version control,
- * OCR/text indexing, verification, and AI research grounding.
- */
+import { getAuth } from 'firebase/auth';
+import type {
+  IngestionJobRecord,
+  LegalDocumentCategory,
+  LegalJurisdiction,
+  LegalSearchResponse,
+  LegalSourceType,
+} from '../types/legalAnswer';
 
-import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { db } from './firebase';
+export interface LegalDocumentSection {
+  title: string;
+  chapter?: string;
+  articleNumber?: string;
+  pageNumber?: number;
+  content: string;
+}
 
-export type Jurisdiction = 'federal' | 'oromia' | 'both' | 'international';
-
-export type LegalDocumentCategory =
-  | 'federal_constitution'
-  | 'federal_proclamations'
-  | 'federal_regulations'
-  | 'federal_directives'
-  | 'oromia_regional_laws'
-  | 'oromia_regional_regulations'
-  | 'oromia_regional_directives'
-  | 'federal_cassation_decisions'
-  | 'oromia_court_decisions'
-  | 'court_judgments'
-  | 'legal_textbooks'
-  | 'legal_research_papers'
-  | 'land_administration_documents'
-  | 'evidence_legal_references'
-  | 'other_legal_documents';
-
-export type DocumentVerificationStatus =
-  | 'draft'
-  | 'pending_ocr'
-  | 'pending_verification'
-  | 'published'
-  | 'rejected'
-  | 'amended'
-  | 'repealed'
-  | 'superseded';
-
-export interface LegalDocumentVersion {
+export interface LegalSourceVersion {
+  versionId: string;
   versionNumber: number;
-  updatedAt: string;
-  updatedBy: string;
-  changeSummary: string;
-  fileReference?: string;
-  sha256?: string;
+  fileName: string;
+  fileSizeBytes: number;
+  fileMimeType: string;
+  sha256Checksum: string;
+  storagePath: string;
+  extractedTextLength: number;
+  ocrApplied: boolean;
+  ocrConfidence?: number;
+  needsHumanReview?: boolean;
+  createdAt: string;
+  createdByUid: string;
+  createdByEmail?: string;
+  amendmentType?: 'INITIAL' | 'AMENDED' | 'REPEALED' | 'SUPERSEDED' | 'CORRECTION';
+  changeNote: string;
+  supersededVersionId?: string;
+}
+
+export interface LegalReviewEntry {
+  reviewId: string;
+  reviewerUid: string;
+  reviewerRole: string;
+  reviewerEmail?: string;
+  action:
+    | 'SUBMITTED'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'NEEDS_CORRECTION'
+    | 'PUBLISHED'
+    | 'UPDATED'
+    | 'ARCHIVED'
+    | 'VERSION_ADDED'
+    | 'MARKED_AMENDED'
+    | 'MARKED_REPEALED'
+    | 'MARKED_SUPERSEDED';
+  notes: string;
+  timestamp: string;
 }
 
 export interface PermanentLegalDocument {
   id: string;
   title: string;
-  documentNumber: string; // e.g. "BBIFLB/132", "01/2009", "Proc. No. 1156/2019"
-  yearOfIssuance: number;
-  issuingAuthority: string; // e.g. "Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa"
-  jurisdiction: Jurisdiction;
-  category: LegalDocumentCategory | string;
-  dateOfIssuance: string;
-  effectiveDate: string;
-  amendmentStatus: DocumentVerificationStatus;
-  language: 'om' | 'am' | 'en' | 'multilingual';
-  keywords: string[];
-  relatedLaws: string[];
-  sourceReference: string;
-  uploadedBy: string;
-  uploadDate: string;
-  verificationStatus: DocumentVerificationStatus;
+  titleOm?: string;
+  titleAm?: string;
+  titleEn?: string;
+  sourceType: LegalSourceType;
+  category?: LegalDocumentCategory;
+  jurisdiction: 'federal' | 'oromia';
+  issuingInstitution: string;
+  courtName?: string;
+  documentNumber?: string;
+  proclamationNumber?: string;
+  decisionNumber?: string;
+  yearOfIssuance?: number | 'unknown';
+  volume?: string;
+  page?: string;
+  articleNumbers?: string[];
+  keywords?: string[];
+  relatedLaws?: string[];
+  legalIssueSummary: string;
+  holdingOrRule: string;
+  relevantText?: string;
+  sections?: LegalDocumentSection[];
+  language?: 'om' | 'am' | 'en';
+  officialSourceName?: string;
+  officialSourceUrl?: string;
+  sourceReference?: string;
+  fileName?: string;
   originalFileReference?: string;
-  sha256Hash: string;
-  extractedText: string;
-  summary?: string;
-  sections?: Array<{
-    title: string;
-    articleNumber?: string;
-    content: string;
-    pageNumber?: number;
-  }>;
-  versions: LegalDocumentVersion[];
-  auditLogs: Array<{
-    action: string;
-    user: string;
-    timestamp: string;
-    details: string;
-  }>;
+  documentStoragePath?: string;
+  dateEC?: string;
+  dateGC?: string;
+  effectiveDate?: string;
+  uploadDate?: string;
+  importDate?: string;
+  status: string;
+  amendmentStatus?: 'published' | 'amended' | 'repealed' | 'superseded' | 'unknown';
+  workflowStatus?: string;
+  authorityTier?: string;
+  sha256Checksum?: string;
+  ocrApplied?: boolean;
+  ocrConfidence?: number;
+  needsHumanReview?: boolean;
+  isPublic?: boolean;
+  institutionId?: string;
+  uploaderUid?: string;
+  uploaderRole?: string;
+  uploaderEmail?: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  supersededBy?: string;
+  versions?: LegalSourceVersion[];
+  reviewHistory?: LegalReviewEntry[];
 }
 
-const STORAGE_KEY = 'seeraai_permanent_legal_docs_v1';
+export interface LegalCategoryEntry {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  createdAt: string;
+  createdByUid?: string;
+}
 
-// Default pre-loaded permanent document: Qajeelfama lakk. 01/2009 (Oromia Land Administration Directive on Voiding Illegal Holdings)
-const DEFAULT_OROMIA_DIRECTIVE_DOC: PermanentLegalDocument = {
-  id: 'oromia-directive-01-2009',
-  title: 'Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009',
-  documentNumber: 'BBIFLB/132 & Qajeelfama Lakk. 01/2009',
-  yearOfIssuance: 2009,
-  issuingAuthority: 'Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Oromiyaa (Oromia Bureau of Land Administration)',
-  jurisdiction: 'oromia',
-  category: 'land_administration_documents',
-  dateOfIssuance: '2009-11-04',
-  effectiveDate: '2009-11-04',
-  amendmentStatus: 'published',
-  language: 'om',
-  keywords: ['lafa baadiyyaa', 'waraqaa ragaa', 'seeraan ala', 'haquu', 'qajeelfama', 'oromiyaa', 'beenyaa', 'dhaala', 'daangaa'],
-  relatedLaws: ['Dambii Lakk. 151/2005 Keewwata 25(1) fi 34'],
-  sourceReference: 'Official Oromia Bureau of Land Administration Publication (BBIFLB/132)',
-  uploadedBy: 'System Administrator (Official Repository)',
-  uploadDate: '2026-12-05',
-  verificationStatus: 'published',
-  sha256Hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-  summary: 'Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu murteessuuf bahe. Dambii Lakk. 151/2005 Keewwata 34 irratti hundaa\'uun qajeelfame.',
-  extractedText: `Bulchiinsa Mootummaa Naannoo Oromiyaa
-Biiroo Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa
-Lakk: BBIFLB/132
-Guyyaa: 14/09/2009
+export interface LegalAuditEntry {
+  id: string;
+  action: string;
+  sourceId?: string;
+  title?: string;
+  uid: string;
+  email?: string;
+  role?: string;
+  institutionId?: string | null;
+  details?: string;
+  timestamp: string;
+}
 
-Qajeelfama lakk. 01/2009
-Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu.
+export interface DuplicateCheckResult {
+  ok: boolean;
+  hasDuplicate: boolean;
+  exactSha256Match?: PermanentLegalDocument;
+  numberMatch?: PermanentLegalDocument;
+  titleMatches: PermanentLegalDocument[];
+}
 
-1) Mata duree gabaabaa
-Qajeelfamni kun "Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009" jedhamee waamamuu ni danda'a.
+export interface UploadLegalIngestionPayload {
+  title?: string;
+  category?: LegalDocumentCategory;
+  sourceType?: LegalSourceType;
+  jurisdiction?: LegalJurisdiction;
+  issuingInstitution?: string;
+  courtName?: string;
+  decisionDate?: string;
+  dateEC?: string;
+  effectiveDate?: string;
+  yearOfIssuance?: number | 'unknown';
+  caseNumber?: string;
+  documentNumber?: string;
+  proclamationNumber?: string;
+  legalSubject?: string;
+  keywords?: string[];
+  relatedLaws?: string[];
+  articleNumbers?: string[];
+  verificationStatus?: 'VERIFIED' | 'UNVERIFIED' | 'UNDER_REVIEW';
+  isPublic?: boolean;
+  fileName: string;
+  mimeType: string;
+  fileBase64?: string;
+  textContent?: string;
+  language?: 'om' | 'am' | 'en';
+  officialSourceName?: string;
+  sourceReference?: string;
+  allowNewVersion?: boolean;
+  targetSourceId?: string;
+  changeNote?: string;
+}
 
-2) Hiika
-- "Waraqaa ragaa haquu": jechuun qabiyyee lafa baadiyyaa irratti waraqaa ragaa seeraan ala kenname kufaa taasisuu jechuudha.
-- "Waraqaa ragaa seeraan ala": jechuun waraqaa ragaa mirga itti fayyadama lafa baadiyyaa mirkaneessu, namoota mirga itti fayyadama lafa baadiyyaa hin qabneef kan kenname jechuudha.
-
-3) Bakka iyyannoon itti dhiyaatu fi qabiyyee isaa
-3.1) Bakka iyyannoon itti dhiyaatu: Namni lafa koo irratti seeraan ala waraqaan ragaa qabiyyee lafa baadiyyaa nama biroof kenname jedhu iyyata isaa koppii lamaan Waajjira Bulchiinsaa fi Itti Fayyadama Lafa Baadiyyaa Aanaatti dhiyeeffachuu qaba. Waajjirri Aanaa qulqulleessee guyyoota 20 keessatti furmaata kennuu qaba.
-
-5) Dhimmoota waraqaan ragaa akka haqamu taasisuu danda'an: Lafa nama dhuunfaa irratti waraqaan ragaa nama biroof seeraan ala yoo kenname, namoota humna dhabeeyyii, dubartootaa, da'imman abbaa fi haadha hin qabne, lafa waliinii, lafa mootummaa, invastimantii, kuufama bishaanii, tajaajila hawaasummaa, fi kkf.
-
-11) Aangoo Manaajimentii Biiroo/Waajjiraa: Manaajimentiin Biiroo/Waajjiraa yaada murtii koreen dhiyeesse fooyyessuu, jijjiiruu, sirreessuu fi raggaasisuu ni danda'a.
-12) Yaada Furmaataa Manaajimentii: Waraqaa ragaa seeraan ala kenname haquu ("void") gochuu, ganda keessatti maxxansuu, fi qaama raawwateef tarkaanfii yakkaa fudhachuu.`,
-  sections: [
-    { title: 'Mata duree gabaabaa', articleNumber: '1', content: 'Qajeelfamni kun Qajeelfama waraqaan ragaa abbaa qabiyyummaa lafa baadiyyaa naannoo Oromiyaa seeraan ala kenname haala ittiin haqamu lakk. 01/2009 jedhamee waamamuu ni danda\'a.' },
-    { title: 'Hiika', articleNumber: '2', content: 'Waraqaa ragaa haquu fi waraqaa ragaa seeraan ala hiika kennameef.' },
-    { title: 'Bakka iyyannoon itti dhiyaatu', articleNumber: '3', content: 'Namni lafa koo irratti seeraan ala waraqaan ragaa nama biroof kenname jedhu Waajjira Lafa Baadiyyaa Aanaatti iyyata dhiyeeffachuu qaba. Guyyoota 20 keessatti furmaatni kennama.' },
-    { title: 'Dhimmoota waraqaan ragaa akka haqamu taasisuu dandaan', articleNumber: '5', content: 'Lafa dhuunfaa, humna dhabeeyyii, dubartootaa, da\'imman, lafa waliinii, mootummaa, invastimantii fi kkf irratti waraqaan ragaa seeraan ala kenname ni haqama.' }
-  ],
-  versions: [
-    { versionNumber: 1, updatedAt: '2026-12-05', updatedBy: 'System Admin', changeSummary: 'Initial verified publication of Oromia Directive 01/2009' }
-  ],
-  auditLogs: [
-    { action: 'PUBLISH', user: 'System Admin', timestamp: '2026-12-05T00:00:00Z', details: 'Pre-loaded verified official regional directive' }
-  ]
-};
-
-export const getStoredPermanentDocuments = (): PermanentLegalDocument[] => {
+async function getAuthHeaders(includeJsonContentType = true): Promise<Record<string, string>> {
+  const headers: Record<string, string> = includeJsonContentType
+    ? { 'Content-Type': 'application/json' }
+    : {};
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const initial = [DEFAULT_OROMIA_DIRECTIVE_DOC];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-      return initial;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      // Ensure default Oromia directive is always present
-      if (!parsed.some((d: any) => d.id === DEFAULT_OROMIA_DIRECTIVE_DOC.id)) {
-        parsed.unshift(DEFAULT_OROMIA_DIRECTIVE_DOC);
+    const user = getAuth().currentUser;
+    if (user) {
+      const token = await user.getIdToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
       }
-      return parsed;
     }
   } catch {
-    // fallback
+    // Caller remains unauthenticated; server will enforce 401/403 where required
   }
-  return [DEFAULT_OROMIA_DIRECTIVE_DOC];
-};
-
-export const savePermanentDocuments = (docs: PermanentLegalDocument[]) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
-  } catch (err) {
-    console.warn('Failed to save permanent documents to localStorage:', err);
-  }
-};
-
-export async function calculateSha256(fileContent: string): Promise<string> {
-  try {
-    const msgBuffer = new TextEncoder().encode(fileContent);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return 'sha256_' + Math.random().toString(36).substring(2, 15);
-  }
+  return headers;
 }
 
-export async function uploadPermanentLegalDocument(payload: {
-  title: string;
-  documentNumber: string;
-  yearOfIssuance: number;
-  issuingAuthority: string;
-  jurisdiction: Jurisdiction;
-  category: string;
-  dateOfIssuance: string;
-  effectiveDate: string;
-  language: 'om' | 'am' | 'en' | 'multilingual';
-  keywords: string[];
-  relatedLaws: string[];
-  sourceReference: string;
-  uploadedBy: string;
-  rawTextContent: string;
-  originalFileName?: string;
-}): Promise<PermanentLegalDocument> {
-  const hash = await calculateSha256(payload.rawTextContent);
-  const existing = getStoredPermanentDocuments();
-
-  // Check duplicate by SHA-256 or documentNumber
-  const duplicate = existing.find(
-    (d) => d.sha256Hash === hash || (payload.documentNumber && d.documentNumber.toLowerCase() === payload.documentNumber.toLowerCase())
-  );
-
-  const docId = 'doc_' + Math.random().toString(36).substring(2, 9);
-  const newDoc: PermanentLegalDocument = {
-    id: docId,
-    title: payload.title,
-    documentNumber: payload.documentNumber || 'N/A',
-    yearOfIssuance: payload.yearOfIssuance || new Date().getFullYear(),
-    issuingAuthority: payload.issuingAuthority || 'Federal / Regional Authority',
-    jurisdiction: payload.jurisdiction || 'federal',
-    category: payload.category || 'other_legal_documents',
-    dateOfIssuance: payload.dateOfIssuance || new Date().toISOString().split('T')[0],
-    effectiveDate: payload.effectiveDate || new Date().toISOString().split('T')[0],
-    amendmentStatus: duplicate ? 'amended' : 'published',
-    language: payload.language || 'om',
-    keywords: payload.keywords || [],
-    relatedLaws: payload.relatedLaws || [],
-    sourceReference: payload.sourceReference || payload.originalFileName || 'Direct Upload',
-    uploadedBy: payload.uploadedBy || 'Administrator',
-    uploadDate: new Date().toISOString().split('T')[0],
-    verificationStatus: 'published',
-    originalFileReference: payload.originalFileName,
-    sha256Hash: hash,
-    extractedText: payload.rawTextContent,
-    summary: payload.rawTextContent.slice(0, 300) + '...',
-    sections: [
-      {
-        title: payload.title,
-        content: payload.rawTextContent.slice(0, 1500)
-      }
-    ],
-    versions: [
-      {
-        versionNumber: duplicate ? (duplicate.versions?.length || 1) + 1 : 1,
-        updatedAt: new Date().toISOString().split('T')[0],
-        updatedBy: payload.uploadedBy || 'Administrator',
-        changeSummary: duplicate ? `Amended version uploaded referencing ${duplicate.documentNumber}` : 'Initial verified upload',
-        sha256: hash
-      }
-    ],
-    auditLogs: [
-      {
-        action: duplicate ? 'VERSION_UPDATE' : 'UPLOAD_AND_PUBLISH',
-        user: payload.uploadedBy || 'Administrator',
-        timestamp: new Date().toISOString(),
-        details: duplicate ? `Uploaded new version for existing document ${duplicate.documentNumber}` : 'Successfully uploaded, OCR extracted, and published to AI research engine.'
-      }
-    ]
-  };
-
-  const updatedDocs = [newDoc, ...existing];
-  savePermanentDocuments(updatedDocs);
-
-  // Sync to Firestore if available
-  if (db) {
-    try {
-      await setDoc(doc(db, 'permanent_legal_documents', docId), {
-        ...newDoc,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    } catch (e) {
-      console.warn('Firestore sync warning for permanent document:', e);
-    }
+async function parseJsonOrThrow(res: Response, fallbackMsg: string): Promise<any> {
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.message || data?.error || `${fallbackMsg} (HTTP ${res.status})`);
   }
-
-  return newDoc;
+  return data;
 }
 
-export function searchPermanentDocuments(queryStr: string): PermanentLegalDocument[] {
-  const docs = getStoredPermanentDocuments();
-  if (!queryStr || !queryStr.trim()) return docs;
-  const q = queryStr.toLowerCase().trim();
-  const terms = q.split(/\s+/);
+export async function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = raw.indexOf(',');
+      resolve(commaIdx >= 0 ? raw.slice(commaIdx + 1) : raw);
+    };
+    reader.onerror = () => reject(new Error(`Failed to read file: ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
 
-  return docs
-    .map((d) => {
-      let score = 0;
-      const title = d.title.toLowerCase();
-      const num = d.documentNumber.toLowerCase();
-      const text = d.extractedText.toLowerCase();
-      const auth = d.issuingAuthority.toLowerCase();
+export async function computeFileSha256Hex(file: File): Promise<string | undefined> {
+  if (typeof window === 'undefined' || !window.crypto?.subtle) {
+    return undefined;
+  }
+  const buffer = await file.arrayBuffer();
+  const digest = await window.crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
-      for (const t of terms) {
-        if (title.includes(t)) score += 10;
-        if (num.includes(t)) score += 15;
-        if (auth.includes(t)) score += 5;
-        if (text.includes(t)) score += 2;
-      }
-      return { doc: d, score };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.doc);
+export async function listLibrarySources(filters?: {
+  status?: string;
+  jurisdiction?: string;
+  category?: string;
+  search?: string;
+}): Promise<PermanentLegalDocument[]> {
+  const params = new URLSearchParams();
+  if (filters?.status) params.set('status', filters.status);
+  if (filters?.jurisdiction && filters.jurisdiction !== 'all') params.set('jurisdiction', filters.jurisdiction);
+  if (filters?.category && filters.category !== 'all') params.set('category', filters.category);
+  if (filters?.search?.trim()) params.set('search', filters.search.trim());
+
+  const headers = await getAuthHeaders(false);
+  const res = await fetch(`/api/legal/sources?${params.toString()}`, { headers });
+  const data = await parseJsonOrThrow(res, 'Failed to load legal library sources');
+  return Array.isArray(data?.sources) ? data.sources : [];
+}
+
+export async function searchLibraryDocuments(
+  query: string,
+  options?: { jurisdiction?: LegalJurisdiction; category?: LegalDocumentCategory; verificationFilter?: 'verified' | 'all' }
+): Promise<LegalSearchResponse> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch('/api/legal/search', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      query,
+      jurisdiction: options?.jurisdiction || 'both',
+      category: options?.category,
+      verificationFilter: options?.verificationFilter || 'all',
+      mode: 'deep',
+      maxResults: 25,
+    }),
+  });
+  return parseJsonOrThrow(res, 'Legal library search failed');
+}
+
+export async function checkSourceDuplicates(args: {
+  sha256Checksum?: string;
+  documentNumber?: string;
+  title?: string;
+}): Promise<DuplicateCheckResult> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch('/api/legal/sources/check-duplicate', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(args),
+  });
+  return parseJsonOrThrow(res, 'Duplicate check failed');
+}
+
+export async function uploadDocumentsBatch(
+  files: UploadLegalIngestionPayload[]
+): Promise<{ ok: boolean; jobs: IngestionJobRecord[] }> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch('/api/legal/ingestion/upload', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ files }),
+  });
+  return parseJsonOrThrow(res, 'Document upload failed');
+}
+
+export async function uploadNewDocumentVersion(
+  sourceId: string,
+  payload: UploadLegalIngestionPayload & {
+    amendmentType?: 'AMENDED' | 'REPEALED' | 'SUPERSEDED' | 'CORRECTION';
+    changeNote: string;
+  }
+): Promise<{ ok: boolean; job: IngestionJobRecord; source: PermanentLegalDocument }> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch(`/api/legal/sources/${encodeURIComponent(sourceId)}/versions`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res, 'Version upload failed');
+}
+
+export async function reviewLibraryDocument(
+  sourceId: string,
+  payload: {
+    action:
+      | 'APPROVE'
+      | 'REJECT'
+      | 'REQUEST_CORRECTION'
+      | 'PUBLISH'
+      | 'ARCHIVE'
+      | 'MARK_AMENDED'
+      | 'MARK_REPEALED'
+      | 'MARK_SUPERSEDED';
+    reviewNotes: string;
+    supersededBy?: string;
+  }
+): Promise<{ ok: boolean; sourceId: string; status: string; message: string; source: PermanentLegalDocument }> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch(`/api/legal/sources/${encodeURIComponent(sourceId)}/review`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res, 'Document review transition failed');
+}
+
+export async function updateLibraryDocumentMetadata(
+  sourceId: string,
+  updates: Record<string, unknown>
+): Promise<{ ok: boolean; source: PermanentLegalDocument }> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch(`/api/legal/sources/${encodeURIComponent(sourceId)}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(updates),
+  });
+  return parseJsonOrThrow(res, 'Document metadata update failed');
+}
+
+export async function fetchDocumentContentDetails(sourceId: string): Promise<{
+  ok: boolean;
+  source: PermanentLegalDocument;
+  chunks: Array<{ chunkId: string; pageNumber: number; sectionIndex: number; text: string }>;
+  hasOriginalBinary: boolean;
+  downloadUrl?: string;
+}> {
+  const headers = await getAuthHeaders(false);
+  const res = await fetch(`/api/legal/sources/${encodeURIComponent(sourceId)}/content`, { headers });
+  return parseJsonOrThrow(res, 'Failed to fetch document content');
+}
+
+export async function downloadOriginalSourceBinary(sourceId: string, fallbackFileName: string): Promise<void> {
+  const headers = await getAuthHeaders(false);
+  const res = await fetch(`/api/legal/sources/${encodeURIComponent(sourceId)}/content?download=1`, { headers });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || errBody?.error || `Download failed (HTTP ${res.status})`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = fallbackFileName || `${sourceId}.bin`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}
+
+export async function fetchLegalCategories(): Promise<LegalCategoryEntry[]> {
+  const res = await fetch('/api/legal/categories');
+  const data = await parseJsonOrThrow(res, 'Failed to load legal categories');
+  return Array.isArray(data?.categories) ? data.categories : [];
+}
+
+export async function createCustomLegalCategory(name: string): Promise<LegalCategoryEntry> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch('/api/legal/categories', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name }),
+  });
+  const data = await parseJsonOrThrow(res, 'Failed to create category');
+  return data.category;
+}
+
+export async function fetchIngestionJobs(): Promise<IngestionJobRecord[]> {
+  const headers = await getAuthHeaders(false);
+  const res = await fetch('/api/legal/ingestion/jobs', { headers });
+  const data = await parseJsonOrThrow(res, 'Failed to load ingestion jobs');
+  return Array.isArray(data?.jobs) ? data.jobs : [];
+}
+
+export async function retryIngestionJob(jobId: string): Promise<IngestionJobRecord> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch(`/api/legal/ingestion/jobs/${encodeURIComponent(jobId)}/retry`, {
+    method: 'POST',
+    headers,
+  });
+  const data = await parseJsonOrThrow(res, 'Retry failed');
+  return data.job;
+}
+
+export async function fetchIngestionConfig(): Promise<{ maxUploadBytes: number; supportedExtensions: string[] }> {
+  const headers = await getAuthHeaders(false);
+  const res = await fetch('/api/legal/ingestion/config', { headers });
+  return parseJsonOrThrow(res, 'Failed to load ingestion settings');
+}
+
+export async function updateMaxUploadBytesConfig(maxUploadBytes: number): Promise<number> {
+  const headers = await getAuthHeaders(true);
+  const res = await fetch('/api/legal/ingestion/config', {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ maxUploadBytes }),
+  });
+  const data = await parseJsonOrThrow(res, 'Failed to update upload size limit');
+  return data.maxUploadBytes;
+}
+
+export async function fetchLegalAuditTrail(limit = 100): Promise<LegalAuditEntry[]> {
+  const headers = await getAuthHeaders(false);
+  const res = await fetch(`/api/legal/audit?limit=${limit}`, { headers });
+  const data = await parseJsonOrThrow(res, 'Failed to load audit log');
+  return Array.isArray(data?.entries) ? data.entries : [];
 }

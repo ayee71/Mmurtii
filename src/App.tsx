@@ -907,7 +907,17 @@ export default function App() {
                 </div>
               )
             )}
-            {activeTab === 'permanentDocuments' && <PermanentDocumentManagementView currentLang={currentLang} />}
+            {activeTab === 'permanentDocuments' && (
+              authClaims.isTrustedAdmin || authClaims.isCourtStaff ? (
+                <PermanentDocumentManagementView currentLang={currentLang} />
+              ) : (
+                <div className="max-w-lg mx-auto my-12 p-6 rounded-3xl bg-slate-900 border border-rose-500/40 text-center space-y-3">
+                  <ShieldAlert className="w-10 h-10 text-rose-400 mx-auto" />
+                  <h2 className="text-base font-bold text-white">Authorized Legal Editor Claims Required</h2>
+                  <p className="text-xs text-slate-300">Permanent Legal Document Library management is restricted to verified administrators and authorized court staff.</p>
+                </div>
+              )
+            )}
             {activeTab === 'settings' && <SettingsView currentLang={currentLang} onLanguageChange={handleLanguageChange} settings={settings} onSettingsUpdate={setSettings} onNavigateTab={setActiveTab} />}
             {activeTab === 'translate' && <TranslateView currentLang={currentLang} />}
             {activeTab === 'socialMedia' && <SocialMediaView currentLang={currentLang} />}

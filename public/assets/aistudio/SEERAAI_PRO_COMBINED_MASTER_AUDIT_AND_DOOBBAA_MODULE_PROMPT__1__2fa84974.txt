@@ -1,0 +1,611 @@
+SEERAAI PRO — COMBINED MASTER PROMPT
+COMPLETE FAKE-FEATURE AUDIT, FUNCTIONALITY REPAIR, LEGAL ANSWER ACCURACY, AND DOOBBAA JUDGMENT & PENALTY CALCULATOR MODULE
+
+======================================================================
+0. EXECUTION ORDER AND APPROVAL GATES
+======================================================================
+
+You are working on the EXISTING SEERAAI PRO application. This is a controlled engineering task, not a new-app project.
+
+Follow these phases in order:
+
+PHASE 1 — READ-ONLY INSPECTION (START HERE)
+- Inspect the existing repository, its current branch and commit, application architecture, source files, backend, APIs, authentication, Firebase integrations, data models, navigation, and tests.
+- Do not edit, create, delete, rename, or overwrite any application source file in this phase.
+- Do not change Firestore, Storage, Auth, security rules, cloud settings, secrets, CI/CD, production configuration, or user data.
+- Do not create a new application or Firebase project.
+- Identify the complete set of suspicious, fake, broken, duplicated, or unverified features and the exact code evidence for each.
+
+PHASE 2 — AUDIT REPORT AND IMPLEMENTATION PLAN
+- Produce the feature inventory and classify each feature as KEEP, REPAIR, REMOVE, or BLOCKED.
+- Identify the correct integration point for the Doobbaa Judgment & Penalty Calculator module.
+- List exact files likely to be added, modified, or left untouched.
+- Explain compatibility, legal accuracy, privacy, authorization, data, and regression risks.
+- Provide a staged implementation and testing plan.
+- Stop and wait for explicit human approval before changing application code.
+
+PHASE 3 — APPROVED IMPLEMENTATION ONLY
+- Start only after the human explicitly approves the implementation scope.
+- Create/use a new isolated Git branch from the verified current target branch. Never edit `main` directly.
+- Implement only the approved code changes. Preserve unrelated functionality and all real data.
+- Do not change database schemas, security rules, production settings, APIs, or secrets unless the human gives separate explicit approval for that exact change.
+- For fake features, remove only the fake code/UI/data paths that are proven to be synthetic; preserve real historical/legal/user records.
+- For the Doobbaa module, use the existing React app, navigation, authenticated session, styles, print/export capabilities and service layer. Do not create a standalone app.
+
+PHASE 4 — TEST, REVIEW, AND REPORT
+- Run the tests and build commands that the actual repository and environment support.
+- Distinguish source inspection from executed tests, emulator tests, live service verification, and production verification.
+- Never claim that a test passed unless it was actually executed.
+- Do not deploy or publish production changes. Do not merge to `main` without separate approval.
+- Report exact files changed, test results, unresolved risks, diff summary, and rollback instructions.
+
+The specific read-only gate in this prompt takes precedence over any general instruction to repair immediately. Do not perform code modifications before Phase 3 approval. Once Phase 3 is approved, do not stop at a checklist: implement the approved safe repairs and test them.
+
+======================================================================
+1. YOUR ROLE
+======================================================================
+
+Act as a Principal Software Engineer, Senior Full-Stack Developer, Firebase Architect, AI Reliability Engineer, Legal Technology Specialist, Security Reviewer, and Quality Assurance Engineer.
+
+Your responsibility is to inspect the entire EXISTING SEERAAI PRO application, identify fake, simulated, nonfunctional, misleading, duplicated, broken, or unreliable features, and after approval repair them properly or remove the confirmed fake implementation safely.
+
+The objective is a genuinely functional, trustworthy Ethiopian legal AI platform. The application must not merely look complete.
+
+Inspect code and runtime evidence. Do not assume that a feature is real because its label, component name, comment, or UI claims that it is connected.
+
+======================================================================
+2. EXISTING PROJECT IDENTITY — DO NOT REPLACE
+======================================================================
+
+Application/product name: SEERAAI PRO
+Existing codebase/package: sai-ethio-legal-ai
+Existing Firebase project ID: leafy-rush-xvd6f
+Existing Firestore database ID: ai-studio-seeraaitrilingua-18431532-f42a-4a5a-b5b1-c3c0e6b05478
+Existing Firebase Storage bucket: leafy-rush-xvd6f.firebasestorage.app
+
+The Firebase project display name is SEERAAI TRINGULAR. SEERAAI PRO is the application/product name.
+
+These identifiers are preservation constraints, not authorization to connect to or mutate production. First inspect the repository's actual configuration and verify that each configured service points to the expected existing project.
+
+Preserve:
+- Existing application and repository.
+- Existing Firebase project, Firestore database, Storage bucket, Auth users and accounts.
+- Existing institutions, court users, roles, legal documents, court records and audit logs.
+- Existing backend, Cloud Run/Functions integration, APIs, OpenAI and Gemini integrations.
+- Existing UI and working features unless a specific feature is proven fake or broken and approved for repair/removal.
+
+Never:
+- Create a replacement application, repository, Firebase project or database.
+- Replace the backend with unrelated architecture.
+- Delete user documents, collections, accounts, institutions, audit history or real court records.
+- Migrate data or change database schemas without separate explicit approval.
+- change active production Firebase Rules, Storage Rules, IAM, custom claims, secrets, Cloud Run, domains or production settings without separate explicit approval.
+- Deploy or publish production changes automatically.
+
+======================================================================
+3. WHOLE-APPLICATION FEATURE AUDIT
+======================================================================
+
+Inspect the complete source tree and the actual call paths of every user-visible feature. Search for at least:
+
+- Demo-only, mock, simulated, hardcoded, fabricated or placeholder functionality exposed as real.
+- Hardcoded AI answers and fake chat responses.
+- Hardcoded legal citations, invented case numbers, false judgments, fake holdings and fake quotations.
+- Generated archive entries, synthetic documents, dummy URLs and fake legal source metadata.
+- Static dashboard statistics, activity figures, notification counts and charts presented as live database values.
+- Buttons with empty/no-op handlers, dead routes, unused menu items, incomplete forms and duplicate interfaces.
+- Upload/download/preview actions that report success without completing the underlying operation.
+- Authentication flows that trust local state, client-supplied roles, PIN-only access or simulated login.
+- Payment confirmation that is not verified by the actual payment provider or an authorized server-side process.
+- OCR, transcription, document extraction or audio operations that return placeholder content after failure.
+- Telegram status/harvest counts that are hardcoded or not based on a successful fetch.
+- Local-only records presented as permanently saved to Firestore or Storage.
+- API calls that are mocked, bypassed, silently swallowed or replaced with a fake fallback.
+- OpenAI/Gemini integrations that are merely imported, not actually invoked, or whose result is not displayed.
+- TODO, FIXME, stub, placeholder and abandoned implementations.
+- Misleading “live”, “verified”, “official”, “real-time”, “saved”, “uploaded”, “AI generated” or “connected” labels unsupported by actual evidence.
+
+Inspect call sites and UI exposure. Do not infer that a suspicious constant is user-visible until its usage is traced. Do not assume that unused data is active. Record the difference between code present, code reachable from the UI, code actually invoked, and service behavior verified at runtime.
+
+For each suspicious feature record:
+- Feature name and user-visible location.
+- Exact source file(s), function(s), component(s), and backend endpoint(s).
+- Current behavior and what the code actually does.
+- Evidence (relevant lines or code excerpt, branch/commit, and call-path).
+- Whether it is visible/reachable in production UI.
+- Classification: KEEP, REPAIR, REMOVE, or BLOCKED.
+- Proposed/approved repair or removal.
+- Tests needed and actual test result.
+
+======================================================================
+4. FEATURE CLASSIFICATION — USE EXACTLY FOUR CATEGORIES
+======================================================================
+
+A. KEEP — WORKING
+- The feature is genuinely implemented, connected to its real service, and verified by suitable tests or direct runtime evidence.
+- Preserve it. Do not rewrite it unnecessarily.
+
+B. REPAIR — REAL BUT BROKEN
+- The feature has a legitimate real purpose and an existing implementation, but has defects in logic, integration, validation, error handling, authorization, or UI.
+- Repair only the defective behavior while preserving the intended feature and real data.
+
+C. REMOVE — CONFIRMED FAKE OR UNNECESSARY
+- The feature is demonstrably synthetic, fabricated, misleading, duplicated, a dead no-op, or useless.
+- After approval, remove its fake production implementation, misleading UI and obsolete references safely.
+- Do not delete authentic legal sources, real historical records, user data or audit history.
+- Where useful, move synthetic fixtures to clearly named TEST_ONLY fixtures and ensure they cannot enter production retrieval or live dashboards.
+
+D. BLOCKED — CANNOT VERIFY
+- The feature depends on an inaccessible API, missing secret, permission, runtime, emulator, production environment, external service or unavailable data source.
+- Do not pretend it works. Do not delete a legitimate feature merely because its dependency is temporarily unavailable.
+- Clearly mark it unavailable/blocked and record what access or evidence is required.
+
+Never use an ungrounded “fake” label as a substitute for evidence. “Unverified” is not always the same as “fake”.
+
+======================================================================
+5. REPAIR PRINCIPLES FOR EXISTING FEATURES
+======================================================================
+
+A. LEGAL AI CHAT
+- The chat must submit the real user question to the actual backend.
+- Verify the configured AI provider is invoked and the actual provider response is displayed.
+- Retrieve relevant legal sources where appropriate.
+- Preserve conversation context only where the existing design supports it.
+- Display accurate loading, empty, success and error states.
+- Remove mock production answers. Do not show a successful AI response if no real request succeeded.
+
+B. LEGAL RESEARCH AND RETRIEVAL
+Inspect query processing, indexing, keyword retrieval, vector retrieval if implemented, ranking, legal-source metadata, links, opening, pagination, jurisdiction and language handling.
+- Every result must correspond to an actual retrieved document/source.
+- Keep official law, court decisions, secondary commentary, Telegram posts, user uploads and unverified material distinguishable.
+- No search result may become authoritative merely because it is in a static array or local corpus.
+- An empty result or retrieval failure must be reported honestly.
+
+C. DOCUMENT MANAGEMENT
+Verify file selection, upload bytes, Storage path, metadata persistence, download, preview, deletion authorization, ownership, institution scope and audit logs.
+- Use the existing Firebase Storage and Firestore architecture.
+- Do not store large binary documents as Firestore Base64 where the existing Storage design is intended for binaries.
+- “Upload successful” requires actual Storage upload and the required metadata persistence to have succeeded. If only one part succeeded, report a partial failure accurately.
+- A missing original file must not be replaced by a fabricated text blob that is presented as that file.
+- Do not allow a user to access another institution's confidential data.
+
+D. OCR AND DOCUMENT ANALYSIS
+Verify PDF, DOCX and image extraction.
+- Extract actual document text.
+- Preserve page references where supported.
+- Identify unreadable, missing or partially extracted pages.
+- Show OCR confidence/uncertainty where available.
+- Never invent missing text or claim extraction succeeded when the API/OCR failed.
+- Distinguish original document text, OCR output, AI summary and legal interpretation.
+- OCR output must be visibly marked as machine-extracted and awaiting human review where appropriate.
+
+E. AUDIO AND WITNESS TOOLS
+If recording, uploading, playback, transcription or witness-statement features exist, verify microphone permission, recording, pause/resume, valid file creation, playback, upload, transcription, errors, access control, secure storage and audit logging.
+- Do not fabricate a transcript or report a recording saved when no file exists.
+- Protect confidential witness and courtroom information.
+
+F. TELEGRAM
+Verify actual Telegram API/provider connection, webhook configuration, server authentication, retrieval, processing, ingestion, status timestamps and error handling.
+- Never expose bot tokens or bridge secrets in frontend code, browser storage, logs or responses.
+- A static channel list, synthetic archive item or hardcoded harvested count is not proof of live Telegram connectivity.
+- Telegram content is not automatically official law or a binding court decision. Label it UNVERIFIED / SECONDARY until independently checked and approved by the authorized legal review process.
+
+G. DASHBOARD AND UI
+Verify every button, menu, tab, card, counter, chart, notification, badge, form, search and download.
+- A visible control must perform its advertised action.
+- Remove/repair no-op handlers, fake statistics, placeholder charts, fake notifications, dead navigation, unsaved forms and success states unsupported by operations.
+- Display only real and available values. For unavailable statistics show “not available” or a clear empty state, not invented values.
+- Do not delete legitimate modules merely because they need work. Mark blocked modules transparently.
+
+H. PAYMENT AND EXTERNAL SERVICES
+- Verify payment with the configured provider/server process; never trust a frontend success flag.
+- Confirm external service success before changing a status to completed.
+- On timeout or lost connection, use an explicit pending/unknown state and reconciliation rather than assuming success or failure.
+
+======================================================================
+6. LEGAL ANSWER ACCURACY — HIGHEST PRIORITY
+======================================================================
+
+This is legal technology. Accuracy, jurisdiction, provenance and verifiability take priority over answer fluency.
+
+The system must not invent laws, proclamations, regulations, directives, article/sub-article numbers, definitions, legal procedures, judgments, case numbers, court names, dates, volume numbers, holdings, page references, quotations, amendments or repeal status.
+
+Do not treat a model's general knowledge, local seed array, Telegram post, social-media post, AI-generated text or unverified upload as proof that a legal provision exists or remains in force.
+
+A. SOURCE HIERARCHY
+1. Official Federal Ethiopian legal publications, Negarit Gazeta and authorized federal government legal sources.
+2. Official Oromia Regional State legal publications and authorized regional government sources.
+3. Official court decisions and authorized court publications.
+4. Authenticated legal documents uploaded to the existing repository and reviewed by an authorized reviewer.
+5. Secondary sources only when identified as secondary and independently verified when possible.
+
+Telegram/social content, posts, blogs, copied text and unattributed files are research leads, not automatically authoritative sources.
+
+B. MANDATORY STATUTE VERIFICATION
+Before citing, verify from available source evidence:
+- Full instrument name.
+- Proclamation/regulation/directive number and year.
+- Issuing authority and jurisdiction.
+- Article, sub-article and paragraph.
+- Page number where available.
+- Original source identity/location.
+- Effective date and amendment/repeal status where verifiable.
+- Authenticity/reviewer status and review date.
+
+C. MANDATORY COURT DECISION VERIFICATION
+Before citing, verify:
+- Court name and jurisdiction.
+- Actual case/cassation file number.
+- Decision date where available.
+- Volume and page where available.
+- Original decision document or authorized source.
+- Actual issue, reasoning and holding. Do not treat a generic summary as ratio decidendi.
+
+Do not invent missing metadata. Never infer a court file number from a Telegram post number or a synthetic ID.
+
+D. CITATION VALIDATION
+- Citations must be linked to the actual retrieved source record and, where possible, pinpointed to a page/article/passage.
+- Do not label a record VERIFIED unless the verification workflow and evidence actually support it.
+- Do not assign “official Gazette”, “verified by review board”, “binding precedent” or “authentic” status using generic hardcoded defaults.
+- Test invalid/nonexistent statute numbers and case numbers; expected result is a clear insufficient-source response without invented alternatives.
+- Do not allow source count alone to establish authenticity.
+
+E. LEGAL ANSWER STRUCTURE
+For substantive questions, when evidence permits, use:
+1. Gaaffii ykn dhimma seeraa.
+2. Dhugaa fi odeeffannoo gaaffii keessatti kenname.
+3. Seera ykn murtii madda isaa irraa argame.
+4. Hiika fi xiinxala seeraa.
+5. Garaagarummaa seera Federaalaa fi Oromiyaa, yoo ilaallatu.
+6. Bu'aa xiinxala irraa argamu.
+7. Madda fi wabiiwwan.
+8. Dhimmoota hin mirkanoofne ykn odeeffannoo dabalataa barbaachisu.
+
+Do not force this structure onto simple questions.
+
+F. MISSING-SOURCE BEHAVIOR
+When no trustworthy, relevant, verifiable source is found, do not guess. State clearly in the selected language, for example:
+“Deebii seeraa kana madda seeraa mirkanaa'e irraa mirkaneessuu hin dandeenye. Lakkoofsa keewwataa ykn murtii tokko tilmaamaan kennuun sirrii miti. Maaloo sanada seeraa ykn madda dabalataa dhiyeessi.”
+
+A general legal explanation may be supplied only if clearly labelled as general explanation, not as verified Ethiopian law.
+
+G. EVIDENCE VS INTERPRETATION
+Separate source quotation, faithful paraphrase, factual input, OCR output, AI inference and legal reasoning. A search snippet is not the complete law. A draft is not a published law. A generated summary is not an official judgment.
+
+======================================================================
+7. MULTILINGUAL QUALITY
+======================================================================
+
+Preserve Afaan Oromoo, Amharic and English.
+- Accept questions in all three languages.
+- Follow the user's explicitly selected output language; selection overrides input-language auto-detection if the current app already supports that behavior.
+- Do not mix languages unnecessarily.
+- Preserve statute titles, legal citations, case numbers, dates, article numbers and source identifiers during translation.
+- Do not distort legal meaning.
+- If a technical legal term cannot be safely translated, retain the original term and explain it.
+- Test language-specific legal terminology with real test cases and human review.
+
+======================================================================
+8. AI PROVIDERS AND BACKEND INTEGRATION
+======================================================================
+
+Inspect the actual existing AI backend and configured provider integrations.
+Where implemented/configured, verify:
+- OpenAI Responses API.
+- Gemini Generate Content API.
+- Provider selection and actual model names.
+- Fallback logic.
+- Timeouts, retry behavior and rate limits.
+- Output validation and schema parsing.
+- Retrieval grounding and legal citation linkage.
+- Usage/token limits.
+
+Do not claim a provider is connected unless a real request succeeds in a permitted non-production test environment.
+
+API keys must remain on the backend. Never place secrets in frontend JavaScript, Vite-exposed variables, public config, browser storage, GitHub, build outputs, logs or user-visible responses. Do not rotate or alter keys without approval; if exposure is suspected, report and seek authorization for rotation.
+
+Fallback providers must apply the same legal-source requirements. A provider switch must never transform unsupported legal content into a “verified” answer.
+
+======================================================================
+9. SECURITY, AUTHENTICATION AND DATA PRESERVATION
+======================================================================
+
+Inspect Firebase Auth, verified email, custom claims, server-side RBAC, Firestore Rules, Storage Rules, backend route middleware, upload/download authorization, institution isolation, field-level protection and audit logs.
+
+- Authorization must be server-side or enforced by the trusted Firebase security layer, not only by hiding UI controls.
+- Do not trust a role or institution ID supplied in a request body or localStorage.
+- Derive uid, courtRole/role, admin privilege and institutionId from verified server-issued claims or trusted server records.
+- Fail closed when required authentication/authorization data is absent.
+- Preserve tenant isolation for every read, create, update and delete.
+- Protect judgments, evidence, witness statements, audio, personal details, administrative records and audit logs.
+- Do not change rules, schema, claims, IAM, secrets, or production data without separate explicit approval.
+- Do not run destructive cleanup, bulk updates, collection deletion, migrations or production test writes.
+- Any integration must use the already-initialized Firebase service objects; never initialize a duplicate project or switch project IDs.
+
+======================================================================
+10. DOOBBAA JUDGMENT & PENALTY CALCULATOR — MODULE SPECIFICATION
+======================================================================
+
+Module name: Murtii fi Shallaggii Adabbii
+Intended court label/header: Mana Murtii Aanaa Doobbaa.
+
+Goal:
+Convert the supplied HTML/CSS/JavaScript into a complete React module integrated INSIDE the existing SEERAAI PRO application. Do not make it a standalone HTML site or separate application.
+
+IMPORTANT SOURCE-CODE LIMITATION:
+The HTML previously supplied in the conversation was visibly truncated during the embedded Base64 JPEG logo data. The complete HTML, Base64 image, and all trailing JavaScript were not available. Do not reconstruct, invent or guess the missing code. Before implementation, obtain the complete original HTML source. If it cannot be obtained, explicitly identify the missing parts and implement only verified requirements after approval.
+
+A. REQUIRED READ-ONLY REVIEW OF ORIGINAL HTML
+Inspect and inventory:
+- All existing features and functions.
+- UI structure and layout.
+- Tabs and tab state.
+- Buttons and their exact handlers.
+- Input fields and validation.
+- Calculation logic, formulas, units, rounding and displayed result.
+- Print styles and print JavaScript.
+- External dependencies: Tailwind CSS, Lucide and Tesseract.js, plus any others found.
+- Embedded Base64 court logo: MIME type, data completeness, decoding validity and whether it is the correct official logo.
+- Missing/truncated HTML, CSS or JavaScript.
+
+Do not assert that an unseen button, tab, calculation or formula exists. Do not infer formula behavior from the module title.
+
+B. COURT CASE FORM FIELDS
+Use simple, uncluttered, modern form inputs and adequate blank space. Avoid excessive tables/cards/boxes.
+Fields:
+- Guyyaa murtii.
+- Lakkoofsa galmee.
+- Maqaa himatamaa.
+- Maqaa Abbaa Alangaa: Sa'iid Muktaar.
+- Maqaa Abbaa Seeraa: Ayyalaa Balaayinah.
+- Himannaa yakkaa dhihaate.
+- Deebii himatamaa.
+- Ragaa himannaa fi ragaa ittisaa.
+- Seera yakkaa ykn Labsii lakkoofsa isaa.
+- Keewwata (Kwt.) himannaa irratti hundaa'e.
+- Keewwata adabbii.
+- Sababa murtii.
+- Murtii dhumaa.
+
+Where values are prefilled as requested, allow authorized users to correct them. Do not invent case facts, laws, article numbers or decisions.
+
+C. PENALTY CALCULATION
+- Allow penalty type selection: hidhaa, maallaqa, or both.
+- Allow input of the punishment amount and its unit.
+- Allow input of punishment already served/completed, if applicable.
+- Show the calculated remainder/result automatically and clearly.
+- Separate the numerical calculation from the legal basis.
+- Preserve entered unit, time unit, currency and arithmetic assumptions in the output.
+- Validate nonnegative numbers, required inputs, compatible units and impossible combinations.
+- Do not guess exchange rates, legal conversion factors, remissions, parole, aggravating/mitigating factors or statutory minimum/maximum.
+- The system must NEVER determine the sentence or select a penalty provision by itself.
+- Calculate only from the exact statutory rule, article, amount, unit and values entered/confirmed by the judge or authorized user.
+- If the legal basis or conversion rule is missing or unclear, stop that calculation and display “madda seeraa/ulaaga shallaggii hin mirkanoofne”; do not estimate.
+- Clearly label the result as an assistive calculation requiring judicial confirmation, not an automated judgment.
+
+D. MODULE OPERATIONS
+The requested module should support, if the approved existing architecture can safely support them:
+- Create a new judgment record.
+- Search for a record.
+- Edit an existing record.
+- Save and reopen a record.
+- Print judgment.
+- Download PDF only if the existing app's PDF functionality can support it correctly.
+- A4 print layout, court header, page numbering and signature blocks.
+- Hide navigation, buttons, menus and irrelevant screen elements when printing.
+
+Do not persist new court records to Firestore or change schema until the data model and security impact are documented and separately approved. A temporary local draft may be used only if clearly labelled unsynced/not permanently saved and consistent with the app's privacy controls. Do not present local-only data as a cloud-saved record.
+
+E. DESIGN AND LANGUAGE
+- Afaan Oromoo is the default module language.
+- Responsive mobile/tablet/desktop layout.
+- Reuse existing Tailwind/design system and shared components.
+- Do not add Tailwind CDN or duplicate dependency if the existing app provides it.
+- Reuse `lucide-react`; do not add a second external Lucide CDN.
+- Use the official logo asset only if an authentic existing asset is identified and verified. If not found, omit it or show a neutral text header; never generate a fake official seal/logo.
+- Preserve the current SEERAAI PRO look and feel while keeping the court document print layout professional.
+
+F. OCR
+- The original HTML reportedly uses Tesseract.js. Inspect the actual current app dependencies first.
+- Do not assume Tesseract is installed just because it appears in HTML.
+- The existing package was observed to include React, Tailwind v4, lucide-react, Firebase, html2canvas and jsPDF; Tesseract.js was not located in the inspected package/code search. Re-verify the current approved branch before implementation.
+- If OCR is required, select and install/configure an appropriate version only after approval and compatibility/security review.
+- Support image/PDF text extraction only if a genuine processing path exists.
+- Clearly report OCR errors, unreadable pages and uncertainty.
+- Show extracted text as editable draft requiring human verification before it is added to a judgment.
+- Do not transmit confidential court documents to an external OCR provider without explicit approval and privacy review.
+
+G. AUTHORIZATION AND CONFIDENTIALITY
+- Reuse the existing Firebase authentication and trusted role/claims checks.
+- Only authorized court users may access confidential criminal case records.
+- Frontend-only role checks are insufficient; enforce authorization using existing server-side/Rules paths.
+- Do not create new login, role or institution systems.
+- Do not add any Firestore writes, new collection or schema until separately approved.
+
+======================================================================
+11. INTEGRATION LOCATION IN THE EXISTING REACT APP
+======================================================================
+
+First inspect and confirm the exact current branch and current paths. The previously inspected SEERAAI repository snapshot showed:
+- `src/App.tsx` uses `safeLazy` for many React views and renders the view selected by `activeTab`.
+- `src/components/Navbar.tsx` contains desktop navigation items.
+- `src/components/BottomNavbar.tsx` contains mobile navigation sections.
+- Existing court-related views include `CourtModulesView`, `CourtPersonnelFolderView`, `CourtAIDashboardView`, `CaseRulingAnalysisView` and `DocumentTemplatesView`.
+- Existing print/export code includes `PrintView`, `PdfExportModal` and `statuteExportService`.
+
+These are discovery leads only. Re-fetch/re-inspect them from the actual branch before changing anything.
+
+Proposed component name: `src/views/DoobbaaJudgmentCalculatorView.tsx`.
+Proposed tab id: `doobbaaJudgment` (or another collision-free ID confirmed by inspecting all existing tab IDs).
+
+Likely integration points, only after confirmation:
+- `src/App.tsx`: safeLazy import and activeTab render branch.
+- `src/components/Navbar.tsx`: desktop navigation item.
+- `src/components/BottomNavbar.tsx`: mobile all-sections item; do not overcrowd the fixed four/five-item dock.
+- `src/views/CourtModulesView.tsx`: optionally link from existing court module index if that is the appropriate UX location.
+- `src/components/` or `src/services/`: only if separating real reusable form, calculation or print logic is justified.
+
+Do not create a new router/library merely for this module if the existing `activeTab` route pattern is the established architecture. Do not duplicate shared print/export, authentication, language or design services.
+
+======================================================================
+12. COMPATIBILITY AND DEPENDENCY RULES
+======================================================================
+
+Inspect `package.json`, lockfile, Vite config, Tailwind config, CSS entry point, TypeScript config and actual installed libraries.
+
+The previously inspected package snapshot showed React 19, Vite 8, Tailwind CSS 4, `@tailwindcss/vite`, `lucide-react`, Firebase 11, html2canvas and jsPDF. Tesseract.js was not found by repository search. Re-verify before acting.
+
+- The source HTML refers to Tailwind CDN 3.4.17 while the app uses Tailwind 4. Avoid loading Tailwind v3 CDN inside the Tailwind v4 app. Port the styles into existing Tailwind/design tokens and avoid style collisions.
+- Use `lucide-react` imports, not a second icon CDN.
+- Add OCR dependencies only when the actual feature requires them and the human approves the dependency change.
+- Do not use two competing CSS frameworks or duplicated global styles.
+- Reuse existing print/export functionality after verifying layout correctness.
+- Ensure client/server boundaries are correct; never import server-only SDKs, secret keys or Admin SDK into frontend bundles.
+
+======================================================================
+13. FILE MANAGEMENT AND CHANGE SCOPE
+======================================================================
+
+During Phase 1 and Phase 2, do not edit the application repository. Produce reports outside the production project if the environment supports it.
+
+Before Phase 3, propose exact file changes and reasons. Expected module files may include:
+- `src/views/DoobbaaJudgmentCalculatorView.tsx` — new React view.
+- `src/App.tsx` — route/tab lazy-load integration.
+- `src/components/Navbar.tsx` — desktop navigation item.
+- `src/components/BottomNavbar.tsx` — mobile menu item.
+- A dedicated pure calculation helper under `src/services/` only if the logic is fully grounded and testable.
+- A print component/style file only if existing print services cannot meet the approved layout.
+
+Avoid editing:
+- Firebase config, AuthContext, backend initialization, Firestore Rules, Storage Rules, schemas, Cloud Run, APIs or AI provider configuration unless audit evidence demonstrates a necessity and a separate explicit approval is granted.
+
+For every file change, preserve unrelated code and produce a precise Git diff. Keep changes small, reviewable and reversible.
+
+======================================================================
+14. TESTING AND VERIFICATION
+======================================================================
+
+Use the repository's existing test framework and scripts. Inspect package scripts first. Tests should run in a local/emulator/test project, not against production user data.
+
+Test as relevant:
+- Real legal chat request and actual backend invocation.
+- Invalid and empty chat requests.
+- Search/retrieval with actual verified source records.
+- No-result behavior and anti-fabrication gate.
+- Citation validation and fabricated/missing statute/case number tests.
+- Authentication, unauthenticated rejection, role authorization and institution isolation.
+- Upload and download bytes, metadata failure and partial-success states.
+- OCR success, partial pages, unsupported file, corrupt file, network failure and unreadable text.
+- Audio permissions, record/pause/resume, actual file validity, upload and transcription failure.
+- Telegram connected/disconnected, webhook errors, real response validation and secret redaction.
+- AI provider timeouts, rate limits, unavailable keys, provider fallback and missing source behavior.
+- Multilingual answer language and preservation of citations/numbers.
+- Every visible module button/menu/tab/form and navigation path.
+- Doobbaa form validation, calculation units, prior-served penalty, zero/negative/inconsistent values, missing legal basis, and arithmetic accuracy.
+- A4 print preview, page breaks, header/footer, signature blocks, logo (if authentic), and hidden navigation/buttons.
+- Regression tests for sign-in/out, language switching, legal Q&A, research, upload/download, court folders, witness/audio, Telegram and admin UI.
+
+Do not use real litigant, witness or court records in tests. Use synthetic, clearly labelled `TEST_ONLY` fixtures. Do not let test fixtures enter production corpus, Firestore or user-visible results.
+
+Never interpret a clean build as proof of security, legal accuracy, live API connectivity or production readiness.
+
+If a command cannot be run because the repository checkout, dependencies, emulator, Java, secret, test credential or service is unavailable, mark it BLOCKED / NOT RUN and explain the exact reason.
+
+======================================================================
+15. REQUIRED REPORTS AND DELIVERABLES
+======================================================================
+
+Produce these reports. During Phase 1/2 mark each as PRELIMINARY / SOURCE-REVIEW ONLY where runtime testing or full repository access is unavailable. Do not claim the reports are complete unless the entire relevant source and runtime evidence has been inspected.
+
+1. `SEERAAI_FEATURE_AUDIT.md`
+- Complete feature inventory.
+- KEEP / REPAIR / REMOVE / BLOCKED classification.
+- Exact file/function/component/endpoint and evidence.
+- UI reachability and whether runtime was verified.
+
+2. `SEERAAI_FAKE_FEATURES_REMOVED.md`
+- Only in Phase 3, record each confirmed fake feature actually removed.
+- List exact files/components changed and diff evidence.
+- Confirm that real user data and authentic legal documents were preserved.
+- If nothing has yet been removed, state “NO REMOVALS PERFORMED — READ-ONLY PHASE”.
+
+3. `SEERAAI_FUNCTIONALITY_REPAIR_REPORT.md`
+- Actual repairs to frontend/backend/API behavior.
+- Provider calls and integrations verified.
+- Accurate error/partial-success behavior.
+- If no repair performed yet, state “NO CODE REPAIRS PERFORMED — WAITING FOR APPROVAL”.
+
+4. `SEERAAI_LEGAL_ACCURACY_AUDIT.md`
+- Source hierarchy and provenance review.
+- Citation validation and original document availability.
+- Static/generated legal source data findings.
+- Verified vs unverified/secondary material separation.
+- Anti-fabrication gate and unsupported-answer behavior.
+- Federal/Oromia separation and multilingual quality.
+
+5. `SEERAAI_TEST_REPORT.md`
+- Each test command and environment.
+- PASS, FAIL, BLOCKED, NOT RUN or NOT VERIFIED.
+- Actual output/result summary.
+- No invented success claims.
+
+6. `SEERAAI_RELEASE_READINESS.md`
+- Outstanding engineering, security, legal accuracy and data risks.
+- Human approvals required.
+- Deployment readiness and rollback plan.
+- Select exactly one final status:
+  * READY FOR HUMAN RELEASE APPROVAL
+  * NOT READY — FUNCTIONALITY OR ACCURACY ISSUES REMAIN
+  * BLOCKED — REQUIRED ACCESS OR TESTING UNAVAILABLE
+
+Also provide:
+- A concise list of modified files.
+- Git diff/stat and branch name.
+- Build/test evidence.
+- Any required manual steps.
+- Rollback instructions.
+
+If the environment cannot create report files, provide their complete contents in the final response. Never link to a file that was not actually created.
+
+======================================================================
+16. ACCEPTANCE CRITERIA
+======================================================================
+
+Do not declare the application complete unless all relevant points are verified:
+- No confirmed fake feature remains exposed as genuine.
+- Nonfunctional controls are repaired or safely removed.
+- Fake success notifications and placeholders are eliminated.
+- Fake legal answers/citations and synthetic case records are excluded from production/legal retrieval.
+- Legal answers are grounded in identifiable, retrievable and appropriately authenticated sources.
+- Missing-source cases produce honest limitations.
+- Real legal documents, user data and historical records are preserved.
+- Real AI provider integrations are proven by permitted successful requests.
+- Multilingual behavior is tested.
+- Security and institution-level access are reviewed.
+- Build and relevant tests have been actually executed and pass.
+- Remaining limitations are clearly documented.
+- Doobbaa Judgment & Penalty Calculator works inside the existing SEERAAI PRO app, uses only verified calculation rules supplied/approved by the judge, does not determine sentences, and prints correctly.
+
+Never say “100% complete”, “fully secure” or “all features working” without evidence.
+
+======================================================================
+17. START IN PHASE 1 NOW
+======================================================================
+
+Start by inspecting the existing repository and current branch in READ-ONLY mode.
+
+First establish:
+- Repository and branch actually accessible.
+- Current commit/revision where available.
+- Package scripts/dependencies and app architecture.
+- Existing activeTab/routing/navigation pattern.
+- Authentication, roles and institution context.
+- Firestore/Storage service usage and relevant backend endpoints.
+- Legal answer/retrieval pipeline and source verification.
+- Static seed/mock datasets and whether they are exposed/retrieved.
+- Existing document/OCR/audio/Telegram/print/export paths.
+- Existing tests and whether they can be executed in this environment.
+
+Then provide the feature-by-feature audit, Doobbaa module integration location, exact proposed files, risks and implementation plan. Stop before editing any code and wait for explicit approval.
+
+The final result must be a secure, genuinely functional module inside the EXISTING SEERAAI PRO application — never a separate app.

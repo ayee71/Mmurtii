@@ -12,6 +12,10 @@ import {
   updateLegalSourceMetadata,
   getLegalSourceById,
   isAuthorizedLegalEditor,
+  listLegalCategories,
+  addCustomLegalCategory,
+  checkPotentialDuplicates,
+  getLegalAuditHistory,
 } from "./legalSourceWorkflowService";
 import {
   ingestUploadedDocument,
@@ -21,6 +25,9 @@ import {
   getCoverageLedger,
   getIndexedChunksForSource,
   getStoredOriginalFilePath,
+  getMaxUploadBytes,
+  setMaxUploadBytes,
+  SUPPORTED_UPLOAD_EXTENSIONS,
 } from "./documentIngestionPipeline";
 import glossaryRoute from "./glossaryRoute";
 import translationFeedbackRoute from "./translationFeedbackRoute";
@@ -354,6 +361,102 @@ router.post("/sources/upload", async (req: Request, res: Response) => {
   }
 });
 
+router.get("/categories", async (_req: Request, res: Response) => {
+  try {
+    const db = getSafeAdminFirestore();
+    const categories = await listLegalCategories(db);
+    return res.json({ ok: true, categories });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+router.post("/categories", async (req: Request, res: Response) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message,
+      });
+    }
+    const name = typeof req.body?.name === "string" ? req.body.name : "";
+    const db = getSafeAdminFirestore();
+    const category = await addCustomLegalCategory(db, {
+      name,
+      uid: editorCheck.uid,
+      role: editorCheck.role,
+      email: editorCheck.email,
+    });
+    return res.status(201).json({ ok: true, category });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+router.post("/sources/check-duplicate", async (req: Request, res: Response) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message,
+      });
+    }
+    const result = checkPotentialDuplicates({
+      sha256Checksum: typeof req.body?.sha256Checksum === "string" ? req.body.sha256Checksum : undefined,
+      documentNumber: typeof req.body?.documentNumber === "string" ? req.body.documentNumber : undefined,
+      title: typeof req.body?.title === "string" ? req.body.title : undefined,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+router.post("/sources/:id/versions", async (req: Request, res: Response) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message,
+      });
+    }
+    const db = getSafeAdminFirestore();
+    const existing = await getLegalSourceById(db, req.params.id);
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: "NOT_FOUND", message: "Target legal source not found." });
+    }
+    const job = await ingestUploadedDocument(db, {
+      ...req.body,
+      title: req.body?.title || existing.title,
+      category: req.body?.category || existing.category,
+      sourceType: req.body?.sourceType || existing.sourceType,
+      jurisdiction: req.body?.jurisdiction || existing.jurisdiction,
+      issuingInstitution: req.body?.issuingInstitution || existing.issuingInstitution,
+      isPublic: existing.isPublic,
+      institutionId: existing.institutionId,
+      allowNewVersion: true,
+      targetSourceId: existing.id,
+      changeNote: req.body?.changeNote || "Updated version uploaded via Document Library",
+      uploaderUid: editorCheck.uid,
+      uploaderRole: editorCheck.role,
+      uploaderEmail: editorCheck.email,
+    });
+    if (job.status === "failed") {
+      return res.status(400).json({ ok: false, error: job.error || "VERSION_UPLOAD_FAILED", job });
+    }
+    const updatedSource = await getLegalSourceById(db, existing.id);
+    return res.status(201).json({ ok: true, job, source: updatedSource });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
 router.post("/sources/:id/review", async (req: Request, res: Response) => {
   try {
     const editorCheck = await authenticateLegalEditorRequest(req);
@@ -373,7 +476,8 @@ router.post("/sources/:id/review", async (req: Request, res: Response) => {
       reviewerRole: editorCheck.role,
       reviewerEmail: editorCheck.email,
       reviewNotes: req.body.reviewNotes,
-      enforceTwoPersonReview: true,
+      supersededBy: typeof req.body?.supersededBy === "string" ? req.body.supersededBy : undefined,
+      enforceTwoPersonReview: req.body?.action === "APPROVE",
     });
 
     return res.json(result);
@@ -444,6 +548,17 @@ router.get("/sources/:id/content", async (req: Request, res: Response) => {
 
     if (!source) {
       return res.status(404).json({ ok: false, error: "NOT_FOUND", message: "Legal source not found." });
+    }
+
+    if (source.status !== "VERIFIED" && source.status !== "AMENDED" && source.workflowStatus !== "PUBLISHED") {
+      const editorCheck = await authenticateLegalEditorRequest(req);
+      if (!editorCheck.ok) {
+        return res.status(editorCheck.status).json({
+          ok: false,
+          error: editorCheck.error,
+          message: editorCheck.message,
+        });
+      }
     }
 
     if (source.isPublic === false || source.institutionId) {
@@ -597,6 +712,59 @@ router.get("/ingestion/coverage", async (req: Request, res: Response) => {
     });
   }
   return res.json({ ok: true, coverage: getCoverageLedger() });
+});
+
+router.get("/ingestion/config", async (req: Request, res: Response) => {
+  const editorCheck = await authenticateLegalEditorRequest(req);
+  if (!editorCheck.ok) {
+    return res.status(editorCheck.status).json({
+      ok: false,
+      error: editorCheck.error,
+      message: editorCheck.message,
+    });
+  }
+  return res.json({
+    ok: true,
+    maxUploadBytes: getMaxUploadBytes(),
+    supportedExtensions: [...SUPPORTED_UPLOAD_EXTENSIONS],
+  });
+});
+
+router.patch("/ingestion/config", async (req: Request, res: Response) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message,
+      });
+    }
+    const maxBytes = Number(req.body?.maxUploadBytes);
+    const updated = setMaxUploadBytes(maxBytes);
+    return res.json({ ok: true, maxUploadBytes: updated });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+router.get("/audit", async (req: Request, res: Response) => {
+  try {
+    const editorCheck = await authenticateLegalEditorRequest(req);
+    if (!editorCheck.ok) {
+      return res.status(editorCheck.status).json({
+        ok: false,
+        error: editorCheck.error,
+        message: editorCheck.message,
+      });
+    }
+    const db = getSafeAdminFirestore();
+    const limit = Math.min(200, Math.max(10, Number(req.query.limit) || 100));
+    const entries = await getLegalAuditHistory(db, limit);
+    return res.json({ ok: true, entries });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 export default router;

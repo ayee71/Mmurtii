@@ -59,6 +59,22 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 }
 
 
+// Capture initial Vite dev dep hash immediately at boot so lazy-loaded views detect server restarts
+if (typeof window !== 'undefined' && import.meta.env.DEV) {
+  try {
+    const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+    for (const entry of entries) {
+      const match = entry.name.match(/\/node_modules\/\.vite\/deps\/(?:react|react-dom_client)\.js\?v=([a-zA-Z0-9_-]+)/);
+      if (match?.[1]) {
+        (window as any).__SEERA_BOOT_VITE_HASH__ = match[1];
+        break;
+      }
+    }
+  } catch {
+    // Ignore unsupported performance API
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <AuthProvider>
     <BookmarkProvider>

@@ -7,6 +7,7 @@ import { getApps as getAdminApps } from "firebase-admin/app";
 import type { Firestore } from "firebase-admin/firestore";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+import JSZip from "jszip";
 import type {
   ExtractedLegalStructure,
   ExtractedPageEntry,
@@ -20,13 +21,66 @@ import type {
 } from "./legalTypes";
 import {
   calculateSha256,
+  getLocalCachedLegalSources,
   isAuthorizedLegalEditor,
+  parseLegalSectionsFromText,
+  registerChunkReindexer,
   registerOrGetIngestedSource,
 } from "./legalSourceWorkflowService";
 import { expandLegalSynonymsAndConcepts } from "./questionUnderstanding";
 
 const OCR_MODEL = "gemini-4-hydrogen";
 const STAGING_DIR = path.join(os.tmpdir(), "seeraai-legal-storage");
+export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+let configuredMaxUploadBytes = Number(process.env.SEERAAI_MAX_UPLOAD_BYTES || DEFAULT_MAX_UPLOAD_BYTES);
+
+export function getMaxUploadBytes(): number {
+  return configuredMaxUploadBytes;
+}
+
+export function setMaxUploadBytes(bytes: number): number {
+  if (!Number.isFinite(bytes) || bytes < 1024 || bytes > 100 * 1024 * 1024) {
+    throw new Error("INVALID_MAX_UPLOAD_BYTES: Limit must be between 1KB and 100MB.");
+  }
+  configuredMaxUploadBytes = Math.floor(bytes);
+  return configuredMaxUploadBytes;
+}
+
+export const SUPPORTED_UPLOAD_EXTENSIONS = new Set([
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".txt",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".tiff",
+  ".tif",
+  ".xlsx",
+  ".xls",
+  ".pptx",
+  ".ppt",
+  ".html",
+  ".htm",
+  ".md",
+]);
+
+function isAllowedUploadFile(fileName: string, mimeType: string): boolean {
+  const ext = path.extname(fileName || "").toLowerCase();
+  if (ext && SUPPORTED_UPLOAD_EXTENSIONS.has(ext)) return true;
+  const mime = (mimeType || "").toLowerCase();
+  return (
+    mime.includes("pdf") ||
+    mime.includes("word") ||
+    mime.includes("msword") ||
+    mime.includes("spreadsheet") ||
+    mime.includes("ms-excel") ||
+    mime.includes("presentation") ||
+    mime.includes("ms-powerpoint") ||
+    mime.startsWith("text/") ||
+    mime.startsWith("image/")
+  );
+}
 
 export interface IndexedChunk {
   chunkId: string;
@@ -204,6 +258,42 @@ async function runImageOcrWithGemini(
   }
 }
 
+function decodeXmlEntities(xml: string): string {
+  return xml
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+function extractPrintableLegacyRuns(buffer: Buffer): string {
+  const utf16Runs = buffer.toString("utf16le").match(/[\x20-\x7E\u1200-\u137F\u00C0-\u024F]{6,}/g) || [];
+  const latinRuns = buffer.toString("latin1").match(/[A-Za-z0-9.,:;()'"/\-\s]{12,}/g) || [];
+  const merged = [...utf16Runs, ...latinRuns]
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter((s) => s.length >= 8 && !/^(Root Entry|WordDocument|Workbook|PowerPoint Document|SummaryInformation)/i.test(s));
+  return [...new Set(merged)].join("\n").slice(0, 80_000).trim();
+}
+
+export function detectDocumentLanguage(text: string): LegalLanguage {
+  const sample = (text || "").slice(0, 6000);
+  const geezMatches = sample.match(/[\u1200-\u137F]/g) || [];
+  if (geezMatches.length >= 12) {
+    return "am";
+  }
+  const lower = sample.toLowerCase();
+  const oromoHits = (
+    lower.match(/\b(qabiyyee|keewwata|keeyyata|labsii|qajeelfama|dambii|mana murtii|oromiyaa|lafa|baadiyyaa|magaalaa|bara|lakk|akkaataa|bu'uura|irratti|keessatti|murteessuu|iyyannoo|waraqaa ragaa)\b/g) || []
+  ).length;
+  if (oromoHits >= 2) {
+    return "om";
+  }
+  return "en";
+}
+
 function stripHtmlClean(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -285,6 +375,8 @@ export function extractStructuredLegalEntities(
 
   const { detectedConcepts } = expandLegalSynonymsAndConcepts(fullText);
   const needsHumanReview = pages.some((p) => p.needsHumanReview) || fullText.trim().length < 25;
+  const sections = parseLegalSectionsFromText(fullText);
+  const detectedLanguage = detectDocumentLanguage(fullText);
 
   return {
     courtName: courtMatch?.[0]?.trim(),
@@ -302,6 +394,8 @@ export function extractStructuredLegalEntities(
     relevantArticles: [...articles],
     pageCount: pages.length,
     pageMap: pages,
+    sections,
+    detectedLanguage,
     ocrApplied,
     ocrConfidence: avgOcrConfidence,
     needsHumanReview,
@@ -460,8 +554,13 @@ export async function extractDocumentContent(args: {
     }
   }
 
-  // 2. DOCX Extraction via mammoth (§4)
-  if (mime.includes("wordprocessingml") || lowerName.endsWith(".docx") || lowerName.endsWith(".doc")) {
+  // 2. DOCX / Legacy DOC Extraction
+  if (
+    mime.includes("wordprocessingml") ||
+    mime === "application/msword" ||
+    lowerName.endsWith(".docx") ||
+    lowerName.endsWith(".doc")
+  ) {
     try {
       const res = await mammoth.extractRawText({ buffer: args.buffer });
       const text = (res.value || "").trim();
@@ -479,6 +578,20 @@ export async function extractDocumentContent(args: {
         structure,
       };
     } catch (err) {
+      if (lowerName.endsWith(".doc") || mime === "application/msword") {
+        const legacyText = extractPrintableLegacyRuns(args.buffer);
+        const pages = splitTextIntoLogicalPages(legacyText);
+        const structure = extractStructuredLegalEntities(pages, false, legacyText.length > 30 ? 0.55 : 0.15);
+        structure.warnings.push("Legacy binary .doc format detected; extracted printable text requires admin inspection before publication.");
+        return {
+          text: legacyText,
+          pages,
+          ocrApplied: false,
+          ocrConfidence: legacyText.length > 30 ? 0.55 : 0.15,
+          needsHumanReview: true,
+          structure,
+        };
+      }
       const pages: ExtractedPageEntry[] = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
       const structure = extractStructuredLegalEntities(pages, false, 0.1);
       structure.warnings.push(`DOCX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -486,9 +599,172 @@ export async function extractDocumentContent(args: {
     }
   }
 
-  // 3. Images -> OCR (§4)
+  // 2b. XLSX / Legacy XLS Spreadsheet Extraction
+  if (
+    mime.includes("spreadsheetml") ||
+    mime.includes("ms-excel") ||
+    lowerName.endsWith(".xlsx") ||
+    lowerName.endsWith(".xls")
+  ) {
+    if (lowerName.endsWith(".xlsx") || mime.includes("spreadsheetml")) {
+      try {
+        const zip = await JSZip.loadAsync(args.buffer);
+        const sharedStrings: string[] = [];
+        const ssFile = zip.file("xl/sharedStrings.xml");
+        if (ssFile) {
+          const ssXml = await ssFile.async("string");
+          const siBlocks = ssXml.match(/<si[\s\S]*?<\/si>/g) || [];
+          for (const si of siBlocks) {
+            const texts = [...si.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((m) => decodeXmlEntities(m[1]));
+            sharedStrings.push(texts.join(""));
+          }
+        }
+        const sheetNames = Object.keys(zip.files)
+          .filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(n))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+        const pages: ExtractedPageEntry[] = [];
+        for (let i = 0; i < sheetNames.length; i++) {
+          const xml = await zip.file(sheetNames[i])!.async("string");
+          const rows = xml.match(/<row[\s\S]*?<\/row>/g) || [];
+          const rowLines: string[] = [];
+          for (const row of rows) {
+            const cells = row.match(/<c[\s\S]*?<\/c>/g) || [];
+            const vals: string[] = [];
+            for (const cell of cells) {
+              const isShared = /\bt="s"/.test(cell);
+              const inlineM = cell.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>[\s\S]*?<\/is>/);
+              const valM = cell.match(/<v>([\s\S]*?)<\/v>/);
+              if (inlineM) {
+                vals.push(decodeXmlEntities(inlineM[1]).trim());
+              } else if (valM) {
+                const rawVal = valM[1].trim();
+                if (isShared) {
+                  const idx = parseInt(rawVal, 10);
+                  vals.push((sharedStrings[idx] || "").trim());
+                } else {
+                  vals.push(decodeXmlEntities(rawVal));
+                }
+              }
+            }
+            const line = vals.filter(Boolean).join(" | ").trim();
+            if (line) rowLines.push(line);
+          }
+          pages.push({
+            pageNumber: i + 1,
+            text: rowLines.join("\n"),
+            ocrApplied: false,
+            ocrConfidence: 0.95,
+            needsHumanReview: rowLines.length === 0,
+          });
+        }
+        const combinedText = pages.map((p) => `[Page ${p.pageNumber}]\n${p.text}`).join("\n\n").trim();
+        const structure = extractStructuredLegalEntities(pages, false, 0.95);
+        return {
+          text: combinedText,
+          pages,
+          ocrApplied: false,
+          ocrConfidence: 0.95,
+          needsHumanReview: combinedText.length < 15,
+          structure,
+        };
+      } catch (err) {
+        const pages: ExtractedPageEntry[] = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
+        const structure = extractStructuredLegalEntities(pages, false, 0.1);
+        structure.warnings.push(`XLSX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
+        return { text: "", pages, ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true, structure };
+      }
+    } else {
+      const legacyText = extractPrintableLegacyRuns(args.buffer);
+      const pages = splitTextIntoLogicalPages(legacyText);
+      const structure = extractStructuredLegalEntities(pages, false, legacyText.length > 20 ? 0.5 : 0.15);
+      structure.warnings.push("Legacy binary .xls format detected; extracted spreadsheet text requires admin verification.");
+      return {
+        text: legacyText,
+        pages,
+        ocrApplied: false,
+        ocrConfidence: legacyText.length > 20 ? 0.5 : 0.15,
+        needsHumanReview: true,
+        structure,
+      };
+    }
+  }
+
+  // 2c. PPTX / Legacy PPT Presentation Extraction
+  if (
+    mime.includes("presentationml") ||
+    mime.includes("ms-powerpoint") ||
+    lowerName.endsWith(".pptx") ||
+    lowerName.endsWith(".ppt")
+  ) {
+    if (lowerName.endsWith(".pptx") || mime.includes("presentationml")) {
+      try {
+        const zip = await JSZip.loadAsync(args.buffer);
+        const slideFiles = Object.keys(zip.files)
+          .filter((n) => /^ppt\/slides\/slide\d+\.xml$/i.test(n))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+        const pages: ExtractedPageEntry[] = [];
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xml = await zip.file(slideFiles[i])!.async("string");
+          const paragraphs = xml.match(/<a:p[\s\S]*?<\/a:p>/g) || [];
+          const lines: string[] = [];
+          for (const p of paragraphs) {
+            const runs = [...p.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => decodeXmlEntities(m[1]));
+            const line = runs.join("").trim();
+            if (line) lines.push(line);
+          }
+          pages.push({
+            pageNumber: i + 1,
+            text: lines.join("\n"),
+            ocrApplied: false,
+            ocrConfidence: 0.96,
+            needsHumanReview: lines.length === 0,
+          });
+        }
+        const combinedText = pages.map((p) => `[Page ${p.pageNumber}]\n${p.text}`).join("\n\n").trim();
+        const structure = extractStructuredLegalEntities(pages, false, 0.96);
+        return {
+          text: combinedText,
+          pages,
+          ocrApplied: false,
+          ocrConfidence: 0.96,
+          needsHumanReview: combinedText.length < 15,
+          structure,
+        };
+      } catch (err) {
+        const pages: ExtractedPageEntry[] = [{ pageNumber: 1, text: "", ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true }];
+        const structure = extractStructuredLegalEntities(pages, false, 0.1);
+        structure.warnings.push(`PPTX extraction failed: ${err instanceof Error ? err.message : String(err)}`);
+        return { text: "", pages, ocrApplied: false, ocrConfidence: 0.1, needsHumanReview: true, structure };
+      }
+    } else {
+      const legacyText = extractPrintableLegacyRuns(args.buffer);
+      const pages = splitTextIntoLogicalPages(legacyText);
+      const structure = extractStructuredLegalEntities(pages, false, legacyText.length > 20 ? 0.5 : 0.15);
+      structure.warnings.push("Legacy binary .ppt format detected; extracted slide text requires admin verification.");
+      return {
+        text: legacyText,
+        pages,
+        ocrApplied: false,
+        ocrConfidence: legacyText.length > 20 ? 0.5 : 0.15,
+        needsHumanReview: true,
+        structure,
+      };
+    }
+  }
+
+  // 3. Images (JPG, JPEG, PNG, TIFF, WEBP) -> OCR (§4)
   if (mime.startsWith("image/") || /\.(png|jpe?g|webp|tiff?)$/i.test(lowerName)) {
-    const ocr = await runImageOcrWithGemini(args.buffer, mime || "image/png", 1);
+    const inferredMime =
+      mime && mime !== "application/octet-stream"
+        ? mime
+        : lowerName.endsWith(".png")
+          ? "image/png"
+          : /\.tiff?$/i.test(lowerName)
+            ? "image/tiff"
+            : "image/jpeg";
+    const ocr = await runImageOcrWithGemini(args.buffer, inferredMime, 1);
     const pages: ExtractedPageEntry[] = [
       {
         pageNumber: 1,
@@ -510,7 +786,7 @@ export async function extractDocumentContent(args: {
     };
   }
 
-  // 4. HTML / TXT / JSON plain text
+  // 4. HTML / TXT / MD plain text
   const raw = args.buffer.toString("utf8");
   const cleanText = mime.includes("html") || lowerName.endsWith(".html") || lowerName.endsWith(".htm")
     ? stripHtmlClean(raw)
@@ -558,13 +834,17 @@ function splitTextIntoLogicalPages(text: string): ExtractedPageEntry[] {
 /**
  * Splits extracted pages into paragraph chunks for fast incremental BM25/concept vector indexing (§14).
  */
-export function indexSourceChunks(source: LegalSourceRecord, pages: ExtractedPageEntry[]): IndexedChunk[] {
+export function indexSourceChunks(source: LegalSourceRecord, pages?: ExtractedPageEntry[]): IndexedChunk[] {
   const version = bumpIndexVersion();
   const chunks: IndexedChunk[] = [];
+  const effectivePages: ExtractedPageEntry[] =
+    pages && pages.length > 0
+      ? pages
+      : splitTextIntoLogicalPages(source.relevantText || source.holdingOrRule || source.legalIssueSummary || "");
 
-  for (const p of pages) {
+  for (const p of effectivePages) {
     const paragraphs = p.text
-      .split(/\n{2,}|(?=\n?(?:Kwt\.?|Keeyyata|Article)\s+\d+)/i)
+      .split(/\n{2,}|(?=\n?(?:Boqonnaa|Chapter|Kutaa|Kwt\.?|Keeyyata|Keewwata|Article|አንቀጽ|\d{1,3}\))\s+)/i)
       .map((s) => s.trim())
       .filter((s) => s.length >= 15);
 
@@ -605,19 +885,49 @@ export function indexSourceChunks(source: LegalSourceRecord, pages: ExtractedPag
   return chunks;
 }
 
+registerChunkReindexer((source, pages) => {
+  indexSourceChunks(source, pages);
+});
+
+for (const preloaded of getLocalCachedLegalSources()) {
+  indexSourceChunks(preloaded);
+}
+
 function mapCategoryToSourceType(category?: LegalDocumentCategory, fallback?: LegalSourceType): LegalSourceType {
   if (fallback) return fallback;
   if (!category) return "other";
   switch (category) {
+    case "Federal Constitution":
+      return "constitution";
+    case "Federal Laws and Proclamations":
+    case "Federal Proclamations":
+    case "Oromia Regional Laws":
+      return "proclamation";
+    case "Federal Regulations":
+    case "Oromia Regional Laws and Regulations":
+    case "Oromia Regional Regulations":
+      return "regulation";
+    case "Federal Directives":
+    case "Oromia Regional Directives":
+      return "directive";
     case "Federal Supreme Court Cassation Decisions":
+    case "Federal Cassation Decisions":
       return "cassation_decision";
     case "Oromia Supreme Court Decisions":
     case "Oromia High Court Decisions":
+    case "Oromia Court Decisions":
       return "court_decision";
-    case "Federal Laws and Proclamations":
-      return "proclamation";
-    case "Oromia Regional Laws and Regulations":
-      return "regulation";
+    case "Court Judgments":
+      return "court_judgment";
+    case "Legal Textbooks":
+      return "legal_textbook";
+    case "Legal Research Papers":
+      return "research_paper";
+    case "Land Administration Documents":
+      return "land_administration";
+    case "Evidence and Legal Reference Documents":
+    case "Evidence and Procedure":
+      return "evidence_reference";
     case "Civil Code and Civil Procedure Materials":
       return "civil_code";
     case "Criminal Code and Criminal Procedure Materials":
@@ -635,12 +945,17 @@ export interface IngestUploadInput {
   issuingInstitution?: string;
   courtName?: string;
   decisionDate?: string;
+  dateEC?: string;
+  effectiveDate?: string;
+  yearOfIssuance?: number | "unknown";
   caseNumber?: string;
+  documentNumber?: string;
   proclamationNumber?: string;
   volume?: string;
   page?: string;
   legalSubject?: string;
   keywords?: string[];
+  relatedLaws?: string[];
   articleNumbers?: string[];
   verificationStatus?: "VERIFIED" | "UNVERIFIED" | "UNDER_REVIEW";
   isPublic?: boolean;
@@ -652,6 +967,7 @@ export interface IngestUploadInput {
   language?: LegalLanguage;
   officialSourceName?: string;
   officialSourceUrl?: string;
+  sourceReference?: string;
   channelHandle?: string;
   telegramPostUrl?: string;
   messageId?: string;
@@ -659,10 +975,13 @@ export interface IngestUploadInput {
   uploaderUid: string;
   uploaderRole: string;
   uploaderEmail?: string;
+  allowNewVersion?: boolean;
+  targetSourceId?: string;
+  changeNote?: string;
 }
 
 /**
- * Queues & executes asynchronous extraction, OCR, deduplication, and incremental indexing (§3, §4, §14).
+ * Queues & executes extraction, OCR, server-side file validation, deduplication, and incremental indexing.
  */
 export async function ingestUploadedDocument(
   db: Firestore | null,
@@ -672,11 +991,18 @@ export async function ingestUploadedDocument(
     throw new Error("UNAUTHORIZED: Caller lacks authorized legal knowledge uploader privileges.");
   }
 
+  if (!isAllowedUploadFile(input.fileName, input.mimeType)) {
+    throw new Error(`UNSUPPORTED_FILE_TYPE: File "${input.fileName}" (${input.mimeType}) is not an allowed legal document format.`);
+  }
+
   const buffer = input.fileBase64
     ? Buffer.from(input.fileBase64, "base64")
     : Buffer.from(input.textContent || "", "utf8");
   if (buffer.length === 0) {
     throw new Error("EMPTY_DOCUMENT: Uploaded file or text content is empty.");
+  }
+  if (buffer.length > configuredMaxUploadBytes) {
+    throw new Error(`FILE_TOO_LARGE: File exceeds configured maximum size (${Math.round(configuredMaxUploadBytes / (1024 * 1024))}MB).`);
   }
 
   const checksum = calculateSha256(buffer);
@@ -710,7 +1036,6 @@ export async function ingestUploadedDocument(
   ingestionJobs.set(jobId, job);
 
   try {
-    // Check stable Telegram key duplicate
     const tgKey = input.channelHandle && input.messageId
       ? `${input.channelHandle.replace(/^@/, "").toLowerCase()}:${input.messageId}`
       : null;
@@ -742,6 +1067,7 @@ export async function ingestUploadedDocument(
       input.jurisdiction === "oromia" || /oromia|oromiyaa|caffee/i.test(effectiveTitle + " " + (input.issuingInstitution || ""))
         ? "oromia"
         : "federal";
+    const resolvedLanguage: LegalLanguage = input.language || extraction.structure.detectedLanguage || "om";
 
     const staged = await registerOrGetIngestedSource(db, {
       title: effectiveTitle,
@@ -751,10 +1077,12 @@ export async function ingestUploadedDocument(
       issuingInstitution:
         input.issuingInstitution?.trim() ||
         extraction.structure.courtName ||
-        (resolvedJurisdiction === "oromia" ? "Oromia Regional Institution" : "FDRE Federal Institution"),
+        "unknown",
       courtName: input.courtName || extraction.structure.courtName,
+      documentNumber: input.documentNumber || input.proclamationNumber || input.caseNumber || extraction.structure.caseNumber || "unknown",
       proclamationNumber: input.proclamationNumber,
       decisionNumber: input.caseNumber || extraction.structure.caseNumber,
+      yearOfIssuance: input.yearOfIssuance ?? "unknown",
       volume: input.volume,
       page: input.page || (extraction.pages.length > 0 ? `1-${extraction.pages.length}` : undefined),
       articleNumbers:
@@ -762,6 +1090,7 @@ export async function ingestUploadedDocument(
           ? input.articleNumbers
           : extraction.structure.relevantArticles,
       keywords: [...new Set([...(input.keywords || []), ...extraction.structure.legalIssues])],
+      relatedLaws: input.relatedLaws || extraction.structure.applicableLaw || [],
       legalIssueSummary:
         input.legalSubject?.trim() ||
         extraction.structure.facts?.slice(0, 320) ||
@@ -771,17 +1100,21 @@ export async function ingestUploadedDocument(
         extraction.structure.holdingAndFinalOrder?.slice(0, 500) ||
         extraction.text.slice(0, 500) ||
         effectiveTitle,
-      relevantText: extraction.text.slice(0, 120_000),
-      language: input.language || "om",
+      relevantText: extraction.text.slice(0, 180_000),
+      sections: extraction.structure.sections,
+      language: resolvedLanguage,
       fileName: job.fileName,
       fileMimeType: job.mimeType,
       sha256Checksum: checksum,
       fileSizeBytes: buffer.length,
-      dateGC: input.decisionDate || extraction.structure.decisionDate,
+      dateEC: input.dateEC || "unknown",
+      dateGC: input.decisionDate || extraction.structure.decisionDate || "unknown",
+      effectiveDate: input.effectiveDate || input.decisionDate || extraction.structure.decisionDate || "unknown",
       originalDateTime: input.originalDateTime,
       importDate: now,
       officialSourceName: input.officialSourceName || (input.channelHandle ? `Telegram @${input.channelHandle.replace(/^@/, "")}` : undefined),
       officialSourceUrl: input.officialSourceUrl || input.telegramPostUrl,
+      sourceReference: input.sourceReference || input.officialSourceName || job.fileName,
       channelHandle: input.channelHandle,
       telegramPostUrl: input.telegramPostUrl,
       messageId: input.messageId,
@@ -795,6 +1128,9 @@ export async function ingestUploadedDocument(
       uploaderUid: input.uploaderUid,
       uploaderRole: input.uploaderRole,
       uploaderEmail: input.uploaderEmail,
+      allowNewVersion: input.allowNewVersion,
+      targetSourceId: input.targetSourceId,
+      changeNote: input.changeNote,
     });
 
     if (staged.duplicate) {
@@ -809,6 +1145,7 @@ export async function ingestUploadedDocument(
     const storagePath = await persistBinaryOutOfFirestore(staged.sourceId, job.fileName, job.mimeType, buffer);
     if (staged.record) {
       staged.record.documentStoragePath = storagePath;
+      staged.record.originalFileReference = storagePath;
       const chunks = indexSourceChunks(staged.record, extraction.pages);
       job.chunkCount = chunks.length;
       job.indexVersion = currentIndexVersion;

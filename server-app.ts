@@ -8930,12 +8930,20 @@ async function startTelegramBotEngine(options: { forcePolling?: boolean; isBoot?
     });
     console.log('[Telegram Engine] Webhook cleared. Launching Telegraf long-polling listener...');
 
-    pollingConflictCount = 0;
+    if (forcePolling) {
+      pollingConflictCount = 0;
+    }
+    const pollingStableTimer = setTimeout(() => {
+      if (isTelegramPollingActive) {
+        pollingConflictCount = 0;
+      }
+    }, 30000);
 
     botInstance.launch({
       dropPendingUpdates: false,
       allowedUpdates: [...TELEGRAM_ALLOWED_UPDATES]
     }).catch((err: any) => {
+      clearTimeout(pollingStableTimer);
       const errMsg = redactTelegramSecrets(err?.message || String(err));
       const isConflict = errMsg.includes('409') || errMsg.includes('Conflict') || errMsg.includes('getUpdates');
 
@@ -8952,8 +8960,9 @@ async function startTelegramBotEngine(options: { forcePolling?: boolean; isBoot?
       isTelegramPollingActive = false;
       telegramBotMode = 'stopped';
 
-      // Retry gently only up to 3 times if no webhook was configured
+      // Retry with exponential backoff up to 3 times if no webhook was configured
       if (!isServerlessRuntime() && pollingConflictCount < 3) {
+        const backoffMs = 15000 * Math.pow(2, Math.max(0, pollingConflictCount - 1));
         setTimeout(async () => {
           if (!isTelegramPollingActive && !isBotLaunching && botInstance) {
             const latestInfo = await botInstance.telegram.getWebhookInfo().catch(() => null);
@@ -8962,10 +8971,10 @@ async function startTelegramBotEngine(options: { forcePolling?: boolean; isBoot?
               telegramLastError = null;
               return;
             }
-            console.log('[Telegram Engine] Retrying long-polling listener connection...');
+            console.log(`[Telegram Engine] Retrying long-polling listener connection (backoff ${backoffMs}ms)...`);
             startTelegramBotEngine().catch(() => {});
           }
-        }, 15000);
+        }, backoffMs);
       }
     });
 
@@ -9692,7 +9701,7 @@ Gaaffii seeraa ykn lakkoofsa labsii (fkn: 1156/2019) kallattiin barreessaa ergaa
   const handleTelegramTextQuery = async (
     ctx: any,
     rawText: string,
-    updateType: 'text' | 'edited_message'
+    updateType: 'text' | 'edited_message' | 'photo' | 'document' | 'voice'
   ) => {
     const userQuery = String(rawText ?? '')
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
@@ -9728,8 +9737,8 @@ Gaaffii seeraa ykn lakkoofsa labsii (fkn: 1156/2019) kallattiin barreessaa ergaa
       const faqLang = language === 'am' || language === 'en' ? language : 'om';
       const faqResult = matchTelegramFaqProclamations(userQuery, { lang: faqLang, limit: 4 });
 
-      // Instant FAQ Auto-Responder for keyword / proclamation link requests (e.g., "1156/2019", "labor proclamation", "faq")
-      if (faqResult.isDirectFaqLookup && faqResult.matches.length > 0) {
+      // Instant FAQ Auto-Responder ONLY for direct text lookups (never hijack photo/document/voice OCR analysis)
+      if ((updateType === 'text' || updateType === 'edited_message') && faqResult.isDirectFaqLookup && faqResult.matches.length > 0) {
         const faqReplyText = formatTelegramFaqAutoReply(faqResult, faqLang);
         const inlineButtons = faqResult.matches.slice(0, 3).map((m) => [
           {
@@ -9923,8 +9932,16 @@ Structure (use plain-text headings in ${languageName}):
       }
 
       if (!answer) {
+        const localSynth = synthesizeAuthoritativeLegalAnswer({
+          prompt: userQuery,
+          language: faqLang,
+          targets: [faqLang],
+          noBillingMode: true,
+        });
         const archiveSnippets = archiveGrounding || fastGrounding;
-        if (archiveSnippets) {
+        if (localSynth.hasVerifiedEvidence && localSynth.text.trim()) {
+          answer = appendTelegramDisclaimer(telegramTrimAtBoundary(localSynth.text, 3500), language);
+        } else if (archiveSnippets) {
           const noticeHeader = language === 'am'
             ? '⚠️ የAI ትንተና ሞዴል ለጊዜው ከፍተኛ ጫና ወይም ኮታ ላይ ስለሆነ ከተረጋገጠው የሕግ ማህደር የተገኙ ቀጥተኛ ምንጮች ከዚህ በታች ቀርበዋል፡'
             : language === 'en'
@@ -10005,10 +10022,23 @@ Structure (use plain-text headings in ${languageName}):
     }
   };
 
-  botInstance.on('text', async (ctx, next) => {
-    const rawText = String(ctx.message?.text ?? '');
-    if (rawText.trim().startsWith('/')) {
-      await next();
+  botInstance.on('text', async (ctx) => {
+    const rawText = String(ctx.message?.text ?? '').trim();
+    if (rawText.startsWith('/')) {
+      const askMatch = rawText.match(/^\/ask(?:@\w+)?(?:\s+([\s\S]+))?$/i);
+      if (askMatch) {
+        const question = (askMatch[1] || '').trim();
+        if (!question) {
+          await safeTelegramReply(ctx, 'Maaloo gaaffii seeraa keessan /ask booda barreessaa (Fkn: /ask Mirga hojjetaa).');
+          return;
+        }
+        await handleTelegramTextQuery(ctx, question, 'text');
+        return;
+      }
+      await safeTelegramReply(
+        ctx,
+        'Ajajni kun hin beekamne. Ajajoota jiran arguuf /commands barreessaa ykn gaaffii seeraa keessan kallattiin barreessaa ergaa.'
+      );
       return;
     }
     await handleTelegramTextQuery(ctx, rawText, 'text');
@@ -12985,8 +13015,48 @@ async function setupServer() {
       console.error('[Server] Vite middleware initialization failed:', err);
     });
 
+    const getActiveViteBrowserHash = async (): Promise<string> => {
+      try {
+        const vite = await viteReadyPromise;
+        const mod = await vite.moduleGraph.getModuleByUrl('/src/main.tsx');
+        const cachedCode = mod?.transformResult?.code;
+        const code = cachedCode || (await vite.transformRequest('/src/main.tsx'))?.code || '';
+        const match = code.match(/\/node_modules\/\.vite\/deps\/(?:react|react-dom_client)\.js\?v=([a-zA-Z0-9_-]+)/);
+        if (match?.[1]) {
+          return match[1];
+        }
+        const envOptHash = (vite as any)?.environments?.client?.depsOptimizer?.metadata?.browserHash;
+        if (typeof envOptHash === 'string' && envOptHash) {
+          return envOptHash;
+        }
+        const legacyOptHash = (vite as any)?._optimizeDepsMetadata?.browserHash;
+        if (typeof legacyOptHash === 'string' && legacyOptHash) {
+          return legacyOptHash;
+        }
+      } catch {
+        // Fallback to metadata file below
+      }
+      try {
+        const metaPath = path.join(projectRoot, 'node_modules', '.vite', 'deps', '_metadata.json');
+        if (!fs.existsSync(metaPath)) return '';
+        const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+        return typeof parsed?.browserHash === 'string' ? parsed.browserHash : '';
+      } catch {
+        return '';
+      }
+    };
+
+    app.get('/__seera_vite_hash', async (_req: Request, res: Response) => {
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+      });
+      res.json({ browserHash: await getActiveViteBrowserHash() });
+    });
+
     app.use(async (req: Request, res: Response, next) => {
-      if (req.path.startsWith('/api/') || req.path === '/live' || req.path === '/kiosk-ws') {
+      if (req.path.startsWith('/api/') || req.path === '/live' || req.path === '/kiosk-ws' || req.path === '/__seera_vite_hash') {
         return next();
       }
       try {
@@ -13002,6 +13072,13 @@ async function setupServer() {
         const vite = await viteReadyPromise;
         let template = fs.readFileSync(path.resolve(projectRoot, 'index.html'), 'utf-8');
         template = await vite.transformIndexHtml(url, template);
+        const browserHash = await getActiveViteBrowserHash();
+        if (browserHash && template.includes('</head>')) {
+          template = template.replace(
+            '</head>',
+            `  <meta name="seera-vite-hash" content="${browserHash}" />\n  </head>`
+          );
+        }
         res.status(200).set({
           'Content-Type': 'text/html',
           'Cache-Control': 'no-cache, no-store, must-revalidate',
