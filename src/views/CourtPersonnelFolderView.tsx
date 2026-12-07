@@ -7,6 +7,7 @@ import { JudicialExpertToolsView } from './JudicialExpertToolsView';
 import { CourtScheduleView } from './CourtScheduleView';
 import { safeLazy } from '../utils/lazy';
 const CassationLibraryView = safeLazy(() => import('./CassationLibraryView'), 'CassationLibraryView');
+const UunkaaMurtiiView = safeLazy(() => import('./UunkaaMurtiiView'), 'UunkaaMurtiiView');
 import { RestrictedAccessView } from '../components/RestrictedAccessView';
 import { CourtTranscriptD3Chart } from '../components/CourtTranscriptD3Chart';
 import { LitigationLifecycleWorkflowManager } from '../components/LitigationLifecycleWorkflowManager';
@@ -28,7 +29,7 @@ interface CourtPersonnelFolderViewProps {
   initialLevel?: 'first' | 'high' | 'cassation';
 }
 
-type CourtFolderTab = 'court_ai_dashboard' | 'court_modules' | 'overview' | 'folders_explorer' | 'folder_user_guide' | 'litigation_workflow' | 'judge_work' | 'first_instance' | 'high_court' | 'cassation' | 'calendar' | 'research';
+type CourtFolderTab = 'court_ai_dashboard' | 'court_modules' | 'overview' | 'folders_explorer' | 'uunkaa_murtii' | 'folder_user_guide' | 'litigation_workflow' | 'judge_work' | 'first_instance' | 'high_court' | 'cassation' | 'calendar' | 'research';
 
 export const CourtPersonnelFolderView: React.FC<CourtPersonnelFolderViewProps> = ({
   currentLang,
@@ -161,6 +162,7 @@ export const CourtPersonnelFolderView: React.FC<CourtPersonnelFolderViewProps> =
             { id: 'overview' as CourtFolderTab, label: currentLang === 'om' ? '📊 Waliigala & Moduloota (6)' : currentLang === 'am' ? '📊 ማጠቃለያ & ሞጁሎች' : '📊 Overview & Modules (6)', emoji: '🏛️' },
             { id: 'litigation_workflow' as CourtFolderTab, label: currentLang === 'om' ? '⚖️ Galmee, Mormii & Waamicha' : 'የክስ አቀባበል እና መጥሪያ', emoji: '⚖️' },
             { id: 'folders_explorer' as CourtFolderTab, label: currentLang === 'om' ? '📂 Fooldara & Sanadoota' : 'ማህደሮች እና ሰነዶች', emoji: '📂' },
+            { id: 'uunkaa_murtii' as CourtFolderTab, label: currentLang === 'om' ? '📁 Uunkaa Murtii' : '📁 Uunkaa Murtii', emoji: '⚖️' },
             { id: 'judge_work' as CourtFolderTab, label: currentLang === 'om' ? '⚖️ Hojii Abbaa Seeraa' : 'የዳኛ ሥራ', emoji: '⚖️' },
             { id: 'first_instance' as CourtFolderTab, label: currentLang === 'om' ? '🏛️ Sadarkaa Jalqabaa' : 'የመጀመሪያ ደረጃ', emoji: '🏛️' },
             { id: 'high_court' as CourtFolderTab, label: currentLang === 'om' ? '🏢 Mana Murtii Olaanaa' : 'ከፍተኛ ፍርድ ቤት', emoji: '🏢' },
@@ -296,6 +298,14 @@ export const CourtPersonnelFolderView: React.FC<CourtPersonnelFolderViewProps> =
               />
             </div>
           )}
+
+        {activeFolderTab === 'uunkaa_murtii' && (
+          <div className="animate-in fade-in duration-200">
+            <React.Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Uunkaa Murtii...</div>}>
+              <UunkaaMurtiiView currentLang={currentLang} />
+            </React.Suspense>
+          </div>
+        )}
 
         {activeFolderTab === 'folder_user_guide' && (
           <div className="animate-in fade-in duration-200">

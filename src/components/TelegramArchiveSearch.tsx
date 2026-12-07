@@ -37,6 +37,8 @@ import {
   storeTelegramLegalContentInFirestore
 } from '../services/telegramLegalService';
 import { MasterLegalFile, MASTER_FILES, generateMasterFiles } from '../data/telegramMasterArchive';
+import { RecentSearches } from './RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 export type { MasterLegalFile };
 export { MASTER_FILES, generateMasterFiles };
 
@@ -119,6 +121,20 @@ export const TelegramArchiveSearch: React.FC<TelegramArchiveSearchProps> = ({ la
       return matchesCat && matchesQ;
     });
   }, [combinedFiles, query, selectedCategory, langKey]);
+
+  React.useEffect(() => {
+    if (activeTabMode !== 'files') return;
+    const trimmed = query.trim();
+    if (trimmed.length < 3) return;
+    const timer = setTimeout(() => {
+      saveRecentSearch(trimmed, 'telegram', {
+        resultCount: filteredFiles.length,
+        itemType: 'inquiry',
+        tab: 'telegramArchive',
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [query, activeTabMode, filteredFiles.length]);
 
   // 1. Download as Microsoft Word (.doc)
   const downloadAsWord = (file: MasterLegalFile) => {
@@ -562,6 +578,20 @@ Hubannoo fi Qorannoo Seeraa MMWF fi Oromiyaa
           </div>
         </div>
 
+        <RecentSearches
+          currentLang={language as any}
+          categories={['telegram', 'documents', 'cassation']}
+          mode="under-search"
+          maxDisplay={6}
+          onSelectSearch={(q) => setQuery(q)}
+          onSelectItem={(entry) => {
+            if (entry.documentId) {
+              const match = combinedFiles.find((f) => f.id === entry.documentId);
+              if (match) setActiveModalFile(match);
+            }
+          }}
+        />
+
         {/* Results summary line */}
         <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800">
           <span>
@@ -581,7 +611,16 @@ Hubannoo fi Qorannoo Seeraa MMWF fi Oromiyaa
           return (
             <div
               key={file.id}
-              onClick={() => setActiveModalFile(file)}
+              onClick={() => {
+                saveRecentSearch(file.fileNumber || file.title[langKey], 'documents', {
+                  itemType: 'document',
+                  documentId: file.id,
+                  title: `Galmee #${file.fileNumber} — ${file.title[langKey]}`,
+                  sourceType: 'telegram',
+                  tab: 'telegramArchive',
+                });
+                setActiveModalFile(file);
+              }}
               className="bg-slate-900 border border-slate-800 hover:border-amber-400/60 rounded-xl p-4 shadow-sm transition-all flex items-center justify-between gap-4 cursor-pointer group"
             >
               <div className="flex items-center gap-3">

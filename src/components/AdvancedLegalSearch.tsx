@@ -26,6 +26,8 @@ import {
   LiveGroundingWebSource
 } from '../types/legalAnswer';
 import { searchSEERAAILegalSources } from '../services/legalAnswerClient';
+import { saveRecentSearch } from '../services/storage';
+import { RecentSearches } from './RecentSearches';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AdvancedLegalSearchProps {
@@ -112,6 +114,13 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
         setLiveGroundingSources(response.liveGroundingSources || []);
         setLiveSearchQueries(response.liveSearchQueries || []);
         setLiveAmendmentSummary(response.liveAmendmentSummary || null);
+        if (searchText.trim().length >= 2) {
+          saveRecentSearch(searchText.trim(), 'legislation', {
+            resultCount: response.results.length,
+            itemType: 'inquiry',
+            tab: 'legislation',
+          });
+        }
       } else {
         setError('Search failed. Please try again.');
       }
@@ -219,10 +228,16 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
 
               <div className="h-6 w-px bg-slate-800 hidden sm:block" />
 
-              <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-500">
-                <History className="w-3.5 h-3.5" />
-                <span>Recent: Constitutional Law, Land Rights...</span>
-              </div>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-slate-400">
+                <History className="w-3.5 h-3.5 text-amber-400/80" />
+                <span>
+                  {currentLang === 'om'
+                    ? 'Barbaadaawwan dhihoo localStorage keessatti kuufamu'
+                    : currentLang === 'am'
+                    ? 'የቅርብ ጊዜ ፍለጋዎች በlocalStorage ይቀመጣሉ'
+                    : 'Recent inquiries & documents saved locally'}
+                </span>
+              </span>
             </div>
 
             {/* Live Grounding Toggle */}
@@ -275,6 +290,18 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
             </div>
           </div>
         </form>
+
+        <RecentSearches
+          currentLang={currentLang}
+          categories={['legislation', 'documents', 'explain_law', 'cassation']}
+          mode="under-search"
+          maxDisplay={8}
+          showEmpty={true}
+          onSelectSearch={(selectedQuery) => {
+            setQuery(selectedQuery);
+            void executeSearch(selectedQuery, liveGrounding);
+          }}
+        />
 
         {/* Filters Panel */}
         <AnimatePresence>
@@ -510,7 +537,22 @@ export const AdvancedLegalSearch: React.FC<AdvancedLegalSearchProps> = ({
                 className={`bg-slate-900 border rounded-2xl p-5 flex flex-col justify-between gap-4 group transition-all cursor-pointer shadow-lg hover:shadow-amber-500/5 ${
                   res.isLiveGrounded ? 'border-cyan-500/40' : 'border-slate-800'
                 }`}
-                onClick={() => onSelectResult?.(res)}
+                onClick={() => {
+                  const docTitle = res.titleOm || res.titleAm || res.titleEn || res.title;
+                  saveRecentSearch(
+                    res.proclamationNumber || res.decisionNumber || docTitle || res.id,
+                    'documents',
+                    {
+                      itemType: 'document',
+                      documentId: res.id,
+                      title: docTitle,
+                      sourceType: res.sourceType,
+                      jurisdiction: res.jurisdiction,
+                      tab: 'legislation',
+                    }
+                  );
+                  onSelectResult?.(res);
+                }}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">

@@ -28,6 +28,8 @@ import { Share, GraduationCap, ClipboardList, Search, Sparkles } from 'lucide-re
 import { AdvancedLegalSearch } from '../components/AdvancedLegalSearch';
 import { HighlightText } from '../components/HighlightText';
 import { LegalKnowledgeBaseManagement } from '../components/LegalKnowledgeBaseManagement';
+import { RecentSearches } from '../components/RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 
 interface LegislationRepositoryViewProps {
   currentLang: Language;
@@ -115,6 +117,20 @@ export const LegislationRepositoryView: React.FC<LegislationRepositoryViewProps>
       selectedCategory
     );
   }, [searchQuery, selectedJurisdiction, selectedType, selectedCategory]);
+
+  useEffect(() => {
+    if (activeSubTab !== 'all_laws') return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 3) return;
+    const timer = setTimeout(() => {
+      saveRecentSearch(trimmed, 'legislation', {
+        resultCount: items.length,
+        itemType: 'inquiry',
+        tab: 'legislation',
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searchQuery, activeSubTab, items.length]);
 
   const refreshData = () => {
     setStats(getLegislationSyncStats());
@@ -824,6 +840,20 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
               </button>
             </div>
 
+            <RecentSearches
+              currentLang={currentLang}
+              categories={['legislation', 'documents', 'explain_law']}
+              mode="under-search"
+              maxDisplay={6}
+              onSelectSearch={(q) => setSearchQuery(q)}
+              onSelectItem={(entry) => {
+                if (entry.documentId) {
+                  const found = items.find((i) => i.id === entry.documentId);
+                  if (found) setExpandedEnactmentId(found.id);
+                }
+              }}
+            />
+
             {/* Filters Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Jurisdiction Filter */}
@@ -974,7 +1004,20 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
 
                           <button
                             type="button"
-                            onClick={() => setExpandedEnactmentId(isExpanded ? null : item.id)}
+                            onClick={() => {
+                              const nextId = isExpanded ? null : item.id;
+                              setExpandedEnactmentId(nextId);
+                              if (nextId) {
+                                saveRecentSearch(item.number, 'documents', {
+                                  itemType: 'document',
+                                  documentId: item.id,
+                                  title: `${item.number} — ${item.title[currentLang] || item.title.om}`,
+                                  sourceType: item.type,
+                                  jurisdiction: item.jurisdiction,
+                                  tab: 'legislation',
+                                });
+                              }
+                            }}
                             className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
                           >
                             <span>{isExpanded ? 'Cufi 🔼' : 'Bal\'inaan Dubbisi 🔽'}</span>

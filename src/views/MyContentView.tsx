@@ -62,7 +62,9 @@ import {
   addTagsToDocument,
   removeTagFromDocument,
   uploadFileToFirebaseStorage,
+  saveRecentSearch,
 } from '../services/storage';
+import { RecentSearches } from '../components/RecentSearches';
 import { extractDocumentPreservingLanguage } from '../services/documentExtractionService';
 import { extractDocumentMetadata } from '../services/api';
 import { auth } from '../services/firebase';
@@ -348,6 +350,19 @@ export const MyContentView: React.FC<MyContentViewProps> = ({ currentLang, onOpe
     // Check reminders when docs change
     checkUpcomingHearings();
   }, [docs]);
+
+  useEffect(() => {
+    if (activeSubTab !== 'documents') return;
+    const trimmed = search.trim();
+    if (trimmed.length < 3) return;
+    const timer = setTimeout(() => {
+      saveRecentSearch(trimmed, 'documents', {
+        itemType: 'inquiry',
+        tab: 'myContent',
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [search, activeSubTab]);
 
   const checkUpcomingHearings = () => {
     const now = new Date();
@@ -1001,6 +1016,12 @@ END:VCALENDAR`;
     if (action === 'view') {
       setDocSearchQuery(search.trim());
       setSelectedDoc(doc);
+      saveRecentSearch(doc.title, 'documents', {
+        itemType: 'document',
+        documentId: doc.id,
+        title: doc.title,
+        tab: 'myContent',
+      });
       if (onOpenDoc) onOpenDoc(doc);
     } else if (action === 'edit') {
       setEditingDoc(doc);
@@ -1014,6 +1035,12 @@ END:VCALENDAR`;
       setVersionModalDoc(doc);
     } else if (action === 'preview') {
       setPreviewDoc(doc);
+      saveRecentSearch(doc.title, 'documents', {
+        itemType: 'document',
+        documentId: doc.id,
+        title: doc.title,
+        tab: 'myContent',
+      });
     }
   };
 
@@ -1033,6 +1060,12 @@ END:VCALENDAR`;
 
         if (targetAction === 'view') {
           setSelectedDoc(targetDoc);
+          saveRecentSearch(targetDoc.title, 'documents', {
+            itemType: 'document',
+            documentId: targetDoc.id,
+            title: targetDoc.title,
+            tab: 'myContent',
+          });
           if (onOpenDoc) onOpenDoc(targetDoc);
         } else if (targetAction === 'edit') {
           setEditingDoc(targetDoc);
@@ -1046,6 +1079,12 @@ END:VCALENDAR`;
           setVersionModalDoc(targetDoc);
         } else if (targetAction === 'preview') {
           setPreviewDoc(targetDoc);
+          saveRecentSearch(targetDoc.title, 'documents', {
+            itemType: 'document',
+            documentId: targetDoc.id,
+            title: targetDoc.title,
+            tab: 'myContent',
+          });
         }
       } else {
         setBiometricPromptError(
@@ -1943,6 +1982,25 @@ END:VCALENDAR`;
             </div>
           )}
         </div>
+
+        {activeSubTab === 'documents' && (
+          <RecentSearches
+            currentLang={currentLang}
+            category="documents"
+            mode="under-search"
+            maxDisplay={6}
+            onSelectSearch={(q) => setSearch(q)}
+            onSelectItem={(entry) => {
+              if (entry.itemType === 'document' && entry.documentId) {
+                const match = docs.find((d) => d.id === entry.documentId);
+                if (match) {
+                  setSearch('');
+                  void executeWithBiometricCheck(match, 'view');
+                }
+              }
+            }}
+          />
+        )}
 
         {activeSubTab === 'documents' && (
           <>

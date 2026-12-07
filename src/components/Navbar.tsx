@@ -273,6 +273,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       emoji: '⚖️',
     },
     {
+      id: 'uunkaaMurtii',
+      label: currentLang === 'om' ? '📁 Uunkaa Murtii' : currentLang === 'am' ? '📁 Uunkaa Murtii (የፍርድ ቅጽ)' : '📁 Uunkaa Murtii',
+      emoji: '⚖️',
+    },
+    {
       id: 'inquiryAnalytics',
       label: currentLang === 'om' ? '📊 Xiinxala Gaaffilee' : currentLang === 'am' ? '📊 የጥያቄዎች ትንተና' : '📊 Inquiry Analytics',
       emoji: '📊',
@@ -295,6 +300,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     : isPracticeUser
     ? [
         { id: 'courtPractice', label: currentLang === 'om' ? '📁 Shaakala Mana Murtii' : '📁 የፍርድ ቤት ልምምድ', emoji: '🏛️' },
+        { id: 'uunkaaMurtii', label: currentLang === 'om' ? '📁 Uunkaa Murtii' : '📁 Uunkaa Murtii', emoji: '⚖️' },
         { id: 'meeting', label: currentLang === 'om' ? '📹 Viidiyoo Konfiraansii' : currentLang === 'am' ? '📹 ቪዲዮ ኮንፈረንስ' : '📹 Video Conference', emoji: '📹' },
         { id: 'profile', label: currentLang === 'om' ? 'Profaayilii' : 'መገለጫ', emoji: '👤' },
         { id: 'settings', label: t.nav.settings, emoji: '⚙️' }

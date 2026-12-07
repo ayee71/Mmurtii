@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { fetchTelegramChannelFeed } from '../services/telegramLegalHarvesterService';
 import { onTelegramLiveFeedUpdated } from '../services/telegramLiveFeedSync';
+import { RecentSearches } from '../components/RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 import {
   DailyLegalWisdomCard,
   decodeLegalWisdomFromUrl,
@@ -471,6 +473,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     (queryOverride?: string) => {
       const query = (queryOverride ?? quickLegalQuery).trim();
       if (!query) return;
+      saveRecentSearch(query, 'explain_law', {
+        itemType: 'inquiry',
+        tab: 'explainLaw',
+      });
       try {
         localStorage.setItem('seera_ai_output_selection_mode', quickOutputMode);
       } catch {
@@ -826,6 +832,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
         border: 'border-amber-500/50',
       },
       {
+        id: 'uunkaaMurtii',
+        title: isAm
+          ? '📁 Uunkaa Murtii (የፍርድ እና የቅጣት ስሌት ቅጽ)'
+          : isEn
+            ? '📁 Uunkaa Murtii (Judgment & Penalty Form)'
+            : '📁 Uunkaa Murtii (Mana Murtii Aanaa Doobbaa)',
+        subtitle: isAm
+          ? 'የፍርድ መስጫ ቅጽ፣ የናሙና ውሳኔዎች ማከማቻ፣ የቅጣት ስሌት እና OCR'
+          : isEn
+            ? 'Judgment form, sample judgment formats, fine calculator, OCR & print/PDF'
+            : 'Uunkaa Murtii, fakkeenya bifa murtii itti laatamu dabaluu, shallaggii adabbii & OCR',
+        icon: <Layout className="h-6 w-6 text-rose-400" aria-hidden="true" />,
+        action: () => onNavigate('uunkaaMurtii'),
+        border: 'border-rose-500/50 bg-gradient-to-r from-rose-950/30 via-slate-900 to-slate-950',
+      },
+      {
         id: 'templates',
         title: isAm
           ? 'የተዘጋጁ የሕግ ሰነዶችና ቅጾች'
@@ -1018,6 +1040,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
           ))}
         </div>
+
+        <RecentSearches
+          currentLang={currentLang}
+          categories={['explain_law', 'legislation', 'documents', 'cassation']}
+          mode="under-search"
+          maxDisplay={6}
+          onSelectSearch={(q) => {
+            setQuickLegalQuery(q);
+            handleSubmitQuickLegalQuery(q);
+          }}
+        />
       </section>
 
       {/* Primary navigation cards */}

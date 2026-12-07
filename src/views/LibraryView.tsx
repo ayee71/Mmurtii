@@ -3,6 +3,8 @@ import { Language, translations } from '../i18n/translations';
 import { searchLegislationRepository } from '../services/legislationSyncService';
 import { searchLegalDocuments, cleanRagChunk, formatRagResultsToEssay } from '../services/ragService';
 import { HighlightText } from '../components/HighlightText';
+import { RecentSearches } from '../components/RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 import { Search, X, Sparkles, MessageSquare, BookOpen, Layers, RefreshCw, ChevronRight, FileText } from 'lucide-react';
 
 interface LibraryViewProps {
@@ -22,14 +24,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
   const [isAiSearching, setIsAiSearching] = useState(false);
   const [telegramExpandedIndex, setTelegramExpandedIndex] = useState<number | null>(null);
 
-  const handleTelegramAiSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const handleTelegramAiSearch = async (queryOverride?: string) => {
+    const activeQuery = (queryOverride ?? searchQuery).trim();
+    if (!activeQuery) return;
     setIsAiSearching(true);
     setTelegramResults([]);
     try {
       // Query the synchronized Telegram legal channel archive using the existing backend RAG service
-      const results = await searchLegalDocuments(searchQuery, 10);
+      const results = await searchLegalDocuments(activeQuery, 10);
       setTelegramResults(results);
+      saveRecentSearch(activeQuery, 'telegram', {
+        resultCount: results.length,
+        itemType: 'inquiry',
+        tab: 'library',
+      });
     } catch (err) {
       console.error('Telegram AI Search failed:', err);
     } finally {
@@ -97,6 +105,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
     if (!searchQuery.trim()) return [];
     return searchLegislationRepository(searchQuery);
   }, [searchQuery]);
+
+  React.useEffect(() => {
+    if (activeSearchType !== 'legislation') return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 3) return;
+    const timer = setTimeout(() => {
+      saveRecentSearch(trimmed, 'legislation', {
+        resultCount: searchResults.length,
+        itemType: 'inquiry',
+        tab: 'library',
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searchQuery, activeSearchType, searchResults.length]);
 
   return (
     <div className="space-y-6">
@@ -197,7 +219,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
             {activeSearchType === 'telegram' && (
               <button
                 type="button"
-                onClick={handleTelegramAiSearch}
+                onClick={() => void handleTelegramAiSearch()}
                 disabled={isAiSearching || !searchQuery.trim()}
                 className="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white disabled:opacity-50 transition-all cursor-pointer"
                 title="AI Search"
@@ -235,7 +257,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
               type="button"
               onClick={() => {
                 setSearchQuery(tag);
-                if (activeSearchType === 'telegram') setTimeout(handleTelegramAiSearch, 100);
+                if (activeSearchType === 'telegram') setTimeout(() => void handleTelegramAiSearch(tag), 100);
               }}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-mono font-medium transition-all cursor-pointer border ${
                 searchQuery.toLowerCase() === tag.toLowerCase()
@@ -247,6 +269,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
             </button>
           ))}
         </div>
+
+        <RecentSearches
+          currentLang={currentLang}
+          categories={['legislation', 'telegram', 'documents', 'explain_law']}
+          mode="under-search"
+          maxDisplay={6}
+          onSelectSearch={(q) => {
+            setSearchQuery(q);
+            if (activeSearchType === 'telegram') {
+              void handleTelegramAiSearch(q);
+            }
+          }}
+          onSelectItem={(entry) => {
+            if (entry.documentId) {
+              setExpandedId(entry.documentId);
+            }
+          }}
+        />
       </div>
 
       {/* Search Results Display */}
@@ -429,7 +469,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ currentLang, onNavigat
 
                       <button
                         type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                        onClick={() => {
+                          const nextId = isExpanded ? null : item.id;
+                          setExpandedId(nextId);
+                          if (nextId) {
+                            saveRecentSearch(item.number, 'documents', {
+                              itemType: 'document',
+                              documentId: item.id,
+                              title: `${item.number} — ${titleText}`,
+                              sourceType: item.type,
+                              jurisdiction: item.jurisdiction,
+                              tab: 'library',
+                            });
+                          }
+                        }}
                         className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shrink-0"
                       >
                         {isExpanded ? 'Cufi 🔼' : 'Ilaali 🔽'}

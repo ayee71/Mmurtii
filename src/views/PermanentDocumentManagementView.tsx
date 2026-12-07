@@ -48,6 +48,8 @@ import {
   type UploadLegalIngestionPayload,
 } from '../services/permanentLegalDocumentService';
 import type { IngestionJobRecord, LegalDocumentCategory } from '../types/legalAnswer';
+import { RecentSearches } from '../components/RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 
 interface PermanentDocumentManagementViewProps {
   currentLang: Language;
@@ -252,6 +254,11 @@ export const PermanentDocumentManagementView: React.FC<PermanentDocumentManageme
         verificationFilter: 'all',
       });
       setSemanticSearchResults(res.results || []);
+      saveRecentSearch(searchQuery.trim(), 'documents', {
+        resultCount: (res.results || []).length,
+        itemType: 'inquiry',
+        tab: 'permanentDocuments',
+      });
     } catch (err: any) {
       setBanner({ text: err?.message || 'Search failed', type: 'error' });
     } finally {
@@ -419,6 +426,14 @@ export const PermanentDocumentManagementView: React.FC<PermanentDocumentManageme
 
   const openDocumentPreview = async (doc: PermanentLegalDocument) => {
     setPreviewDoc(doc);
+    saveRecentSearch(doc.documentNumber || doc.proclamationNumber || doc.title || doc.id, 'documents', {
+      itemType: 'document',
+      documentId: doc.id,
+      title: doc.title,
+      sourceType: doc.sourceType,
+      jurisdiction: doc.jurisdiction,
+      tab: 'permanentDocuments',
+    });
     setEditingText(doc.relevantText || '');
     setEditingTitle(doc.title || '');
     setEditingDocNo(doc.documentNumber || doc.proclamationNumber || '');
@@ -711,6 +726,21 @@ export const PermanentDocumentManagementView: React.FC<PermanentDocumentManageme
                 <option value="federal">Federal (FDRE)</option>
                 <option value="oromia">Oromia Regional State</option>
               </select>
+            </div>
+            <div className="md:col-span-12">
+              <RecentSearches
+                currentLang={currentLang}
+                categories={['documents', 'legislation']}
+                mode="under-search"
+                maxDisplay={6}
+                onSelectSearch={(q) => setSearchQuery(q)}
+                onSelectItem={(entry) => {
+                  if (entry.documentId) {
+                    const match = sources.find((s) => s.id === entry.documentId);
+                    if (match) void openDocumentPreview(match);
+                  }
+                }}
+              />
             </div>
           </div>
 

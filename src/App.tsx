@@ -84,6 +84,7 @@ const ControlDashboardView = safeLazy(() => import('./views/ControlDashboardView
 const GurbichaCourtPractice = safeLazy(() => import('./views/GurbichaCourtPractice'), 'GurbichaCourtPractice');
 const CasePublicStatusView = safeLazy(() => import('./views/CasePublicStatusView'), 'CasePublicStatusView');
 const XiinxalaGalmeeView = safeLazy(() => import('./views/XiinxalaGalmeeView'), 'XiinxalaGalmeeView');
+const UunkaaMurtiiView = safeLazy(() => import('./views/UunkaaMurtiiView'), 'UunkaaMurtiiView');
 const AdminLogsView = safeLazy(() => import('./views/AdminLogsView'), 'AdminLogsView');
 const PermanentDocumentManagementView = safeLazy(() => import('./views/PermanentDocumentManagementView'), 'PermanentDocumentManagementView');
 
@@ -925,6 +926,13 @@ export default function App() {
             {activeTab === 'myContent' && <MyContentView currentLang={currentLang} onOpenDoc={(doc: SavedLegalDocument) => { setActiveDoc(doc); setActiveTab('myContent'); }} />}
             {activeTab === 'documentAnalysis' && <DocumentAnalysisView currentLang={currentLang} defaultOutputLang={settings.defaultOutputLanguage} initialQuery={docAnalysisQuery} />}
             {activeTab === 'xiinxalaGalmee' && <XiinxalaGalmeeView currentLang={currentLang} onNavigateTab={setActiveTab} />}
+            {activeTab === 'uunkaaMurtii' && (
+              <UunkaaMurtiiView
+                currentLang={currentLang}
+                defaultOutputLang={settings.defaultOutputLanguage}
+                onNavigateTab={setActiveTab}
+              />
+            )}
             {activeTab === 'appGuide' && <AppGuideView currentLang={currentLang} onNavigate={setActiveTab} />}
             {activeTab === 'library' && <LibraryView currentLang={currentLang} onNavigateTab={setActiveTab} />}
             {activeTab === 'legislation' && <LegislationRepositoryView currentLang={currentLang} initialSearchQuery={legislationQuery} />}

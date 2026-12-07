@@ -8,6 +8,8 @@ import { Search, Layers, RefreshCw, BookOpen, FileText, Check, Copy } from 'luci
 import { searchLegalDocuments } from '../services/ragService';
 import { FeedbackButton } from './FeedbackButton';
 import { cleanRagChunk, formatRagResultsToEssay } from '../utils/legalProseFormatter';
+import { RecentSearches } from './RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 
 export const VectorSearchUI: React.FC = () => {
   const [useRAG, setUseRAG] = useState(true);
@@ -17,12 +19,17 @@ export const VectorSearchUI: React.FC = () => {
   const [viewMode, setViewMode] = useState<'essay' | 'chunks'>('essay');
   const [copiedEssay, setCopiedEssay] = useState(false);
 
-  const handleSearch = async () => {
-    if (!query.trim()) return;
+  const handleSearch = async (queryOverride?: string) => {
+    const activeQuery = (queryOverride ?? query).trim();
+    if (!activeQuery) return;
     setIsLoading(true);
     try {
-      const searchResults = await searchLegalDocuments(query);
+      const searchResults = await searchLegalDocuments(activeQuery);
       setResults(searchResults);
+      saveRecentSearch(activeQuery, 'legislation', {
+        resultCount: searchResults.length,
+        itemType: 'inquiry',
+      });
     } catch (error) {
       console.error('Search failed', error);
     } finally {
@@ -80,7 +87,7 @@ export const VectorSearchUI: React.FC = () => {
         />
         <button
           type="button"
-          onClick={handleSearch}
+          onClick={() => void handleSearch()}
           disabled={isLoading || !query.trim()}
           className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
         >
@@ -88,6 +95,17 @@ export const VectorSearchUI: React.FC = () => {
           <span>Barbaadi</span>
         </button>
       </div>
+
+      <RecentSearches
+        currentLang="om"
+        categories={['legislation', 'explain_law', 'documents']}
+        mode="under-search"
+        maxDisplay={5}
+        onSelectSearch={(q) => {
+          setQuery(q);
+          void handleSearch(q);
+        }}
+      />
 
       {useRAG && results.length > 0 && (
         <div className="space-y-3 mt-4 pt-3 border-t border-slate-800">

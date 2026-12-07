@@ -330,13 +330,41 @@ export interface LawFirmBranding {
   showSealOnPdf: boolean;
 }
 
+export type RecentSearchCategory =
+  | 'explain_law'
+  | 'cassation'
+  | 'glossary'
+  | 'legislation'
+  | 'documents'
+  | 'telegram'
+  | 'citation'
+  | 'general';
+
 export interface RecentSearch {
   id: string;
   query: string;
-  category: 'explain_law' | 'cassation' | 'glossary' | 'general';
+  category: RecentSearchCategory;
   timestamp: number;
   resultCount?: number;
+  itemType?: 'inquiry' | 'document';
+  documentId?: string;
+  title?: string;
+  tab?: string;
+  sourceType?: string;
+  jurisdiction?: string;
 }
+
+export interface SaveRecentSearchOptions {
+  resultCount?: number;
+  itemType?: 'inquiry' | 'document';
+  documentId?: string;
+  title?: string;
+  tab?: string;
+  sourceType?: string;
+  jurisdiction?: string;
+}
+
+export const RECENT_SEARCHES_UPDATED_EVENT = 'seera:recent_searches_updated';
 
 export interface AppProtectionSettings {
   isAntiCloningActive: boolean;
@@ -1197,16 +1225,34 @@ export function saveAiOutputLanguageLocal(lang: unknown): AiOutputLanguage {
   return normalized;
 }
 
+function notifyRecentSearchesUpdated(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(RECENT_SEARCHES_UPDATED_EVENT));
+  }
+}
+
 /**
  * Retrieve recent searches from localStorage.
- * Optionally filter by category ('explain_law', 'cassation', 'glossary', 'general').
+ * Optionally filter by one or more categories.
  */
-export function getRecentSearches(category?: 'explain_law' | 'cassation' | 'glossary' | 'general'): RecentSearch[] {
+export function getRecentSearches(
+  category?: RecentSearchCategory | RecentSearchCategory[]
+): RecentSearch[] {
   try {
+    if (typeof localStorage === 'undefined') return [];
     const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
     const raw = localStorage.getItem(scopedKey);
     if (!raw) return [];
-    const list: RecentSearch[] = JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const list: RecentSearch[] = parsed
+      .filter((item) => item && typeof item.query === 'string' && item.query.trim().length > 0)
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    if (Array.isArray(category)) {
+      const allowed = new Set(category);
+      return list.filter((item) => allowed.has(item.category));
+    }
     if (category) {
       return list.filter((item) => item.category === category);
     }
@@ -1218,37 +1264,61 @@ export function getRecentSearches(category?: 'explain_law' | 'cassation' | 'glos
 }
 
 /**
- * Save a search query to localStorage.
- * Deduplicates existing identical queries, brings them to the top, and caps at 25 entries.
+ * Save a legal inquiry or revisited document to localStorage.
+ * Deduplicates existing identical entries, brings them to the top, and caps at 30 entries.
  */
 export function saveRecentSearch(
   query: string,
-  category: 'explain_law' | 'cassation' | 'glossary' | 'general' = 'explain_law',
-  resultCount?: number
+  category: RecentSearchCategory = 'explain_law',
+  resultCountOrOptions?: number | SaveRecentSearchOptions
 ): RecentSearch[] {
-  const trimmed = query.trim();
-  if (!trimmed || trimmed.length < 2) return getRecentSearches();
+  const options: SaveRecentSearchOptions =
+    typeof resultCountOrOptions === 'number'
+      ? { resultCount: resultCountOrOptions }
+      : (resultCountOrOptions || {});
 
+  const trimmed = (query || options.title || '').trim();
+  const minLength = options.documentId ? 1 : 2;
+  if (!trimmed || trimmed.length < minLength) return getRecentSearches();
+
+  const itemType: 'inquiry' | 'document' = options.itemType || (options.documentId ? 'document' : 'inquiry');
   const current = getRecentSearches();
-  // Filter out any existing item with the exact same query in the same category
-  const filtered = current.filter(
-    (item) => !(item.category === category && item.query.toLowerCase() === trimmed.toLowerCase())
-  );
+
+  const filtered = current.filter((item) => {
+    if (options.documentId && item.documentId) {
+      return !(item.category === category && item.documentId === options.documentId);
+    }
+    const existingType = item.itemType || 'inquiry';
+    return !(
+      item.category === category &&
+      existingType === itemType &&
+      item.query.toLowerCase() === trimmed.toLowerCase()
+    );
+  });
 
   const newEntry: RecentSearch = {
     id: `search_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     query: trimmed,
     category,
     timestamp: Date.now(),
-    resultCount,
+    resultCount: options.resultCount,
+    itemType,
+    ...(options.documentId ? { documentId: options.documentId } : {}),
+    ...(options.title ? { title: options.title.trim() } : {}),
+    ...(options.tab ? { tab: options.tab } : {}),
+    ...(options.sourceType ? { sourceType: options.sourceType } : {}),
+    ...(options.jurisdiction ? { jurisdiction: options.jurisdiction } : {}),
   };
 
-  // Keep top 25 recent searches
-  const updated = [newEntry, ...filtered].slice(0, 25);
+  // Keep top 30 recent searches & documents
+  const updated = [newEntry, ...filtered].slice(0, 30);
 
   try {
-    const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
-    localStorage.setItem(scopedKey, JSON.stringify(updated));
+    if (typeof localStorage !== 'undefined') {
+      const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
+      localStorage.setItem(scopedKey, JSON.stringify(updated));
+      notifyRecentSearchesUpdated();
+    }
   } catch (e) {
     console.error('Failed to save recent search', e);
   }
@@ -1263,8 +1333,11 @@ export function deleteRecentSearch(id: string): RecentSearch[] {
   const current = getRecentSearches();
   const updated = current.filter((item) => item.id !== id);
   try {
-    const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
-    localStorage.setItem(scopedKey, JSON.stringify(updated));
+    if (typeof localStorage !== 'undefined') {
+      const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
+      localStorage.setItem(scopedKey, JSON.stringify(updated));
+      notifyRecentSearchesUpdated();
+    }
   } catch (e) {
     console.error('Failed to delete recent search', e);
   }
@@ -1272,17 +1345,25 @@ export function deleteRecentSearch(id: string): RecentSearch[] {
 }
 
 /**
- * Clear all recent searches, or clear only for a specific category.
+ * Clear all recent searches, or clear only for specific category/categories.
  */
-export function clearRecentSearches(category?: 'explain_law' | 'cassation' | 'glossary' | 'general'): void {
+export function clearRecentSearches(
+  category?: RecentSearchCategory | RecentSearchCategory[]
+): void {
   try {
+    if (typeof localStorage === 'undefined') return;
     const scopedKey = getUserScopedKey(STORAGE_KEYS.RECENT_SEARCHES);
-    if (category) {
+    if (Array.isArray(category)) {
+      const toRemove = new Set(category);
+      const remaining = getRecentSearches().filter((item) => !toRemove.has(item.category));
+      localStorage.setItem(scopedKey, JSON.stringify(remaining));
+    } else if (category) {
       const remaining = getRecentSearches().filter((item) => item.category !== category);
       localStorage.setItem(scopedKey, JSON.stringify(remaining));
     } else {
       localStorage.removeItem(scopedKey);
     }
+    notifyRecentSearchesUpdated();
   } catch (e) {
     console.error('Failed to clear recent searches', e);
   }

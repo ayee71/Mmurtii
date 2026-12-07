@@ -31,6 +31,8 @@ import {
   removeCitationFromLibrary,
   getLocalSavedCitations,
 } from '../services/citationLibraryService';
+import { RecentSearches } from './RecentSearches';
+import { saveRecentSearch } from '../services/storage';
 
 
 
@@ -112,7 +114,7 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
   ];
 
   // Perform search
-  const performSearch = async (textToScan: string) => {
+  const performSearch = async (textToScan: string, recordRecent = false) => {
     if (!textToScan || textToScan.trim().length === 0) {
       setSuggestions([]);
       setIsLoading(false);
@@ -123,6 +125,13 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
     try {
       const results = await findLegalCitations(textToScan, currentLang, 10);
       setSuggestions(results);
+      if (recordRecent && textToScan.trim().length >= 3) {
+        saveRecentSearch(textToScan.trim(), 'citation', {
+          resultCount: results.length,
+          itemType: 'inquiry',
+          tab: 'citation',
+        });
+      }
     } catch (err) {
       console.warn('Scan failed:', err);
     } finally {
@@ -151,7 +160,7 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
     }
 
     debounceTimerRef.current = setTimeout(() => {
-      performSearch(val);
+      performSearch(val, true);
     }, 350);
   };
 
@@ -320,7 +329,7 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
                 type="button"
                 onClick={() => {
                   setInputText(k.query);
-                  performSearch(k.query);
+                  performSearch(k.query, true);
                 }}
                 className="text-xs px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-amber-950/40 text-slate-300 hover:text-amber-300 border border-slate-800 hover:border-amber-500/40 transition-all cursor-pointer flex items-center gap-1.5"
               >
@@ -329,6 +338,17 @@ export const LegalCitationFinder: React.FC<LegalCitationFinderProps> = ({
               </button>
             ))}
           </div>
+
+          <RecentSearches
+            currentLang={currentLang}
+            categories={['citation', 'explain_law', 'legislation']}
+            mode="under-search"
+            maxDisplay={5}
+            onSelectSearch={(q) => {
+              setInputText(q);
+              void performSearch(q);
+            }}
+          />
         </div>
 
         {/* Category Filters */}

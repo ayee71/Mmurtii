@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Language, translations } from '../i18n/translations';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
+import { getRecentSearches, saveRecentSearch, RecentSearch } from '../services/storage';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ export interface CommandPaletteProps {
 
 interface CommandItem {
   id: string;
-  category: 'nav' | 'action' | 'precedent' | 'lang';
+  category: 'recent' | 'nav' | 'action' | 'precedent' | 'lang';
   categoryLabel: string;
   title: string;
   subtitle?: string;
@@ -37,8 +38,9 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
   onToggleReadingMode,
 }) => {
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'nav' | 'action' | 'precedent' | 'lang'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'recent' | 'nav' | 'action' | 'precedent' | 'lang'>('all');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [recentItems, setRecentItems] = useState<RecentSearch[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -48,6 +50,7 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
       setSearch('');
       setSelectedCategory('all');
       setSelectedIndex(0);
+      setRecentItems(getRecentSearches());
       setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
@@ -56,7 +59,36 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
 
   // Build command items
   const allCommands: CommandItem[] = useMemo(() => {
-    const list: CommandItem[] = [
+    const list: CommandItem[] = [];
+
+    // Recent Inquiries & Documents from localStorage
+    recentItems.slice(0, 8).forEach((entry) => {
+      const targetTab =
+        entry.tab ||
+        (entry.category === 'cassation'
+          ? 'cassation'
+          : entry.category === 'glossary'
+          ? 'glossary'
+          : entry.category === 'legislation'
+          ? 'legislation'
+          : entry.category === 'documents'
+          ? 'myContent'
+          : 'explainLaw');
+      const isDoc = entry.itemType === 'document';
+      list.push({
+        id: `recent-${entry.id}`,
+        category: 'recent',
+        categoryLabel: isDoc
+          ? (currentLang === 'om' ? 'Sanada Dhihoo' : currentLang === 'am' ? 'የቅርብ ሰነድ' : 'Recent Document')
+          : (currentLang === 'om' ? 'Barbaada Dhihoo' : currentLang === 'am' ? 'የቅርብ ፍለጋ' : 'Recent Search'),
+        title: entry.title || entry.query,
+        subtitle: entry.title && entry.title !== entry.query ? entry.query : undefined,
+        emoji: isDoc ? '📄' : '🕒',
+        action: () => onNavigateTab(targetTab, entry.query),
+      });
+    });
+
+    list.push(
       // Navigation Tabs
       {
         id: 'nav-home',
@@ -106,6 +138,15 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Murtii mana murtii aanaa fi olaanaa wal bira qabiitii report .txt uumi',
         emoji: '⚖️',
         action: () => onNavigateTab('xiinxalaGalmee'),
+      },
+      {
+        id: 'nav-uunkaa-murtii',
+        category: 'nav',
+        categoryLabel: 'Kallattii (Navigation)',
+        title: currentLang === 'om' ? 'Uunkaa Murtii (Mana Murtii Aanaa Doobbaa)' : currentLang === 'am' ? 'Uunkaa Murtii (የፍርድ እና የቅጣት ስሌት ቅጽ)' : 'Uunkaa Murtii (Judgment & Penalty Form)',
+        subtitle: 'Uunkaa Murtii, fakkeenya bifa murtii dabaluu, shallaggii adabbii & OCR',
+        emoji: '📁',
+        action: () => onNavigateTab('uunkaaMurtii'),
       },
       {
         id: 'nav-create',
@@ -325,8 +366,8 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Change interface language to English',
         emoji: '🇬🇧',
         action: () => onSwitchLanguage && onSwitchLanguage('en'),
-      },
-    ];
+      }
+    );
 
     // Precedent Matches (Search directly in Cassation Database)
     const q = search.toLowerCase().trim();
@@ -353,13 +394,19 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: `${c.parties.om} — ${c.legalIssue.om.substring(0, 85)}...`,
         emoji: isOr ? '🔴' : '🟢',
         action: () => {
+          saveRecentSearch(c.fileNumber, 'cassation', {
+            itemType: 'document',
+            documentId: c.id,
+            title: `Galmee ${c.fileNumber} (Jildii ${c.volume})`,
+            tab: 'cassation',
+          });
           onNavigateTab('cassation', c.fileNumber);
         },
       });
     });
 
     return list;
-  }, [currentLang, onNavigateTab, onTriggerSave, onTriggerPrint, onOpenShortcutsHelp, onSwitchLanguage, onToggleReadingMode, search]);
+  }, [currentLang, onNavigateTab, onTriggerSave, onTriggerPrint, onOpenShortcutsHelp, onSwitchLanguage, onToggleReadingMode, search, recentItems]);
 
   // Filter commands by user search string and selected category
   const filteredCommands = useMemo(() => {
@@ -465,6 +512,7 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         <div className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-950/45 border-b border-slate-800 overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: currentLang === 'om' ? 'Hunda (All)' : 'ሁሉም', emoji: '🔍' },
+            { id: 'recent', label: currentLang === 'om' ? 'Dhihoo (Recent)' : currentLang === 'am' ? 'የቅርብ ጊዜ' : 'Recent', emoji: '🕒' },
             { id: 'nav', label: currentLang === 'om' ? 'Kallattii (Navigation)' : 'መዋቅር', emoji: '🏛️' },
             { id: 'action', label: currentLang === 'om' ? 'Tarkaanfii (Actions)' : 'እርምጃዎች', emoji: '⚡' },
             { id: 'precedent', label: currentLang === 'om' ? 'Dhaddacha (Precedents)' : 'የሰበር ውሳኔ', emoji: '📚' },

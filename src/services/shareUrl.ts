@@ -257,6 +257,8 @@ export function readShareableStateFromUrl(): ShareableAppState | null {
       tabParam = 'docAnalysis';
     } else if (tabParam === 'xiinxala' || tabParam === 'xiinxalagalmee' || tabParam === 'casecompare') {
       tabParam = 'xiinxalaGalmee';
+    } else if (tabParam === 'uunkaamurtii' || tabParam === 'uunkaa-murtii' || tabParam === 'doobbaa') {
+      tabParam = 'uunkaaMurtii';
     } else if (tabParam === 'explain' || tabParam === 'law') {
       tabParam = 'explainLaw';
     } else if (tabParam === 'hordoffii' || tabParam === 'analytics' || tabParam === 'feedback' || tabParam === 'inbox' || tabParam === 'live') {
