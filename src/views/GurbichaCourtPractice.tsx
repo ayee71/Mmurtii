@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Language, translations } from '../i18n/translations';
 import { AanaaGurbichaECourtDashboard } from '../components/AanaaGurbichaECourtDashboard';
-import { practiceCaseService, PracticeCase, CaseEvidence, SAMPLE_DIGITAL_EVIDENCE, generateAIEvidenceDescription, extractServerVideoMetadata } from '../services/practiceCaseService';
+import { practiceCaseService, PracticeCase, CaseEvidence, generateAIEvidenceDescription, extractServerVideoMetadata } from '../services/practiceCaseService';
 import { exportEvidenceAsZipPackage, exportEvidenceAsPdfDossier } from '../services/evidenceExportService';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -68,7 +68,7 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
 
   useEffect(() => {
     if (showEvidenceSummaryModal && activeCase) {
-      const allEv = (activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE);
+      const allEv = activeCase.evidence || [];
       setSelectedEvidenceIds(allEv.map(e => e.id));
     }
   }, [showEvidenceSummaryModal, activeCase]);
@@ -89,7 +89,7 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
 
   const handleRequestExportEvidence = () => {
     if (!activeCase) return;
-    const allEv = (activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE);
+    const allEv = activeCase.evidence || [];
     const selectedItems = allEv.filter(e => selectedEvidenceIds.includes(e.id));
     if (selectedItems.length === 0) return;
     setShowExportConfirmationModal(true);
@@ -98,7 +98,7 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
   const handleConfirmAndExportEvidence = async () => {
     setShowExportConfirmationModal(false);
     if (!activeCase) return;
-    const allEv = (activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE);
+    const allEv = activeCase.evidence || [];
     const selectedItems = allEv.filter(e => selectedEvidenceIds.includes(e.id));
     if (selectedItems.length === 0) return;
 
@@ -1415,30 +1415,34 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
                         <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-center">
                           <p className="text-[10px] text-slate-500 uppercase font-bold">Walii Gala Ragaa</p>
                           <p className="text-2xl font-black text-white mt-1">
-                            {((activeCase.evidence?.length || 0) + SAMPLE_DIGITAL_EVIDENCE.length)}
+                            {activeCase.evidence?.length || 0}
                           </p>
                         </div>
                         <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-center">
                           <p className="text-[10px] text-slate-500 uppercase font-bold">Ragaa Qabatamaa</p>
                           <p className="text-2xl font-black text-amber-400 mt-1">
-                            {((activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE)).filter(e => e.evidentialWeight === 'primary' || !e.evidentialWeight).length}
+                            {(activeCase.evidence || []).filter(e => e.evidentialWeight === 'primary' || !e.evidentialWeight).length}
                           </p>
                         </div>
                         <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-center">
                           <p className="text-[10px] text-slate-500 uppercase font-bold">Tekkabee (Admissible)</p>
                           <p className="text-2xl font-black text-emerald-400 mt-1">
-                            {((activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE)).filter(e => e.admissibilityStatus !== 'inadmissible').length}
+                            {(activeCase.evidence || []).filter(e => e.admissibilityStatus !== 'inadmissible').length}
                           </p>
                         </div>
                         <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-center">
-                          <p className="text-[10px] text-slate-500 uppercase font-bold">AI Synthesized</p>
-                          <p className="text-2xl font-black text-blue-400 mt-1">100%</p>
+                          <p className="text-[10px] text-slate-500 uppercase font-bold">AI Analyzed</p>
+                          <p className="text-2xl font-black text-blue-400 mt-1">
+                            {(activeCase.evidence?.length || 0) > 0
+                              ? `${Math.round(((activeCase.evidence || []).filter(e => Boolean(e.aiDescription)).length / (activeCase.evidence?.length || 1)) * 100)}%`
+                              : '0%'}
+                          </p>
                         </div>
                       </div>
 
                       {/* Export Action Bar & Format Switcher */}
                       {(() => {
-                        const allEv = (activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE);
+                        const allEv = activeCase.evidence || [];
                         const allSelected = selectedEvidenceIds.length === allEv.length && allEv.length > 0;
                         return (
                           <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-3 shadow-xl">
@@ -1530,7 +1534,7 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
                       {/* Categorized Evidence Sections */}
                       <div className="space-y-6">
                         {['Ragaa Suuraa (Photo)', 'Waliigaltee (Contract)', 'Nagahee Kaffaltii (Receipt)', 'Ragaa Poolisii (Police Report)', 'Kan Biroo (Other)'].map((catKey) => {
-                          const items = ((activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE)).filter(e => {
+                          const items = (activeCase.evidence || []).filter(e => {
                             const c = (e.category || '').toLowerCase();
                             if (catKey.includes('Suuraa')) return c.includes('photo') || c.includes('suuraa') || e.type === 'photo';
                             if (catKey.includes('Waliigaltee')) return c.includes('contract') || c.includes('waliigaltee');
@@ -1666,7 +1670,7 @@ export const GurbichaCourtPractice: React.FC<GurbichaCourtPracticeProps> = ({ cu
 
                     {/* Evidence Package Overview Details */}
                     {(() => {
-                      const allEv = (activeCase.evidence || []).concat(SAMPLE_DIGITAL_EVIDENCE);
+                      const allEv = activeCase.evidence || [];
                       const selectedItems = allEv.filter(e => selectedEvidenceIds.includes(e.id));
                       return (
                         <div className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 space-y-2.5 text-xs">

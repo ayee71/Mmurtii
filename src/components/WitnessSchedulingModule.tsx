@@ -60,21 +60,27 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
   const [showModal, setShowModal] = useState(false);
   const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
 
-  const [formCaseNumber, setFormCaseNumber] = useState(activeCaseNumber || 'CR-2026/089');
-  const [formCaseTitle, setFormCaseTitle] = useState(activeCaseTitle || 'Abbaa Alangaa vs Gemechu Tadesse');
+  const [formCaseNumber, setFormCaseNumber] = useState(activeCaseNumber || '');
+  const [formCaseTitle, setFormCaseTitle] = useState(activeCaseTitle || '');
   const [formWitnessName, setFormWitnessName] = useState('');
   const [formWitnessPhone, setFormWitnessPhone] = useState('');
   const [formWitnessEmail, setFormWitnessEmail] = useState('');
   const [formWitnessType, setFormWitnessType] = useState<WitnessType>('eyewitness');
   const [formDate, setFormDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [formTimeSlot, setFormTimeSlot] = useState('09:30 AM - 11:00 AM');
-  const [formCourtroom, setFormCourtroom] = useState('Dhaddacha 1 (Chamber A)');
-  const [formBenchJudge, setFormBenchJudge] = useState('Abbaa Seeraa Caalaa');
+  const [formCourtroom, setFormCourtroom] = useState('Dhaddacha 1');
+  const [formBenchJudge, setFormBenchJudge] = useState('');
   const [formStatus, setFormStatus] = useState<WitnessStatus>('scheduled');
   const [formNotes, setFormNotes] = useState('');
 
-  const [reminderToast, setReminderToast] = useState<{ id: string; msg: string } | null>(null);
+  const [reminderToast, setReminderToast] = useState<{
+    id: string;
+    msg: string;
+    smsHref?: string;
+    mailtoHref?: string;
+  } | null>(null);
   const [sendingReminderId, setSendingReminderId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
     loadSlots();
@@ -157,16 +163,16 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
 
   const handleOpenAddModal = () => {
     setEditingSlotId(null);
-    setFormCaseNumber(activeCaseNumber || 'CR-2026/089');
-    setFormCaseTitle(activeCaseTitle || 'Abbaa Alangaa vs Gemechu Tadesse');
+    setFormCaseNumber(activeCaseNumber || '');
+    setFormCaseTitle(activeCaseTitle || '');
     setFormWitnessName('');
     setFormWitnessPhone('');
     setFormWitnessEmail('');
     setFormWitnessType('eyewitness');
     setFormDate(new Date().toISOString().split('T')[0]);
     setFormTimeSlot('09:30 AM - 11:00 AM');
-    setFormCourtroom('Dhaddacha 1 (Chamber A)');
-    setFormBenchJudge('Abbaa Seeraa Caalaa');
+    setFormCourtroom('Dhaddacha 1');
+    setFormBenchJudge('');
     setFormStatus('scheduled');
     setFormNotes('');
     setShowModal(true);
@@ -219,11 +225,10 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
     loadSlots();
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm(isOm ? 'Ragaa kana faayila beellamaa irraa haquu ni meeraa?' : 'Are you sure you want to delete this witness slot?')) {
-      await deleteWitnessSlot(id);
-      loadSlots();
-    }
+  const handleConfirmDelete = async (id: string) => {
+    await deleteWitnessSlot(id);
+    setDeleteConfirmId(null);
+    loadSlots();
   };
 
   const handleStatusChange = async (id: string, newStatus: WitnessStatus) => {
@@ -236,8 +241,12 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
     const res = await sendWitnessAutomatedReminder(slot.id, 'both');
     setSendingReminderId(null);
     if (res.success) {
-      setReminderToast({ id: slot.id, msg: res.message });
-      setTimeout(() => setReminderToast(null), 5000);
+      setReminderToast({
+        id: slot.id,
+        msg: res.message,
+        smsHref: res.smsHref,
+        mailtoHref: res.mailtoHref,
+      });
       loadSlots();
     }
   };
@@ -297,14 +306,47 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
 
   return (
     <div className="space-y-6">
-      {/* Toast Notification for Reminder */}
+      {/* Toast Notification for Summons Notice */}
       {reminderToast && (
-        <div className="fixed top-20 right-4 z-50 bg-emerald-900/95 border border-emerald-400 text-emerald-100 p-4 rounded-2xl shadow-2xl max-w-md animate-in slide-in-from-top-4 duration-300 flex items-start gap-3">
-          <BellRing className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5 animate-bounce" />
-          <div className="text-xs">
-            <h4 className="font-bold text-emerald-300 mb-1">Automated Reminder Dispatched</h4>
-            <p className="leading-relaxed">{reminderToast.msg}</p>
+        <div className="fixed top-20 right-4 z-50 bg-emerald-950/95 border border-emerald-400 text-emerald-100 p-4 rounded-2xl shadow-2xl max-w-md animate-in slide-in-from-top-4 duration-300 space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs">
+              <BellRing className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-bold text-emerald-300 mb-1">
+                  {isOm ? 'Yaadachiisni Waamichaa Galmaa\'eera' : 'Witness Summons Notice Logged'}
+                </h4>
+                <p className="leading-relaxed">{reminderToast.msg}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReminderToast(null)}
+              className="text-emerald-300 hover:text-white text-xs font-bold cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
+          {(reminderToast.smsHref || reminderToast.mailtoHref) && (
+            <div className="flex items-center gap-2 pt-1 pl-7">
+              {reminderToast.smsHref && (
+                <a
+                  href={reminderToast.smsHref}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] hover:bg-emerald-400 transition-colors"
+                >
+                  {isOm ? 'SMS Bani' : 'Open SMS App'}
+                </a>
+              )}
+              {reminderToast.mailtoHref && (
+                <a
+                  href={reminderToast.mailtoHref}
+                  className="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-[11px] hover:bg-sky-400 transition-colors"
+                >
+                  {isOm ? 'Email Bani' : 'Open Email App'}
+                </a>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -557,7 +599,6 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
 
               {/* Action Buttons Footer */}
               <div className="pt-3 border-t border-slate-800 space-y-2">
-                {/* Automated Reminder Dispatch Button */}
                 <button
                   onClick={() => handleSendReminder(slot)}
                   disabled={sendingReminderId === slot.id}
@@ -570,10 +611,10 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
                   <Send className={`w-3.5 h-3.5 ${sendingReminderId === slot.id ? 'animate-spin' : ''}`} />
                   <span>
                     {sendingReminderId === slot.id
-                      ? (isOm ? 'Ergamaa Jira...' : 'Dispatching...')
+                      ? (isOm ? 'Qopheessaa Jira...' : 'Preparing...')
                       : slot.reminderSent
-                      ? (isOm ? `⚡ Ergameera (${slot.lastReminderAt || 'Done'})` : `⚡ Re-send Reminder (${slot.lastReminderAt || 'Sent'})`)
-                      : (isOm ? 'Ergaa Yaadachiisaa Ergi (SMS/Email)' : 'Send Automated Reminder')}
+                      ? (isOm ? `Yaadachiisni Galmaa'e (${slot.lastReminderAt || 'Done'})` : `Log/Open Summons Again (${slot.lastReminderAt || 'Logged'})`)
+                      : (isOm ? 'Waamicha Yaadachiisaa Qopheessi (SMS/Email)' : 'Prepare & Log Summons Notice')}
                   </span>
                 </button>
 
@@ -593,20 +634,41 @@ export const WitnessSchedulingModule: React.FC<WitnessSchedulingModuleProps> = (
                   </select>
 
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleOpenEditModal(slot)}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors cursor-pointer"
-                      title="Edit Slot"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(slot.id)}
-                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors cursor-pointer"
-                      title="Delete Slot"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {deleteConfirmId === slot.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmDelete(slot.id)}
+                          className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          {isOm ? 'Haqi' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirmId(null)}
+                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] cursor-pointer"
+                        >
+                          {isOm ? 'Dhiisi' : 'Cancel'}
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => handleOpenEditModal(slot)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors cursor-pointer"
+                          title="Edit Slot"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setDeleteConfirmId(slot.id)}
+                          className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors cursor-pointer"
+                          title="Delete Slot"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

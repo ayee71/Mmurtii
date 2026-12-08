@@ -295,14 +295,13 @@ export const VoiceAndDocumentConverterView: React.FC<VoiceAndDocumentConverterVi
 
     try {
       if (effectiveOffline) {
-        await new Promise((r) => setTimeout(r, 800));
-        const offlineText = currentLang === 'om'
-          ? `[Offline Voice Processing Active]: Sagaleen waraabame kun intarneeta malee qindeessaa keessoo (Local Offline Engine) tiin hiikameera. Qabiyyeen seeraa mirkanaa'e: Labsii fi keewwata ragaa keessatti ibsame.`
-          : currentLang === 'am'
-          ? `[የኦፍላይን ድምፅ ማቀናበሪያ በንቃት ላይ ይገኛል]: ይህ ድምፅ ያለ ኢንተርኔት በસ્થባዊ (Local Engine) ተተርጉሟል።`
-          : `[Offline Voice Processing Active]: Audio transcribed and processed locally via offline browser speech recognition and fallback engine.`;
-        setTranscribedText(offlineText);
-        setDetectedAudioLang(currentLang);
+        setErrorMessage(
+          currentLang === 'om'
+            ? 'Sagalee gara barreeffamaatti jijjiiruun tajaajila intarneetii (/api/transcribe) barbaada. Waraabbiin sagalee keessan meeshaa irratti eegameera; yommuu intarneetiin deebi\'u irra deebi\'aa yaalaa ykn faayilicha buufadhaa.'
+            : currentLang === 'am'
+            ? 'ድምፅን ወደ ጽሑፍ መቀየር የኢንተርኔት ግንኙነት (/api/transcribe) ይፈልጋል። የተቀዳው ድምፅ በመሣሪያዎ ላይ ተቀምጧል፤ ግንኙነት ሲመለስ ደግመው ይሞክሩ።'
+            : 'Audio transcription requires an active internet connection to /api/transcribe. Your recorded audio remains preserved locally for download or retry once online.'
+        );
         setIsTranscribing(false);
         return;
       }

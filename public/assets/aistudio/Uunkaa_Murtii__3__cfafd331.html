@@ -1,0 +1,941 @@
+<!-- ... existing code ... -->
+  <title>Uunkaa Murtii</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <style>
+<!-- ... existing code ... -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="scale" class="w-4 h-4 text-emerald-700"></i>
+                <span>Walfalmitootaa fi Gosa Dhimma Hariiroo Hawaasaa</span>
+              </h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                  <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                  <span>Suuraa / PDF / Word Ofumaan Guuti</span>
+                  <input id="civ-auto-doc-input" type="file" accept=".pdf,.doc,.docx,image/*" multiple class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div id="civ-auto-status" class="hidden text-xs bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-3 py-2"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+<!-- ... existing code ... -->
+            <button type="button" id="btn-civ-to-preview" class="w-full py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow">
+              <i data-lucide="file-check-2" class="w-4 h-4"></i>
+              <span>Uunkaa Murtii (A4) Ilaali &amp; Maxxansi</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- IJOO QABAME, JECHA RAGOOTAA (BITAA & MIRGAA) FI XIINXALA SEERAA -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-4 h-4 text-indigo-700"></i>
+              <span>Ijoo Qabame, Jecha Ragootaa (Bitaa &amp; Mirgaa) fi Xiinxala Seeraa</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Tokkoon tokkoon ijoo dubbii jalatti jecha ragootaa himataa (bitaa) fi himatamaa (mirgaa) galmeessuun xiinxala seeraa taasisi.
+            </p>
+          </div>
+          <button type="button" id="btn-add-issue" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>+ Ijoo Dubbii Dabali</span>
+          </button>
+        </div>
+
+        <div id="issues-list" class="space-y-4"></div>
+      </div>
+
+      <!-- MULTI-IMAGE EVIDENCE GALLERY (Suuraalee 2 fi sanaa ol) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="images" class="w-4 h-4 text-blue-700"></i>
+              <span>Suuraalee Ragaa fi Sanadootaa (Suuraa 2 fi Sanaa Ol)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Suuraalee ragaa 2 fi sanaa ol filadhu; duuba adii qulqulluun uunkaa murtii A4 irratti maxxanfamu.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Suuraalee Dabali (+2 ykn ol)</span>
+              <input id="multi-image-input" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button type="button" id="btn-clear-images" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition hidden">
+              Hunda Haqi
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+          <span id="image-count-label" class="font-semibold">Suuraaleen filataman: 0 / 12</span>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="include-images-in-a4" type="checkbox" checked class="rounded text-blue-700" />
+            <span>Suuraalee kana Uunkaa Murtii (A4) irratti dabali</span>
+          </label>
+        </div>
+
+        <div id="images-empty-state" class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-slate-400">
+          <i data-lucide="image" class="w-8 h-8 mx-auto mb-1.5 opacity-60"></i>
+          <p class="text-xs font-medium text-slate-600">Suuraan ragaa hin dabalamne.</p>
+          <p class="text-[11px] mt-0.5">Suuraalee 2, 3, 4 ykn sanaa ol yeroo tokkotti filachuu dandeessa.</p>
+        </div>
+
+        <div id="images-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: A4 JUDGMENT PRINT PREVIEW -->
+<!-- ... existing code ... -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-blue-50/40 flex flex-col items-center justify-center gap-2">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-blue-700"></i>
+            <span class="text-sm font-semibold text-slate-800">Faayila PDF, Word ykn Suuraalee (2+) Filadhu</span>
+            <span class="text-xs text-slate-500">PDF.js, Mammoth.js fi Tesseract.js fayyadamuun barreeffama baasa</span>
+            <input id="ocr-file-input" type="file" accept=".pdf,.doc,.docx,image/*" multiple class="hidden" />
+          </label>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+<!-- ... existing code ... -->
+      // Application State
+      const state = {
+        domain: 'criminal', // 'criminal' | 'civil'
+        tab: 'workspace',   // 'workspace' | 'preview' | 'ocr'
+        quarter: 1,
+        images: [],
+        issues: [
+          {
+            id: 'iss_1',
+            question: 'Himatamaan dirqama waliigaltee ykn seeraa cabsuun mirga himataa miidheera moo hin miine?',
+            leftWitness: 'Ragoonni himataa 1ffaa fi 2ffaan waliigaltichi mallattaa\'uu fi kaffaltiin yeroo jedhame keessatti raawwatamuu dhabuu ragaa bahaniiru.',
+            rightWitness: 'Ragoonni himatamaa haala rakkinaa ibsanis kaffaltiin guutummaatti raawwatamuu isaa ragaa sanadaatiin hin mirkaneessine.',
+            analysis: 'Manni murtichaa jecha ragootaa bitaa fi mirgaa sanada waliigaltee waliin walbira qabee yoo madaalu, ragaan himataa amansiisaa fi seera qabeessa ta\'ee argameera.'
+          }
+        ]
+      };
+
+      const STORAGE_KEY = 'mmad_court_app_v3';
+      const MAX_IMAGES = 12;
+
+      // Helpers
+      const $ = (id) => document.getElementById(id);
+<!-- ... existing code ... -->
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">1. Seenaa Dhimmaa</h4>
+            <p class="mb-4 text-justify">${facts}</p>
+
+            ${renderA4IssuesSection()}
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">2. Xiinxala Seeraa Waliigalaa fi Qajeelfama Adabbii (03/2017)</h4>
+            <p class="mb-3 text-justify">${analysis}</p>
+            <ul class="list-disc pl-5 mb-4 space-y-1 text-xs">
+              <li>Daangaa Seeraa: Ji'a ${calc.minM} hanga Ji'a ${calc.maxM} (Nuusa ${state.quarter}ffaa filatame).</li>
+              <li>Sababoota Cimsan (${calc.aggList.length}): ${calc.aggList.length ? escapeHtml(calc.aggList.join('; ')) : 'Hin jiru'}.</li>
+              <li>Sababoota Salphaan (${calc.mitList.length}): ${calc.mitList.length ? escapeHtml(calc.mitList.join('; ')) : 'Hin jiru'}.</li>
+              <li>Adabbii Shallagame: ${formatMonths(calc.grossMonths)} (Guyyaa ${calc.grossDays}) — To'annoo duraa guyyaa ${calc.custodyDays} hir'ifameera.</li>
+            </ul>
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">3. Murtii Xumuraa</h4>
+            <div class="border border-slate-800 bg-slate-50 p-3.5 rounded mb-6 space-y-1.5">
+              <p><strong>1) Adabbii Hidhaa Raawwatamu:</strong> Himatamaan <strong>${defendant}</strong> hidhaa cimaa/salphaa <strong>${formatDaysToText(calc.netDays)}</strong> akka adabamu murtaa'eera.</p>
+              <p><strong>2) Adabbii Maallaqaa:</strong> Qarshii <strong>${formatETB(calc.fineBase)}</strong> akka kaffalu murtaa'eera.</p>
+              ${calc.suspended ? `<p><strong>3) Daangaa Yeroo:</strong> Adabbiin hidhaa kun bu'uura Seera Yakkaa tiin waggaa <strong>${calc.probYears}</strong>f daangaa yeroon akka turu ajajameera.</p>` : ''}
+            </div>
+
+            <div class="flex justify-between items-end pt-8 text-xs">
+              <div>
+                <div class="border-t border-slate-700 w-44 pt-1 text-center">Mallattoo Abbaa Seeraa</div>
+              </div>
+              <div>
+                <div class="border-t border-slate-700 w-44 pt-1 text-center">Chaappaa Mana Murtii</div>
+              </div>
+            </div>
+            ${renderA4ImagesSection()}
+          `;
+        } else {
+          const calc = computeCivil();
+          const plaintiff = escapeHtml($('civ-plaintiff').value);
+          const defendant = escapeHtml($('civ-defendant').value);
+          const lawArticles = escapeHtml($('civ-law-articles').value);
+          const facts = escapeHtml($('civ-facts').value).replace(/\n/g, '<br>');
+          const analysis = escapeHtml($('civ-analysis').value).replace(/\n/g, '<br>');
+          const execOrder = escapeHtml($('civ-execution-order').value);
+
+          $('preview-mode-badge').textContent = 'Dhimma Hariiroo Hawaasaa';
+          $('preview-mode-badge').className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900';
+
+          doc.innerHTML = `
+            ${headerHtml}
+            <div class="text-center font-bold text-sm uppercase underline mb-4">Murtii Dhimma Hariiroo Hawaasaa</div>
+            <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 border border-slate-200 p-3 rounded mb-4">
+              <div><strong>Abbaa/Abbootii Seeraa:</strong> ${judges}</div>
+              <div><strong>Gosa Dhimmaa:</strong> ${escapeHtml(calc.category)}</div>
+              <div><strong>Himataa:</strong> ${plaintiff}</div>
+              <div><strong>Himatamaa:</strong> ${defendant}</div>
+              <div class="col-span-2"><strong>Keewwata Seeraa Bu'uuraa:</strong> ${lawArticles}</div>
+            </div>
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">1. Seenaa Dhimmaa fi Iyyannoo</h4>
+            <p class="mb-4 text-justify">${facts}</p>
+
+            ${renderA4IssuesSection()}
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">2. Xiinxala Seeraa Waliigalaa</h4>
+            <p class="mb-4 text-justify">${analysis}</p>
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">3. Gabatee Shallaggii Maallaqaa fi Baasii</h4>
+            <table class="w-full border-collapse border border-slate-300 text-xs mb-4">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-left">Gosa Kaffaltii</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-right">Hanga (ETB)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="border border-slate-300 px-2.5 py-1">Maallaqa Bu'uuraa (Principal)</td>
+                  <td class="border border-slate-300 px-2.5 py-1 text-right">${formatETB(calc.principal)}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 px-2.5 py-1">Dhala Seeraa (${calc.rate}% waggaatti, ji'a ${calc.months}f)</td>
+                  <td class="border border-slate-300 px-2.5 py-1 text-right">${formatETB(calc.interest)}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 px-2.5 py-1">Beenyaa Miidhaa</td>
+                  <td class="border border-slate-300 px-2.5 py-1 text-right">${formatETB(calc.damages)}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 px-2.5 py-1">Kaffaltii Mana Murtii fi Baasii Kisaaraa</td>
+                  <td class="border border-slate-300 px-2.5 py-1 text-right">${formatETB(calc.costsTotal)}</td>
+                </tr>
+                <tr class="bg-slate-100 font-bold">
+                  <td class="border border-slate-300 px-2.5 py-1.5">Ida'ama Waliigalaa Murtii</td>
+                  <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatETB(calc.grandTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">4. Murtii Xumuraa fi Ajaja Raawwii</h4>
+            <div class="border border-slate-800 bg-slate-50 p-3.5 rounded mb-6 space-y-1.5">
+              <p><strong>Gosa Murtii:</strong> ${escapeHtml(calc.verdictType)}.</p>
+              <p><strong>Baasii fi Kisaaraa:</strong> ${escapeHtml(calc.costBearer)} akka kaffalu murtaa'eera.</p>
+              <p><strong>Ajaja Raawwii:</strong> ${execOrder}</p>
+            </div>
+
+            <div class="flex justify-between items-end pt-8 text-xs">
+              <div>
+                <div class="border-t border-slate-700 w-44 pt-1 text-center">Mallattoo Abbaa Seeraa</div>
+              </div>
+              <div>
+                <div class="border-t border-slate-700 w-44 pt-1 text-center">Chaappaa Mana Murtii</div>
+              </div>
+            </div>
+            ${renderA4ImagesSection()}
+          `;
+        }
+      }
+
+      // Render Issues, Left/Right Witness Testimony & Issue-by-Issue Analysis in A4
+      function renderA4IssuesSection() {
+        const validIssues = state.issues.filter(
+          (it) => it.question.trim() || it.leftWitness.trim() || it.rightWitness.trim() || it.analysis.trim()
+        );
+        if (!validIssues.length) return '';
+
+        const blocks = validIssues
+          .map(
+            (it, idx) => `
+            <div class="border border-slate-300 rounded p-3 mb-3 bg-slate-50/60 break-inside-avoid">
+              <p class="font-bold text-xs text-slate-900 mb-1.5">
+                Ijoo ${idx + 1}ffaa: ${escapeHtml(it.question || '—')}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mb-2">
+                <div class="bg-white border border-slate-200 rounded p-2">
+                  <div class="font-bold text-[11px] text-blue-900 mb-0.5">Jecha Ragootaa Himataa (Bitaa):</div>
+                  <p class="text-justify">${escapeHtml(it.leftWitness || 'Hin dhiyaanne').replace(/\n/g, '<br>')}</p>
+                </div>
+                <div class="bg-white border border-slate-200 rounded p-2">
+                  <div class="font-bold text-[11px] text-amber-900 mb-0.5">Jecha Ragootaa Himatamaa (Mirgaa):</div>
+                  <p class="text-justify">${escapeHtml(it.rightWitness || 'Hin dhiyaanne').replace(/\n/g, '<br>')}</p>
+                </div>
+              </div>
+              <div class="text-xs">
+                <strong>Xiinxala Seeraa Ijoo ${idx + 1}ffaa:</strong>
+                <span>${escapeHtml(it.analysis || '—').replace(/\n/g, '<br>')}</span>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        return `
+          <h4 class="font-bold uppercase text-xs tracking-wider border-b border-slate-300 pb-1 mb-2">
+            Ijoo Dubbii Qabame, Jecha Ragootaa (Bitaa fi Mirgaa) fi Xiinxala Seeraa
+          </h4>
+          <div class="mb-4">${blocks}</div>
+        `;
+      }
+
+      // Render A4 Attached Images Section
+      function renderA4ImagesSection() {
+        const includeCheckbox = $('include-images-in-a4');
+        if (!includeCheckbox || !includeCheckbox.checked || state.images.length === 0) {
+          return '';
+        }
+        const itemsHtml = state.images
+          .map(
+            (img, idx) => `
+            <figure class="border border-slate-300 rounded p-2 bg-white break-inside-avoid">
+              <img src="${img.dataUrl}" alt="${escapeHtml(img.caption || img.name)}" class="w-full h-44 object-contain bg-white rounded" />
+              <figcaption class="text-[11px] text-slate-700 mt-1.5 font-sans">
+                <strong>Ragaa Suuraa ${idx + 1}:</strong> ${escapeHtml(img.caption || img.name)}
+              </figcaption>
+            </figure>
+          `
+          )
+          .join('');
+
+        return `
+          <div class="mt-8 pt-4 border-t-2 border-slate-800">
+            <h4 class="font-bold uppercase text-xs tracking-wider mb-3 font-sans">
+              Miiltoo Suuraalee Ragaa (${state.images.length})
+            </h4>
+            <div class="grid grid-cols-2 gap-3">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      // Issues UI Renderer
+      function renderIssuesEditor() {
+        const container = $('issues-list');
+        if (!container) return;
+
+        container.innerHTML = state.issues
+          .map(
+            (item, idx) => `
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-xs font-bold">
+                  Ijoo Qabame #${idx + 1}
+                </span>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-auto-issue="${item.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">
+                    ✨ Xiinxala Ijoo Qindeessi
+                  </button>
+                  ${
+                    state.issues.length > 1
+                      ? `<button type="button" data-del-issue="${item.id}" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">Haqi</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Gaaffii / Ijoo Qabame:</label>
+                <input type="text" data-field="question" data-issue-id="${item.id}" value="${escapeHtml(item.question)}" placeholder="Ijoo dubbii murtiif qabame barreessi..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" />
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-blue-900 mb-1">Jecha Ragootaa Himataa (Bitaa):</label>
+                  <textarea rows="2" data-field="leftWitness" data-issue-id="${item.id}" placeholder="Ragoonni himataa (bitaa) maal jedhan?" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-blue-600 outline-none">${escapeHtml(item.leftWitness)}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-amber-900 mb-1">Jecha Ragootaa Himatamaa (Mirgaa):</label>
+                  <textarea rows="2" data-field="rightWitness" data-issue-id="${item.id}" placeholder="Ragoonni himatamaa (mirgaa) maal jedhan?" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-amber-600 outline-none">${escapeHtml(item.rightWitness)}</textarea>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-emerald-900 mb-1">Xiinxala Seeraa fi Madaallii Ragaa (Ijoo #${idx + 1}):</label>
+                <textarea rows="2" data-field="analysis" data-issue-id="${item.id}" placeholder="Madaallii ragaa bitaa fi mirgaa fi keewwata seeraa barreessi..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-600 outline-none">${escapeHtml(item.analysis)}</textarea>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        container.querySelectorAll('[data-issue-id]').forEach((el) => {
+          el.addEventListener('input', () => {
+            const id = el.getAttribute('data-issue-id');
+            const field = el.getAttribute('data-field');
+            const target = state.issues.find((it) => it.id === id);
+            if (target && field) {
+              target[field] = el.value;
+              if (state.tab === 'preview') renderA4Document();
+              saveToStorage();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-del-issue]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-issue');
+            state.issues = state.issues.filter((it) => it.id !== id);
+            renderIssuesEditor();
+            if (state.tab === 'preview') renderA4Document();
+            saveToStorage();
+          });
+        });
+
+        container.querySelectorAll('[data-auto-issue]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-auto-issue');
+            const target = state.issues.find((it) => it.id === id);
+            if (!target) return;
+            const lawRef =
+              state.domain === 'criminal'
+                ? $('crim-article').value
+                : $('civ-law-articles').value;
+            target.analysis = `Manni murtichaa ijoo "${target.question || 'qabame'}" jedhu irratti jecha ragootaa himataa (bitaa) fi himatamaa (mirgaa) walbira qabee yoo madaalu, ragaan bitaa ragaa mirgaatiin waan hin kufneef bu'uura ${lawRef || 'seera rogummaa qabuun'} ijoon kun mirkanaa'ee jira.`;
+            renderIssuesEditor();
+            if (state.tab === 'preview') renderA4Document();
+            saveToStorage();
+            showToast('Xiinxalli seeraa ijoo kanaaf qindaa\'eera.', 'success');
+          });
+        });
+      }
+
+      // Image Compression with Pure White Background (prevents black background on transparent PNGs)
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 1100;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderImagesGallery() {
+        const grid = $('images-grid');
+        const empty = $('images-empty-state');
+        const countLabel = $('image-count-label');
+        const clearBtn = $('btn-clear-images');
+
+        countLabel.textContent = `Suuraaleen filataman: ${state.images.length} / ${MAX_IMAGES}`;
+        clearBtn.classList.toggle('hidden', state.images.length === 0);
+
+        if (state.images.length === 0) {
+          empty.classList.remove('hidden');
+          grid.classList.add('hidden');
+          grid.innerHTML = '';
+          return;
+        }
+
+        empty.classList.add('hidden');
+        grid.classList.remove('hidden');
+
+        grid.innerHTML = state.images
+          .map(
+            (item, index) => `
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col shadow-sm">
+              <div class="relative bg-white h-40 flex items-center justify-center overflow-hidden border-b border-slate-100">
+                <img src="${item.dataUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain bg-white" />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">
+                  #${index + 1}
+                </span>
+                <button type="button" data-remove-img="${item.id}" title="Haqi" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow text-xs font-bold">
+                  ✕
+                </button>
+              </div>
+              <div class="p-2.5 space-y-1.5 flex-1 flex flex-col justify-between bg-slate-50">
+                <label class="block text-[11px] font-semibold text-slate-600">Ibsa Suuraa (Caption):</label>
+                <input type="text" data-caption-img="${item.id}" value="${escapeHtml(item.caption)}" placeholder="Fkn: Ragaa sanadaa / Kaartaa..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-600 outline-none" />
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        grid.querySelectorAll('[data-remove-img]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-remove-img');
+            state.images = state.images.filter((im) => im.id !== id);
+            renderImagesGallery();
+            if (state.tab === 'preview') renderA4Document();
+            saveToStorage();
+          });
+        });
+
+        grid.querySelectorAll('[data-caption-img]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            const id = inp.getAttribute('data-caption-img');
+            const target = state.images.find((im) => im.id === id);
+            if (target) {
+              target.caption = inp.value;
+              if (state.tab === 'preview') renderA4Document();
+              saveToStorage();
+            }
+          });
+        });
+      }
+
+      // Extract text from Image, PDF, or Word (.docx/.doc)
+      async function extractTextFromAnyFile(file) {
+        const lower = file.name.toLowerCase();
+        if (file.type === 'application/pdf' || lower.endsWith('.pdf')) {
+          if (!window.pdfjsLib) throw new Error('PDF.js hin fe\'amne.');
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          let txt = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            txt += content.items.map((it) => it.str).join(' ') + '\n';
+          }
+          return txt.trim();
+        }
+        if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
+          if (!window.mammoth) throw new Error('Mammoth.js hin fe\'amne.');
+          const buf = await file.arrayBuffer();
+          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          return (res.value || '').trim();
+        }
+        if (file.type.startsWith('image/')) {
+          if (!window.Tesseract) throw new Error('Tesseract.js hin fe\'amne.');
+          const res = await window.Tesseract.recognize(file, 'eng');
+          return (res.data.text || '').trim();
+        }
+        return '';
+      }
+
+      // Auto-parse extracted text into Civil fields
+      function autoPopulateCivilFromText(rawText) {
+        const caseMatch = rawText.match(/(?:Lakk\.?\s*Galmee|Galmee|File\s*No\.?)[:\s-]*([A-Z0-9\/-]{4,25})/i);
+        if (caseMatch && caseMatch[1]) $('case-number').value = caseMatch[1].trim();
+
+        const plaintiffMatch = rawText.match(/(?:Himataa|Plaintiff)[:\s-]+([^\n\r.;]{3,60})/i);
+        if (plaintiffMatch && plaintiffMatch[1]) $('civ-plaintiff').value = plaintiffMatch[1].trim();
+
+        const defMatch = rawText.match(/(?:Himatamaa|Defendant)[:\s-]+([^\n\r.;]{3,60})/i);
+        if (defMatch && defMatch[1]) $('civ-defendant').value = defMatch[1].trim();
+
+        const artMatch = rawText.match(/(?:S\/H\/H|Kwt|Keewwata|Article)[:\s.-]*([0-9,\s()fi&]{2,35})/i);
+        if (artMatch && artMatch[0]) $('civ-law-articles').value = artMatch[0].trim();
+
+        const moneyMatch = rawText.match(/(?:Qarshii|ETB|Birr)[:\s]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+        if (moneyMatch && moneyMatch[1]) {
+          const val = parseFloat(moneyMatch[1].replace(/,/g, ''));
+          if (!isNaN(val) && val > 0) $('civ-principal').value = String(val);
+        }
+      }
+
+      // Switch Domain Mode
+      function setDomain(domain) {
+        state.domain = domain;
+        $('mode-criminal').classList.toggle('active', domain === 'criminal');
+        $('mode-civil').classList.toggle('active', domain === 'civil');
+        $('panel-criminal').classList.toggle('hidden', domain !== 'criminal');
+        $('panel-civil').classList.toggle('hidden', domain !== 'civil');
+
+        if (domain === 'criminal') {
+          computeCriminal();
+        } else {
+          computeCivil();
+        }
+        if (state.tab === 'preview') {
+          renderA4Document();
+        }
+        saveToStorage();
+      }
+
+      // Switch View Tab
+      function setTab(tab) {
+        state.tab = tab;
+        $('tab-workspace').classList.toggle('active', tab === 'workspace');
+        $('tab-preview').classList.toggle('active', tab === 'preview');
+        $('tab-ocr').classList.toggle('active', tab === 'ocr');
+
+        $('view-workspace').classList.toggle('hidden', tab !== 'workspace');
+        $('view-preview').classList.toggle('hidden', tab !== 'preview');
+        $('view-ocr').classList.toggle('hidden', tab !== 'ocr');
+
+        if (tab === 'preview') {
+          renderA4Document();
+        }
+      }
+
+      // Persistence (sandbox-safe try/catch)
+      function saveToStorage() {
+        try {
+          const data = {
+            domain: state.domain,
+            quarter: state.quarter,
+            images: state.images,
+            issues: state.issues,
+            fields: {}
+          };
+          document.querySelectorAll('input[id], textarea[id], select[id]').forEach((el) => {
+            if (el.type === 'file') return;
+            data.fields[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data.quarter) state.quarter = data.quarter;
+          if (Array.isArray(data.images)) state.images = data.images;
+          if (Array.isArray(data.issues) && data.issues.length) state.issues = data.issues;
+          if (data.fields) {
+            Object.entries(data.fields).forEach(([id, val]) => {
+              const el = $(id);
+              if (!el || el.type === 'file') return;
+              if (el.type === 'checkbox') el.checked = Boolean(val);
+              else el.value = val;
+            });
+          }
+          if (data.domain) state.domain = data.domain;
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      // Event Bindings
+      $('mode-criminal').addEventListener('click', () => setDomain('criminal'));
+      $('mode-civil').addEventListener('click', () => setDomain('civil'));
+
+      $('tab-workspace').addEventListener('click', () => setTab('workspace'));
+      $('tab-preview').addEventListener('click', () => setTab('preview'));
+      $('tab-ocr').addEventListener('click', () => setTab('ocr'));
+
+      $('btn-crim-to-preview').addEventListener('click', () => setTab('preview'));
+      $('btn-civ-to-preview').addEventListener('click', () => setTab('preview'));
+
+      // Quarter card selection
+      document.querySelectorAll('.quarter-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.quarter = parseInt(btn.dataset.quarter, 10) || 1;
+          document.querySelectorAll('.quarter-card').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          computeCriminal();
+          saveToStorage();
+        });
+      });
+
+      // Live recalculation on any input change
+      document.querySelectorAll('input, textarea, select').forEach((el) => {
+        if (
+          el.id === 'ocr-file-input' ||
+          el.id === 'ocr-output' ||
+          el.id === 'multi-image-input' ||
+          el.id === 'civ-auto-doc-input'
+        ) {
+          return;
+        }
+        el.addEventListener('input', () => {
+          computeCriminal();
+          computeCivil();
+          if (state.tab === 'preview') renderA4Document();
+          saveToStorage();
+        });
+        el.addEventListener('change', () => {
+          computeCriminal();
+          computeCivil();
+          if (state.tab === 'preview') renderA4Document();
+          saveToStorage();
+        });
+      });
+
+      // Add New Issue
+      $('btn-add-issue').addEventListener('click', () => {
+        state.issues.push({
+          id: 'iss_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          question: '',
+          leftWitness: '',
+          rightWitness: '',
+          analysis: ''
+        });
+        renderIssuesEditor();
+        saveToStorage();
+      });
+
+      // Multi-Image Upload (2+)
+      $('multi-image-input').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const remaining = MAX_IMAGES - state.images.length;
+        const toProcess = files.slice(0, Math.max(0, remaining));
+        let added = 0;
+
+        for (const file of toProcess) {
+          if (!file.type.startsWith('image/')) continue;
+          try {
+            const dataUrl = await compressImageFile(file);
+            state.images.push({
+              id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: file.name,
+              caption: file.name.replace(/\.[^/.]+$/, ''),
+              dataUrl
+            });
+            added++;
+          } catch (err) {}
+        }
+
+        e.target.value = '';
+        renderImagesGallery();
+        if (state.tab === 'preview') renderA4Document();
+        saveToStorage();
+        if (added > 0) showToast(`Suuraaleen ${added} dabalamaniiru.`, 'success');
+      });
+
+      $('btn-clear-images').addEventListener('click', () => {
+        state.images = [];
+        renderImagesGallery();
+        if (state.tab === 'preview') renderA4Document();
+        saveToStorage();
+      });
+
+      // Civil Auto-Import (Image / PDF / Word)
+      $('civ-auto-doc-input').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const statusBox = $('civ-auto-status');
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = `Faayiloota ${files.length} dubbisaa fi galmeessaa jira...`;
+
+        const extractedTexts = [];
+        let imgAdded = 0;
+
+        for (const file of files) {
+          try {
+            if (file.type.startsWith('image/') && state.images.length < MAX_IMAGES) {
+              const dataUrl = await compressImageFile(file);
+              state.images.push({
+                id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: file.name,
+                caption: file.name.replace(/\.[^/.]+$/, ''),
+                dataUrl
+              });
+              imgAdded++;
+            }
+            const txt = await extractTextFromAnyFile(file);
+            if (txt) extractedTexts.push(`[${file.name}]\n${txt}`);
+          } catch (err) {}
+        }
+
+        const combined = extractedTexts.join('\n\n');
+        if (combined) {
+          autoPopulateCivilFromText(combined);
+          const currentFacts = $('civ-facts').value.trim();
+          $('civ-facts').value = currentFacts ? `${currentFacts}\n\n${combined}` : combined;
+        }
+
+        e.target.value = '';
+        computeCivil();
+        renderImagesGallery();
+        saveToStorage();
+        statusBox.textContent = `Xumurameera: Faayiloonni ${files.length} dubbifamanii galmaa'aniiru (Suuraa dabalamte: ${imgAdded}).`;
+        showToast('Sanadoonni ofumaan galmaa\'anii murtiitti dabalamaniiru!', 'success');
+      });
+
+      // Print & Copy
+      $('btn-print-judgment').addEventListener('click', () => {
+        renderA4Document();
+        window.print();
+      });
+
+      $('btn-copy-judgment').addEventListener('click', async () => {
+        renderA4Document();
+        const text = $('a4-document').innerText || '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('Fallback');
+          }
+          showToast('Barreeffamni murtii koppii ta\'eera.', 'success');
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Barreeffamni murtii koppii ta\'eera.', 'success');
+        }
+      });
+
+      // Sample & Reset
+      $('btn-load-sample').addEventListener('click', () => {
+        if (state.domain === 'criminal') {
+          $('case-number').value = 'MMAD/0419/2017';
+          $('crim-defendant').value = 'Obbo Gammachuu Tufaa';
+          $('crim-article').value = 'Seera Yakkaa Kwt 556(2) — Miidhaa Qaamaa Salphaa';
+          $('crim-min-months').value = '6';
+          $('crim-max-months').value = '36';
+          $('crim-fine-base').value = '1500';
+          $('crim-custody-days').value = '20';
+          computeCriminal();
+        } else {
+          $('case-number').value = 'MMAD-HH/0208/2017';
+          $('civ-plaintiff').value = 'Obbo Magarsaa Waaqoo';
+          $('civ-defendant').value = 'Aadde Boontuu Ibraahim';
+          $('civ-category').value = 'Falmii Lafa fi Qabeenyaa';
+          $('civ-principal').value = '120000';
+          $('civ-interest-rate').value = '9';
+          $('civ-interest-months').value = '12';
+          $('civ-damages').value = '10000';
+          $('civ-court-fee').value = '3200';
+          $('civ-legal-costs').value = '4000';
+          computeCivil();
+        }
+        saveToStorage();
+        showToast('Fakkeenyi haaraan guutameera.', 'success');
+      });
+
+      $('btn-reset-form').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state.images = [];
+        state.issues = [
+          {
+            id: 'iss_' + Date.now(),
+            question: '',
+            leftWitness: '',
+            rightWitness: '',
+            analysis: ''
+          }
+        ];
+        if (state.domain === 'criminal') {
+          $('crim-defendant').value = '';
+          $('crim-facts').value = '';
+          $('crim-analysis').value = '';
+          $('crim-custody-days').value = '0';
+          $('crim-fine-base').value = '0';
+          computeCriminal();
+        } else {
+          $('civ-plaintiff').value = '';
+          $('civ-defendant').value = '';
+          $('civ-principal').value = '0';
+          $('civ-damages').value = '0';
+          $('civ-court-fee').value = '0';
+          $('civ-legal-costs').value = '0';
+          $('civ-facts').value = '';
+          $('civ-analysis').value = '';
+          computeCivil();
+        }
+        renderIssuesEditor();
+        renderImagesGallery();
+        if (state.tab === 'preview') renderA4Document();
+        showToast('Uunkaan guutummaatti qulqullaa\'eera.', 'info');
+      });
+
+      // OCR, PDF & Word Extraction (supports multiple files)
+      $('ocr-file-input').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        const statusEl = $('ocr-status');
+        const progEl = $('ocr-progress');
+        const outEl = $('ocr-output');
+        const btnFacts = $('btn-insert-facts');
+        const btnAnalysis = $('btn-insert-analysis');
+
+        btnFacts.disabled = true;
+        btnAnalysis.disabled = true;
+        progEl.style.width = '10%';
+        statusEl.textContent = `Faayiloota ${files.length} dubbisaa jira...`;
+
+        try {
+          const chunks = [];
+          for (let i = 0; i < files.length; i++) {
+            statusEl.textContent = `Dubbisaa jira (${i + 1}/${files.length}): ${files[i].name}...`;
+            const txt = await extractTextFromAnyFile(files[i]);
+            if (txt) chunks.push(`--- [${files[i].name}] ---\n${txt}`);
+            progEl.style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
+          }
+
+          outEl.value = chunks.join('\n\n').trim();
+          statusEl.textContent = `Xumurameera (Faayila ${files.length}).`;
+          btnFacts.disabled = !outEl.value;
+          btnAnalysis.disabled = !outEl.value;
+          showToast('Barreeffamni milkaa\'inaan baheera.', 'success');
+        } catch (err) {
+          statusEl.textContent = `Dogoggora: ${err.message || 'Dubbisuun hin danda\'amne'}`;
+          progEl.style.width = '0%';
+          showToast('Sanada dubbisuu irratti rakkoon mudateera.', 'error');
+        }
+      });
+
+      $('btn-insert-facts').addEventListener('click', () => {
+        const txt = $('ocr-output').value.trim();
+        if (!txt) return;
+        const target = state.domain === 'criminal' ? $('crim-facts') : $('civ-facts');
+        target.value = txt;
+        saveToStorage();
+        setTab('workspace');
+        showToast('Gara Seenaa Dhimmaatti galeera.', 'success');
+      });
+
+      $('btn-insert-analysis').addEventListener('click', () => {
+        const txt = $('ocr-output').value.trim();
+        if (!txt) return;
+        const target = state.domain === 'criminal' ? $('crim-analysis') : $('civ-analysis');
+        target.value = txt;
+        saveToStorage();
+        setTab('workspace');
+        showToast('Gara Xiinxala Seeraatti galeera.', 'success');
+      });
+
+      // Initialize
+      loadFromStorage();
+      document.querySelectorAll('.quarter-card').forEach((b) => {
+        b.classList.toggle('selected', parseInt(b.dataset.quarter, 10) === state.quarter);
+      });
+      setDomain(state.domain);
+      computeCriminal();
+      computeCivil();
+      renderIssuesEditor();
+      renderImagesGallery();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>

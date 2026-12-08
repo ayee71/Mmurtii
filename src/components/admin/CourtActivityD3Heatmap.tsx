@@ -76,20 +76,39 @@ export const CourtActivityD3Heatmap: React.FC<CourtActivityD3HeatmapProps> = ({
     return getLocalInstitutions();
   }, []);
 
-  // Generate 30-day trailing activity dataset with real logs blended with deterministic court history
+  const [realLogs, setRealLogs] = useState(() => getLocalAdminActivityLogs());
+
+  useEffect(() => {
+    const refreshLogs = () => setRealLogs(getLocalAdminActivityLogs());
+    window.addEventListener('seera_admin_log_updated', refreshLogs);
+    window.addEventListener('storage', refreshLogs);
+    return () => {
+      window.removeEventListener('seera_admin_log_updated', refreshLogs);
+      window.removeEventListener('storage', refreshLogs);
+    };
+  }, []);
+
+  // Build 30-day trailing activity dataset strictly from real recorded AdminActivityLogEntry items
   const heatmapData: HeatmapDayData[] = useMemo(() => {
     const days: HeatmapDayData[] = [];
     const now = new Date();
-    const realLogs = getLocalAdminActivityLogs();
+    const selectedInst = institutions.find((inst) => inst.id === selectedCourtId);
 
-    // Courts list for deterministic simulation matching institutions
-    const courtNames = [
-      'Mana Murtii Waliigalaa Oromiyaa',
-      'Mana Murtii Aanaa Gurbicha',
-      'Mana Murtii Olaanaa Jimmaa',
-      'Mana Murtii Olaanaa Finfinnee',
-      'Mana Murtii Aanaa Adaamaa'
-    ];
+    const scopedLogs = selectedCourtId === 'all'
+      ? realLogs
+      : realLogs.filter((l) => {
+          const metaInst = String(l.metadata?.institutionId || '').toLowerCase();
+          const target = String(l.target || '').toLowerCase();
+          const details = String(l.details || '').toLowerCase();
+          const idMatch = selectedCourtId.toLowerCase();
+          const nameMatch = selectedInst?.name?.toLowerCase() || '';
+          return (
+            metaInst === idMatch ||
+            target.includes(idMatch) ||
+            details.includes(idMatch) ||
+            (nameMatch ? target.includes(nameMatch) || details.includes(nameMatch) : false)
+          );
+        });
 
     for (let i = 29; i >= 0; i--) {
       const d = new Date(now);
@@ -97,88 +116,53 @@ export const CourtActivityD3Heatmap: React.FC<CourtActivityD3HeatmapProps> = ({
       const dateStr = d.toISOString().split('T')[0];
       const dayOfWeek = d.getDay();
 
-      // Seed deterministic activity based on day of week and distance
-      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const baseMultiplier = isWeekend ? 0.35 : 1.0;
-      const wave = Math.sin((30 - i) * 0.4) * 0.3 + 0.7; // periodic surge
+      const matchingRealLogs = scopedLogs.filter((l) => l.timestamp?.startsWith(dateStr));
 
-      // Count actual real logs for this day if any
-      const matchingRealLogs = realLogs.filter((l) => l.timestamp?.startsWith(dateStr));
-      const realLoginBonus = matchingRealLogs.filter(
-        (l) => l.actionType === 'user_verification' || l.actionType === 'court_approval'
-      ).length * 4;
-      const realDocBonus = matchingRealLogs.length * 3;
+      const loginLogs = matchingRealLogs.filter(
+        (l) => l.actionType === 'user_verification' || l.actionType === 'court_approval' || l.actionType === 'court_user_created' || l.actionType === 'admin_logout'
+      );
+      const docLogs = matchingRealLogs.filter((l) => l.actionType.startsWith('document_'));
 
-      const baseLogins = Math.round((14 + (i % 7) * 4 + wave * 18 + realLoginBonus) * baseMultiplier);
-      const baseDocs = Math.round((28 + ((i * 3) % 11) * 5 + wave * 32 + realDocBonus) * baseMultiplier);
+      const loginCount = loginLogs.length;
+      const documentCount = docLogs.length;
 
-      // Role breakdowns
-      const judges = Math.max(1, Math.round(baseLogins * 0.38));
-      const registrars = Math.max(1, Math.round(baseLogins * 0.32));
-      const prosecutors = Math.max(0, Math.round(baseLogins * 0.18));
-      const admins = Math.max(1, baseLogins - judges - registrars - prosecutors);
+      let judges = 0;
+      let registrars = 0;
+      let prosecutors = 0;
+      let admins = 0;
+      for (const l of loginLogs) {
+        const roleStr = String(l.metadata?.role || l.details || '').toLowerCase();
+        if (roleStr.includes('judge') || roleStr.includes('seeraa')) judges++;
+        else if (roleStr.includes('registrar') || roleStr.includes('reejistiraara')) registrars++;
+        else if (roleStr.includes('prosecutor') || roleStr.includes('alangaa')) prosecutors++;
+        else admins++;
+      }
 
-      // Doc breakdowns
-      const filings = Math.max(1, Math.round(baseDocs * 0.35));
-      const rulings = Math.max(1, Math.round(baseDocs * 0.22));
-      const orders = Math.max(1, Math.round(baseDocs * 0.20));
-      const evidences = Math.max(1, Math.round(baseDocs * 0.15));
-      const transcripts = Math.max(0, baseDocs - filings - rulings - orders - evidences);
+      let filings = 0;
+      let rulings = 0;
+      let orders = 0;
+      let evidences = 0;
+      let transcripts = 0;
+      for (const l of docLogs) {
+        if (l.actionType === 'document_upload') filings++;
+        else if (l.actionType === 'document_edit') rulings++;
+        else if (l.actionType === 'document_download') orders++;
+        else if (l.actionType === 'document_view') evidences++;
+        else transcripts++;
+      }
 
-      // Sample top records for the day
-      const topRecords = [
-        {
-          id: `rec_${dateStr}_1`,
-          type: 'document' as const,
-          title: `Galmee Lakk. MM/OR-${202600 + i * 4}: Murtii Dhaddacha Ijibbaataa`,
-          actor: 'Abbaa Seeraa Tolasaa Hundee',
-          role: 'Judge',
-          courtName: courtNames[i % courtNames.length],
-          timestamp: `${dateStr} 09:30 AM`
-        },
-        {
-          id: `rec_${dateStr}_2`,
-          type: 'login' as const,
-          title: 'Mirkaneessa Eenyummaa Biometric & Seensa Dhaddachaa',
-          actor: 'Reejistiraara Caaltuu Damissee',
-          role: 'Registrar',
-          courtName: courtNames[(i + 1) % courtNames.length],
-          timestamp: `${dateStr} 10:15 AM`
-        },
-        {
-          id: `rec_${dateStr}_3`,
-          type: 'document' as const,
-          title: `Iyyannoo & Mormii Jalqabaa (Pleading) - Kwt. 244 Bu'uuraan`,
-          actor: 'Abbaa Alangaa Lammaa Fayyisaa',
-          role: 'Prosecutor',
-          courtName: courtNames[(i + 2) % courtNames.length],
-          timestamp: `${dateStr} 11:45 AM`
-        },
-        {
-          id: `rec_${dateStr}_4`,
-          type: 'document' as const,
-          title: 'Waraabbii Sagalee Dhaddachaa & Transcript SHA-256 Galmaa\'e',
-          actor: 'Qindeessaa Galmee Aadde Hawwii',
-          role: 'Court Staff',
-          courtName: courtNames[(i + 3) % courtNames.length],
-          timestamp: `${dateStr} 02:20 PM`
-        },
-        {
-          id: `rec_${dateStr}_5`,
-          type: 'login' as const,
-          title: 'Seensa Court Admin & Qorannoo Nageenya Iccitii',
-          actor: 'Admin Mana Murtii Aanaa Gurbicha',
-          role: 'Court Admin',
-          courtName: 'Mana Murtii Aanaa Gurbicha',
-          timestamp: `${dateStr} 04:10 PM`
-        }
-      ];
+      const topRecords = matchingRealLogs.slice(0, 5).map((l, idx) => ({
+        id: l.id || `rec_${dateStr}_${idx}`,
+        type: (l.actionType.startsWith('document_') ? 'document' : 'login') as 'login' | 'document',
+        title: l.details || l.actionType.replace(/_/g, ' '),
+        actor: l.adminEmail || 'System User',
+        role: String(l.metadata?.role || l.actionType.replace(/_/g, ' ')),
+        courtName: String(l.metadata?.institutionName || l.target || 'SEERAAI Workspace'),
+        timestamp: l.timestamp ? l.timestamp.replace('T', ' ').slice(0, 16) : dateStr,
+      }));
 
-      // Format dates
       const monthNamesOm = ['Amajjii', 'Guraandhala', 'Bitooteessa', 'Elba', 'Caamsaa', 'Waxabajjii', 'Adooleessa', 'Hagayya', 'Fuulbana', 'Onkololeessa', 'Sadaasa', 'Muddee'];
       const displayDate = `${d.getDate()} ${monthNamesOm[d.getMonth()]} ${d.getFullYear()}`;
-      
-      // Approximate Ethiopian calendar for display
       const ethYear = d.getFullYear() - 8;
       const ethMonthIndex = (d.getMonth() + 4) % 12;
       const ethiopianDate = `${monthNamesOm[ethMonthIndex]} ${((d.getDate() + 20) % 30) + 1}, ${ethYear} E.C.`;
@@ -188,53 +172,29 @@ export const CourtActivityD3Heatmap: React.FC<CourtActivityD3HeatmapProps> = ({
         dayOfWeek,
         displayDate,
         ethiopianDate,
-        loginCount: baseLogins,
-        documentCount: baseDocs,
-        combinedScore: baseLogins + Math.round(baseDocs * 0.8),
+        loginCount,
+        documentCount,
+        combinedScore: loginCount + documentCount,
         roleLogins: { judges, registrars, prosecutors, admins },
         docActions: { filings, rulings, orders, evidences, transcripts },
-        topRecords
+        topRecords,
       });
     }
 
     return days;
-  }, []);
+  }, [realLogs, selectedCourtId, institutions]);
 
-  // Filtered dataset based on selected court
-  const filteredData = useMemo(() => {
-    if (selectedCourtId === 'all') return heatmapData;
-    // Scale proportionally for selected isolated court
-    return heatmapData.map((d) => {
-      const courtFactor = selectedCourtId.includes('gurbicha') ? 0.35 : 0.65;
-      const scaledLogins = Math.max(1, Math.round(d.loginCount * courtFactor));
-      const scaledDocs = Math.max(2, Math.round(d.documentCount * courtFactor));
-      return {
-        ...d,
-        loginCount: scaledLogins,
-        documentCount: scaledDocs,
-        combinedScore: scaledLogins + Math.round(scaledDocs * 0.8),
-        roleLogins: {
-          judges: Math.max(1, Math.round(d.roleLogins.judges * courtFactor)),
-          registrars: Math.max(1, Math.round(d.roleLogins.registrars * courtFactor)),
-          prosecutors: Math.max(0, Math.round(d.roleLogins.prosecutors * courtFactor)),
-          admins: Math.max(1, Math.round(d.roleLogins.admins * courtFactor)),
-        },
-        docActions: {
-          filings: Math.max(1, Math.round(d.docActions.filings * courtFactor)),
-          rulings: Math.max(1, Math.round(d.docActions.rulings * courtFactor)),
-          orders: Math.max(1, Math.round(d.docActions.orders * courtFactor)),
-          evidences: Math.max(0, Math.round(d.docActions.evidences * courtFactor)),
-          transcripts: Math.max(0, Math.round(d.docActions.transcripts * courtFactor)),
-        }
-      };
-    });
-  }, [heatmapData, selectedCourtId]);
+  const filteredData = heatmapData;
 
   // Overall 30-Day Aggregates
   const totalLogins = useMemo(() => filteredData.reduce((acc, curr) => acc + curr.loginCount, 0), [filteredData]);
   const totalDocs = useMemo(() => filteredData.reduce((acc, curr) => acc + curr.documentCount, 0), [filteredData]);
   const peakDay = useMemo(() => {
-    return [...filteredData].sort((a, b) => {
+    const nonZero = filteredData.filter((d) =>
+      metricMode === 'logins' ? d.loginCount > 0 : metricMode === 'documents' ? d.documentCount > 0 : d.combinedScore > 0
+    );
+    if (nonZero.length === 0) return null;
+    return [...nonZero].sort((a, b) => {
       const valA = metricMode === 'logins' ? a.loginCount : metricMode === 'documents' ? a.documentCount : a.combinedScore;
       const valB = metricMode === 'logins' ? b.loginCount : metricMode === 'documents' ? b.documentCount : b.combinedScore;
       return valB - valA;
@@ -623,10 +583,12 @@ export const CourtActivityD3Heatmap: React.FC<CourtActivityD3HeatmapProps> = ({
             <TrendingUp className="w-4 h-4 text-sky-400" />
           </div>
           <div className="text-sm sm:text-base font-bold text-sky-300 truncate font-mono">
-            {peakDay?.displayDate || 'N/A'}
+            {peakDay?.displayDate || (isOm ? 'Ragaan Hin Jiru' : 'No Recorded Activity')}
           </div>
           <div className="text-[10px] text-slate-500">
-            Peak: {metricMode === 'logins' ? `${peakDay?.loginCount} Logins` : `${peakDay?.documentCount} Docs`}
+            {peakDay
+              ? `Peak: ${metricMode === 'logins' ? `${peakDay.loginCount} Logins` : `${peakDay.documentCount} Docs`}`
+              : (isOm ? 'Guyyaa 30 keessatti galmeen hin jiru' : '0 recorded events in 30 days')}
           </div>
         </div>
 
@@ -799,28 +761,38 @@ export const CourtActivityD3Heatmap: React.FC<CourtActivityD3HeatmapProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              {activeInspectDay.topRecords.slice(0, 5).map((rec) => (
-                <div
-                  key={rec.id}
-                  className="p-2.5 rounded-xl bg-slate-900 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">
-                      {rec.type === 'login' ? '🔐' : '📄'}
-                    </span>
-                    <div>
-                      <span className="font-bold text-slate-200">{rec.title}</span>
-                      <div className="text-[10px] text-slate-400 font-mono">
-                        {rec.actor} ({rec.role}) • <span className="text-amber-400/90">{rec.courtName}</span>
+              {activeInspectDay.topRecords.length === 0 ? (
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800/80 text-xs text-slate-400 text-center">
+                  {isOm
+                    ? 'Guyyaa kana keessatti gochaaleen odiitii galmaa\'an hin jiran.'
+                    : isAm
+                    ? 'በዚህ ቀን የተመዘገቡ የኦዲት እንቅስቃሴዎች የሉም።'
+                    : 'No real audit events recorded on this date.'}
+                </div>
+              ) : (
+                activeInspectDay.topRecords.slice(0, 5).map((rec) => (
+                  <div
+                    key={rec.id}
+                    className="p-2.5 rounded-xl bg-slate-900 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">
+                        {rec.type === 'login' ? '🔐' : '📄'}
+                      </span>
+                      <div>
+                        <span className="font-bold text-slate-200">{rec.title}</span>
+                        <div className="text-[10px] text-slate-400 font-mono">
+                          {rec.actor} ({rec.role}) • <span className="text-amber-400/90">{rec.courtName}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="text-[10px] text-slate-500 font-mono shrink-0">
-                    {rec.timestamp}
+                    <div className="text-[10px] text-slate-500 font-mono shrink-0">
+                      {rec.timestamp}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>

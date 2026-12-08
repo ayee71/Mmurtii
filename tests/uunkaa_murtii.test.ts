@@ -201,6 +201,419 @@ async function main() {
     assert.ok(shareUrlCode.includes("tabParam = 'uunkaaMurtii'"));
   });
 
+  await runTest('6. validateSampleJudgmentFile and inferJudgmentSampleMetadata support Word (.docx/.doc) and PDF files', () => {
+    const docxCheck = svc.validateSampleJudgmentFile({
+      name: 'Murtii_Yakkaa_Doobbaa.docx',
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      size: 42000,
+    });
+    assert.equal(docxCheck.valid, true);
+    assert.equal(docxCheck.fileType, 'docx');
+
+    const docCheck = svc.validateSampleJudgmentFile({
+      name: 'Murtii_Hariiroo.doc',
+      type: 'application/msword',
+      size: 25000,
+    });
+    assert.equal(docCheck.valid, true);
+    assert.equal(docCheck.fileType, 'doc');
+
+    const pdfCheck = svc.validateSampleJudgmentFile({
+      name: 'Bifa_Murtii_Hariiroo_Hawaasaa.pdf',
+      type: 'application/pdf',
+      size: 125000,
+    });
+    assert.equal(pdfCheck.valid, true);
+    assert.equal(pdfCheck.fileType, 'pdf');
+
+    const emptyCheck = svc.validateSampleJudgmentFile({
+      name: 'empty.pdf',
+      type: 'application/pdf',
+      size: 0,
+    });
+    assert.equal(emptyCheck.valid, false);
+
+    const badExt = svc.validateSampleJudgmentFile({
+      name: 'malware.exe',
+      type: 'application/octet-stream',
+      size: 1024,
+    });
+    assert.equal(badExt.valid, false);
+
+    const criminalMeta = svc.inferJudgmentSampleMetadata(
+      'Murtii_Yakkaa_01.docx',
+      'Abbaan Alangaa himatamaa irratti adabbii hidhaa gaafate'
+    );
+    assert.equal(criminalMeta.suggestedTitle, 'Murtii Yakkaa 01');
+    assert.equal(criminalMeta.suggestedCaseType, 'Yakka');
+
+    const civilMeta = svc.inferJudgmentSampleMetadata(
+      'Waliigaltee_02.pdf',
+      'Dhimma Hariiroo Hawaasaa fi beenyaa buuura SDFHH fi Koodii Siivilii'
+    );
+    assert.equal(civilMeta.suggestedCaseType, 'Hariiroo Hawaasaa');
+  });
+
+  await runTest('7. Custom samples persist Word/PDF source metadata and UunkaaMurtiiView exposes Word/PDF upload controls', () => {
+    store.clear();
+    store.set('seera_current_user_id', 'judge_doobbaa_word_pdf');
+
+    const saved = svc.saveCustomSampleJudgment({
+      title: 'Bifa Murtii Hariiroo Hawaasaa (PDF)',
+      caseType: 'Hariiroo Hawaasaa',
+      sampleJudgmentText: 'MANA MURTII AANAA DOOBBAA\n1. Cuunfaa Himannaa\n2. Murtii',
+      sourceFileName: 'hariiroo_sample.pdf',
+      sourceFileType: 'pdf',
+      sourceFileSizeBytes: 84200,
+      extractionMethod: 'server-ocr',
+    });
+
+    assert.equal(saved.sourceFileName, 'hariiroo_sample.pdf');
+    assert.equal(saved.sourceFileType, 'pdf');
+    assert.equal(saved.sourceFileSizeBytes, 84200);
+    assert.equal(saved.extractionMethod, 'server-ocr');
+
+    const reloaded = svc.getAllSampleJudgments().find((s) => s.id === saved.id);
+    assert.ok(reloaded);
+    assert.equal(reloaded.sourceFileName, 'hariiroo_sample.pdf');
+    assert.equal(reloaded.sourceFileType, 'pdf');
+
+    const root = process.cwd();
+    const viewCode = fs.readFileSync(path.join(root, 'src/views/UunkaaMurtiiView.tsx'), 'utf8');
+    assert.ok(viewCode.includes('.docx,.doc,.pdf'), 'Sample uploader must accept Word and PDF files');
+    assert.ok(viewCode.includes('handleUploadSampleFile'), 'View must implement handleUploadSampleFile');
+    assert.ok(viewCode.includes('Word / PDF Filadhu'), 'View must render Word / PDF file picker button');
+  });
+
+  await runTest('8. validatePleadingInputFile accepts Word, Text, PDF, and Image files and rejects invalid or empty files', () => {
+    const docxRes = svc.validatePleadingInputFile({
+      name: 'himannaa.docx',
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      size: 18000,
+    });
+    assert.equal(docxRes.valid, true);
+    assert.equal(docxRes.fileType, 'docx');
+
+    const docRes = svc.validatePleadingInputFile({
+      name: 'deebii.doc',
+      type: 'application/msword',
+      size: 12000,
+    });
+    assert.equal(docRes.valid, true);
+    assert.equal(docRes.fileType, 'doc');
+
+    const pdfRes = svc.validatePleadingInputFile({
+      name: 'galmee_himannaa.pdf',
+      type: 'application/pdf',
+      size: 95000,
+    });
+    assert.equal(pdfRes.valid, true);
+    assert.equal(pdfRes.fileType, 'pdf');
+
+    const txtRes = svc.validatePleadingInputFile({
+      name: 'himannaa.txt',
+      type: 'text/plain',
+      size: 2048,
+    });
+    assert.equal(txtRes.valid, true);
+    assert.equal(txtRes.fileType, 'txt');
+
+    const imgJpgRes = svc.validatePleadingInputFile({
+      name: 'deebii_page_1.jpg',
+      type: 'image/jpeg',
+      size: 420000,
+    });
+    assert.equal(imgJpgRes.valid, true);
+    assert.equal(imgJpgRes.fileType, 'image');
+
+    const imgPngRes = svc.validatePleadingInputFile({
+      name: 'scan.PNG',
+      type: '',
+      size: 150000,
+    });
+    assert.equal(imgPngRes.valid, true);
+    assert.equal(imgPngRes.fileType, 'image');
+
+    const emptyRes = svc.validatePleadingInputFile({
+      name: 'empty.jpg',
+      type: 'image/jpeg',
+      size: 0,
+    });
+    assert.equal(emptyRes.valid, false);
+
+    const tooLargeRes = svc.validatePleadingInputFile({
+      name: 'huge.pdf',
+      type: 'application/pdf',
+      size: 30 * 1024 * 1024,
+    });
+    assert.equal(tooLargeRes.valid, false);
+
+    const unsupportedRes = svc.validatePleadingInputFile({
+      name: 'archive.zip',
+      type: 'application/zip',
+      size: 5000,
+    });
+    assert.equal(unsupportedRes.valid, false);
+    assert.equal(unsupportedRes.fileType, 'other');
+  });
+
+  await runTest('9. normalizeExtractedUunkaaFields safely normalizes valid fields and filters invalid values', () => {
+    const normalized = svc.normalizeExtractedUunkaaFields({
+      caseNo: '  00891/2018  ',
+      decisionDate: '2026-03-14',
+      signDate: '14/03/2026', // invalid non-ISO date must be dropped
+      defendant: '  Gammachuu Tolasaa ',
+      prosecutor: 'Abbaa Alangaa Aanaa Doobbaa',
+      judge: '',
+      caseType: 'Hariiroo Hawaasaa',
+      legalBasis: 'SDFHH Kwt. 213',
+      claim: 'Himannaa kaffaltii liqii',
+      defence: 'Deebii kaffaleera jedhu',
+      baseFine: '2,500',
+      extraFine: -50, // negative fine must be ignored
+      deduction: '0', // zero fine should not overwrite default
+      deductionReason: 'Kaffaltii duraa',
+    });
+
+    assert.equal(normalized.caseNo, '00891/2018');
+    assert.equal(normalized.decisionDate, '2026-03-14');
+    assert.equal(normalized.signDate, undefined);
+    assert.equal(normalized.defendant, 'Gammachuu Tolasaa');
+    assert.equal(normalized.judge, undefined);
+    assert.equal(normalized.caseType, 'Hariiroo Hawaasaa');
+    assert.equal(normalized.baseFine, '2500');
+    assert.equal(normalized.extraFine, undefined);
+    assert.equal(normalized.deduction, undefined);
+    assert.equal(normalized.deductionReason, 'Kaffaltii duraa');
+
+    const invalidType = svc.normalizeExtractedUunkaaFields({
+      caseType: 'UnknownType',
+      baseFine: 'not-a-number',
+    });
+    assert.equal(invalidType.caseType, undefined);
+    assert.equal(invalidType.baseFine, undefined);
+  });
+
+  await runTest('10. mergeExtractedFieldsIntoForm handles fillEmptyOnly vs overwrite and zero fine values', () => {
+    const current = {
+      ...svc.createEmptyJudgmentForm(),
+      caseNo: 'EXISTING-001',
+      prosecutor: 'Abbaa Alangaa Duraa',
+      baseFine: '0',
+      extraFine: '0.00',
+    };
+
+    const extracted = {
+      caseNo: 'NEW-002',
+      defendant: 'Himatamaa Haaraa',
+      claim: 'Cuunfaa himannaa haarawaa',
+      defence: 'Deebii himatamaa haarawaa',
+      caseType: 'Lafa' as const,
+      baseFine: '1500',
+      extraFine: '250',
+    };
+
+    const emptyOnlyResult = svc.mergeExtractedFieldsIntoForm(current, extracted, true);
+    assert.equal(emptyOnlyResult.nextForm.caseNo, 'EXISTING-001'); // preserved
+    assert.equal(emptyOnlyResult.nextForm.prosecutor, 'Abbaa Alangaa Duraa'); // preserved
+    assert.equal(emptyOnlyResult.nextForm.defendant, 'Himatamaa Haaraa'); // filled
+    assert.equal(emptyOnlyResult.nextForm.claim, 'Cuunfaa himannaa haarawaa'); // filled
+    assert.equal(emptyOnlyResult.nextForm.caseType, 'Lafa'); // default Yakka replaced in emptyOnly mode
+    assert.equal(emptyOnlyResult.nextForm.baseFine, '1500'); // '0' treated as empty
+    assert.equal(emptyOnlyResult.nextForm.extraFine, '250'); // '0.00' treated as empty
+    assert.ok(!emptyOnlyResult.populatedKeys.includes('caseNo'));
+    assert.ok(emptyOnlyResult.populatedKeys.includes('defendant'));
+
+    const overwriteResult = svc.mergeExtractedFieldsIntoForm(current, extracted, false);
+    assert.equal(overwriteResult.nextForm.caseNo, 'NEW-002');
+    assert.ok(overwriteResult.populatedKeys.includes('caseNo'));
+  });
+
+  await runTest('11. Claim and Defence auto-fill UI, API client, and backend route are wired properly', () => {
+    const root = process.cwd();
+    const viewCode = fs.readFileSync(path.join(root, 'src/views/UunkaaMurtiiView.tsx'), 'utf8');
+    assert.ok(viewCode.includes('Himannaa & Deebii Irraa Uunkaa Ofumaan Guuti'));
+    assert.ok(viewCode.includes('.docx,.doc,.pdf,.txt,.md,image/*'));
+    assert.ok(viewCode.includes('handleUploadPleadingFiles'));
+    assert.ok(viewCode.includes('handleAutoFillFromPleadings'));
+    assert.ok(viewCode.includes('extractUunkaaCaseFromPleadings'));
+
+    const apiCode = fs.readFileSync(path.join(root, 'src/services/api.ts'), 'utf8');
+    assert.ok(apiCode.includes('extractUunkaaCaseFromPleadings'));
+    assert.ok(apiCode.includes('/api/uunkaa-murtii/extract-case'));
+    assert.ok(apiCode.includes('Retrying convertMediaFileToText'));
+    assert.ok(apiCode.includes('AbortController'));
+
+    const extractionCode = fs.readFileSync(
+      path.join(root, 'src/services/documentExtractionService.ts'),
+      'utf8'
+    );
+    assert.ok(extractionCode.includes('MAX_OCR_JSON_BASE64_CHARS'));
+    assert.ok(extractionCode.includes('extractionError'));
+
+    const serverCode = fs.readFileSync(path.join(root, 'server-app.ts'), 'utf8');
+    assert.ok(serverCode.includes("app.post('/api/uunkaa-murtii/extract-case'"));
+    assert.ok(serverCode.includes('responseSchema'));
+    assert.ok(serverCode.includes('gemini-4-hydrogen'));
+    assert.ok(serverCode.includes('parser.getText()'));
+  });
+
+  await runTest('12. calculateCivilMonetaryTotals accurately calculates interest, costs, and grand total', () => {
+    const civ = svc.calculateCivilMonetaryTotals({
+      principal: '120000',
+      interestRate: '9',
+      interestMonths: '12',
+      damages: '10000',
+      courtFee: '3200',
+      legalCosts: '4000',
+    });
+    assert.equal(civ.principal, 120000);
+    assert.equal(civ.interest, 10800);
+    assert.equal(civ.damages, 10000);
+    assert.equal(civ.costsTotal, 7200);
+    assert.equal(civ.grandTotal, 148000);
+    assert.equal(civ.formattedGrandTotal, '148,000.00');
+
+    const invalid = svc.calculateCivilMonetaryTotals({
+      principal: '-500',
+      interestRate: 'abc',
+      interestMonths: '6',
+      damages: '',
+      courtFee: '-10',
+      legalCosts: '100',
+    });
+    assert.equal(invalid.principal, 0);
+    assert.equal(invalid.interest, 0);
+    assert.equal(invalid.courtFee, 0);
+    assert.equal(invalid.costsTotal, 100);
+    assert.equal(invalid.grandTotal, 100);
+  });
+
+  await runTest('13. Civil mode, Bitaa/Mirgaa issueItems, and attachedImages persist and compile cleanly', () => {
+    store.clear();
+    store.set('seera_current_user_id', 'judge_doobbaa_civil_1');
+
+    const form = {
+      ...svc.createEmptyJudgmentForm(),
+      domainMode: 'civil' as const,
+      caseType: 'Hariiroo Hawaasaa' as const,
+      caseNo: 'MMAD-HH/0208/2017',
+      prosecutor: 'Obbo Magarsaa Waaqoo',
+      defendant: 'Aadde Boontuu Ibraahim',
+      civPrincipal: '120000',
+      civInterestRate: '9',
+      civInterestMonths: '12',
+      civDamages: '10000',
+      civCourtFee: '3200',
+      civLegalCosts: '4000',
+      issueItems: [
+        {
+          id: 'iss_test_1',
+          question: 'Waliigaltichi seera qabeessaa?',
+          leftWitness: 'Ragaa himataa 1ffaan mallattaa\'uu ibse.',
+          rightWitness: 'Ragaa himatamaa kaffaltii hin mirkaneessine.',
+          analysis: 'Ragaan himataa wal-simataa argameera.',
+        },
+      ],
+      attachedImages: [
+        {
+          id: 'img_test_1',
+          name: 'waliigaltee.jpg',
+          caption: 'Waliigaltee Fuula 1',
+          dataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+        },
+      ],
+    };
+
+    assert.equal(svc.saveJudgmentFormLocal(form), true);
+    const loaded = svc.loadJudgmentFormLocal();
+    assert.ok(loaded);
+    assert.equal(loaded.domainMode, 'civil');
+    assert.equal(loaded.issueItems.length, 1);
+    assert.equal(loaded.issueItems[0].leftWitness, 'Ragaa himataa 1ffaan mallattaa\'uu ibse.');
+    assert.equal(loaded.attachedImages.length, 1);
+
+    const compiled = svc.compileStructuredJudgmentText(loaded);
+    assert.ok(compiled.includes('GABATEE SHALLAGGII MAALLAQAA FI BAASII'));
+    assert.ok(compiled.includes('148,000.00 Birrii'));
+    assert.ok(compiled.includes('Jecha Ragootaa Himataa (Bitaa)'));
+    assert.ok(compiled.includes('Jecha Ragootaa Himatamaa (Mirgaa)'));
+    assert.ok(compiled.includes('MIILTOO SUURAALEE RAGAA (1)'));
+
+    const issuePrompt = svc.buildIssueAnalysisPrompt(loaded.issueItems[0], loaded, 'om');
+    assert.ok(issuePrompt.includes('NEVER invent statute articles'));
+    assert.ok(issuePrompt.includes('Waliigaltichi seera qabeessaa?'));
+  });
+
+  await runTest('14. UunkaaMurtiiView exposes domain switcher, Bitaa/Mirgaa issue cards, white-bg image compressor, and A4 sheet', () => {
+    const root = process.cwd();
+    const viewCode = fs.readFileSync(path.join(root, 'src/views/UunkaaMurtiiView.tsx'), 'utf8');
+    assert.ok(viewCode.includes('Dhimma Yakkaa'));
+    assert.ok(viewCode.includes('Dhimma Hariiroo Hawaasaa'));
+    assert.ok(viewCode.includes('+ Ijoo Dubbii Dabali'));
+    assert.ok(viewCode.includes('Jecha Ragootaa Himataa (Bitaa):'));
+    assert.ok(viewCode.includes('Jecha Ragootaa Himatamaa (Mirgaa):'));
+    assert.ok(viewCode.includes('compressEvidenceImageToWhiteJpeg'));
+    assert.ok(viewCode.includes("ctx.fillStyle = '#ffffff'"));
+    assert.ok(viewCode.includes('Suuraalee Dabali (+2 ykn ol)'));
+    assert.ok(viewCode.includes('Uunkaa Murtii A4 (Bifa Mana Murtii)'));
+    assert.ok(viewCode.includes('Gabatee Shallaggii Maallaqaa fi Baasii'));
+    assert.ok(viewCode.includes('Miiltoo Suuraalee Ragaa'));
+  });
+
+  await runTest('15. Doobbaa guilty-plea criminal judgment template is preserved verbatim and wired for direct use', () => {
+    const sample = svc.BUILT_IN_SAMPLE_FORMATS.find(
+      (s) => s.id === svc.DOOBBAA_GUILTY_PLEA_SAMPLE_ID
+    );
+    assert.ok(sample, 'Built-in Doobbaa guilty-plea sample must exist');
+    assert.equal(sample.caseType, 'Yakka');
+    assert.equal(sample.sampleJudgmentText, svc.DOOBBAA_GUILTY_PLEA_SAMPLE_TEXT);
+
+    const text = svc.DOOBBAA_GUILTY_PLEA_SAMPLE_TEXT;
+    assert.ok(text.startsWith('A/Murtii Ayyalaa Balaayinah\nHimataan Mana Hojii Abbaa Alangaa Aanaa Doobbaa Aa dhihaate'));
+    assert.ok(text.includes('GAA AD/83/2018'));
+    assert.ok(text.includes('Galmee keessa qorachuuf beellamni gaafa guyyaa arraa daqiiqaa 30 boodatti qabameera.'));
+    assert.ok(text.includes('Aa Abdunaasir Ahmad dhihaate\nHimatamaan Yaassiin Saanii dhihaatee'));
+    assert.ok(text.includes('Labsii lakk 799/2005 kwt 13(2) fi 30'));
+    assert.ok(text.includes('SDFY kwt 134(1)'));
+    assert.ok(text.includes('\tAdabbii Ka’umsaa'));
+    assert.ok(text.includes('qarshii 4000 qabanneera.'));
+    assert.ok(text.includes('\tYaada adabbii'));
+    assert.ok(text.includes('SY kwt 82(1A) fi 82(1e)'));
+    assert.ok(text.includes('SY kwt 90'));
+    assert.ok(text.includes('adabbii maallaqaa qarshii 1000 adabameera'));
+    assert.ok(text.includes('Waajjirri Galii aanaa Doobbaa'));
+    assert.ok(
+      text.endsWith(
+        'Galmeen murtiidhaan xumura argateera cufamee mana galmeetti haa deebi’u janneera.'
+      )
+    );
+
+    const prompt = svc.buildJudgmentDraftPrompt(
+      { ...svc.createEmptyJudgmentForm(), ...sample.fields },
+      sample,
+      'om'
+    );
+    assert.ok(prompt.includes('STRUCTURAL STYLE REFERENCE ONLY'));
+    assert.ok(prompt.includes('NEVER invent proclamation numbers'));
+
+    const workflowTxt = svc.buildAppJudgmentWorkflowSampleTxt();
+    assert.ok(workflowTxt.includes('KUTAA 1: ADEEMSA HOJII APPICHAA (WORKFLOW)'));
+    assert.ok(workflowTxt.includes('KUTAA 2: BU’AA APPIIN QINDEESSE (APP STRUCTURED FORMAT — GAA AD/83/2018)'));
+    assert.ok(workflowTxt.includes('MANA MURTII AANAA DOOBBAA'));
+    assert.ok(workflowTxt.includes('1,000.00 Birrii'));
+    assert.ok(workflowTxt.includes(svc.DOOBBAA_GUILTY_PLEA_SAMPLE_TEXT));
+
+    const root = process.cwd();
+    const viewCode = fs.readFileSync(path.join(root, 'src/views/UunkaaMurtiiView.tsx'), 'utf8');
+    assert.ok(viewCode.includes('DOOBBAA_GUILTY_PLEA_SAMPLE_ID'));
+    assert.ok(viewCode.includes('DOOBBAA_GUILTY_PLEA_SAMPLE_TEXT'));
+    assert.ok(viewCode.includes('handleUseSampleVerbatim'));
+    assert.ok(viewCode.includes('Akka Jiruutti Fayyadami'));
+    assert.ok(viewCode.includes('Murtii Yakkaa Himannaa Amaname (Akka Jiruutti)'));
+    assert.ok(viewCode.includes('Bifa Appii Buusi (.txt)'));
+  });
+
   console.log(`SUMMARY: ${passed} passed, ${failed} failed`);
 }
 

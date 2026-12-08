@@ -8,6 +8,9 @@
  */
 
 import { refineCitationWithAI } from './aiCitationRefiner';
+import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from '../data/legislationDatabase';
+import { ETHIOPIAN_PROCLAMATIONS_DB } from './proclamationScanner';
+import { findSDFHHArticle } from '../data/sdfhhCodeDatabase';
 
 export interface OfficialLegalSourceInfo {
   citation: string;
@@ -26,6 +29,7 @@ export interface OfficialLegalSourceInfo {
   proclamationNumber?: string;
   articleNumber?: string;
   searchQuery?: string;
+  isVerifiedSource?: boolean;
   keyPrinciple?: {
     om: string;
     am: string;
@@ -34,7 +38,7 @@ export interface OfficialLegalSourceInfo {
 }
 
 export interface AmendmentCheckResult {
-  status: 'up_to_date' | 'outdated' | 'partially_amended';
+  status: 'up_to_date' | 'outdated' | 'partially_amended' | 'unverified';
   badgeText: {
     om: string;
     am: string;
@@ -481,24 +485,85 @@ export async function checkCitationAmendmentStatus(
   citationText: string,
   proclamationNumber?: string
 ): Promise<AmendmentCheckResult> {
-  // Simulate rapid verification latency
-  await new Promise((resolve) => setTimeout(resolve, 200));
-
   const clean = citationText.trim();
-  const procNumMatch = proclamationNumber || (clean.match(/(\d{2,4}\/\d{2,4})/) ? clean.match(/(\d{2,4}\/\d{2,4})/)![1] : null);
+  const procNumMatch = proclamationNumber || (clean.match(/(\d{1,4}\/\d{2,4})/) ? clean.match(/(\d{1,4}\/\d{2,4})/)![1] : null);
 
   if (procNumMatch && STATUTORY_AMENDMENTS_DB[procNumMatch]) {
     return STATUTORY_AMENDMENTS_DB[procNumMatch];
   }
 
-  // Check for old Civil Code / Civil Procedure Code / Constitution articles
-  if (/civil\s+procedure|deemsa\s+falmii|ሥነ-?ስርዓት/i.test(clean)) {
+  // Check real Oromia & Federal Legislation Database
+  if (procNumMatch) {
+    const dbMatch = OROMIA_AND_FEDERAL_LEGISLATION_DB.find(
+      (law) => law.number.includes(procNumMatch) || law.id.includes(procNumMatch.replace('/', '_'))
+    );
+    if (dbMatch) {
+      if (dbMatch.status === 'repealed') {
+        return {
+          status: 'outdated',
+          badgeText: {
+            om: '⚠️ Haqameera (Repealed in Repository)',
+            am: '⚠️ የተሻረ ሕግ (Repealed)',
+            en: '⚠️ Repealed Statute',
+          },
+          colorClass: 'bg-rose-950 border-rose-500 text-rose-300',
+          details: {
+            om: `${dbMatch.title.om} (${dbMatch.authority.om}) kuusaa seeraa keessatti akka haqametti galmaa'eera.`,
+            am: `${dbMatch.title.am} በሕግ መዝገብ ውስጥ እንደተሻረ ተመዝግቧል።`,
+            en: `${dbMatch.title.en} is recorded as repealed in the legislative database.`,
+          },
+          replacingLaw: dbMatch.amendedBy?.[0],
+          effectiveDate: `${dbMatch.yearGC} G.C.`,
+        };
+      }
+      return {
+        status: dbMatch.status === 'amended' ? 'partially_amended' : 'up_to_date',
+        badgeText: {
+          om: dbMatch.status === 'amended' ? 'ℹ️ Fooyya\'iinsa Qaba (Amended)' : '✓ Kuusaa Seeraa Keessa Jira (Active)',
+          am: dbMatch.status === 'amended' ? 'ℹ️ ማሻሻያ ያለው (Amended)' : '✓ በሥራ ላይ ያለ (Active)',
+          en: dbMatch.status === 'amended' ? 'ℹ️ Active (With Amendments)' : '✓ Active in Repository',
+        },
+        colorClass: dbMatch.status === 'amended'
+          ? 'bg-amber-950 border-amber-500 text-amber-200'
+          : 'bg-emerald-950 border-emerald-500 text-emerald-300',
+        details: {
+          om: `${dbMatch.title.om} — ${dbMatch.authority.om} (${dbMatch.yearEC} B.A. / ${dbMatch.yearGC} G.C.).`,
+          am: `${dbMatch.title.am} — ${dbMatch.authority.am} (${dbMatch.yearEC} ዓ.ም.).`,
+          en: `${dbMatch.title.en} (${dbMatch.authority.en}, ${dbMatch.yearGC}).`,
+        },
+        replacingLaw: dbMatch.amendedBy?.[0],
+        effectiveDate: `${dbMatch.yearGC} G.C.`,
+      };
+    }
+
+    const procDbMatch = ETHIOPIAN_PROCLAMATIONS_DB[procNumMatch];
+    if (procDbMatch) {
+      return {
+        status: 'up_to_date',
+        badgeText: {
+          om: '✓ Kuusaa Labsii Keessa Jira (Recorded)',
+          am: '✓ በአዋጆች መዝገብ ውስጥ ተገኝቷል',
+          en: '✓ Recorded in Proclamation Index',
+        },
+        colorClass: 'bg-emerald-950 border-emerald-500 text-emerald-300',
+        details: {
+          om: `${procDbMatch.title.om} (${procDbMatch.yearEnacted}). ${procDbMatch.summary.om}`,
+          am: `${procDbMatch.title.am} (${procDbMatch.yearEnacted})። ${procDbMatch.summary.am}`,
+          en: `${procDbMatch.title.en} (${procDbMatch.yearEnacted}). ${procDbMatch.summary.en}`,
+        },
+        effectiveDate: `${procDbMatch.yearEnacted}`,
+      };
+    }
+  }
+
+  // Check for explicit Civil Procedure Code / Civil Code references without an unverified proclamation number
+  if (!procNumMatch && /civil\s+procedure|deemsa\s+falmii|sdfhh|ሥነ-?ስርዓት/i.test(clean)) {
     return {
       status: 'up_to_date',
       badgeText: {
-        om: '✓ Hojiirra Jira (Active / Binding Precedents)',
-        am: '✓ በሥራ ላይ ያለ (Active)',
-        en: '✓ Active & Enforceable',
+        om: '✓ Hojiirra Jira (SDFHH 1965)',
+        am: '✓ በሥራ ላይ ያለ (1958 ዓ.ም.)',
+        en: '✓ Active Civil Procedure Code',
       },
       colorClass: 'bg-emerald-950 border-emerald-500 text-emerald-300',
       details: {
@@ -510,146 +575,211 @@ export async function checkCitationAmendmentStatus(
     };
   }
 
-  if (/civil\s+code|hariiroo\s+hawaasaa|ፍትሐብሔር\s*ሕግ/i.test(clean)) {
+  if (!procNumMatch && /civil\s+code|hariiroo\s+hawaasaa|ፍትሐብሔር\s*ሕግ/i.test(clean)) {
     return {
       status: 'up_to_date',
       badgeText: {
-        om: '✓ Hojiirra Jira (Active Civil Code)',
-        am: '✓ በሥራ ላይ ያለ (Active)',
+        om: '✓ Hojiirra Jira (Civil Code 1960)',
+        am: '✓ በሥራ ላይ ያለ (1952 ዓ.ም.)',
         en: '✓ Active Civil Code',
       },
       colorClass: 'bg-emerald-950 border-emerald-500 text-emerald-300',
       details: {
-        om: 'Seerri Hariiroo Hawaasaa (1960) dhimma waliigaltee fi qabeenyaa irratti hojiirra jira.',
+        om: 'Seerri Hariiroo Hawaasaa (1960) dhimma waliigaltee fi qabeenyaa irratti hojiirra jira (fooyya\'iinsa seera maatii & daldalaa irraa kan hafe).',
         am: 'የፍትሐብሔር ሕግ (1960) በውልና ንብረት ሕግጋት ላይ በሥራ ላይ ይገኛል።',
-        en: 'Civil Code (1960) remains active for contracts, property, and obligations.',
+        en: 'Civil Code (1960) remains active for obligations, contracts, and property (subject to Revised Family & Commercial Codes).',
       },
       effectiveDate: '1960 - Present',
     };
   }
 
-  // Default active statutory check
+  // Honest unverified state — NEVER claim an unknown statute or citation is verified
   return {
-    status: 'up_to_date',
+    status: 'unverified',
     badgeText: {
-      om: '✓ Hojiirra Jira (Up-to-date)',
-      am: '✓ በሥራ ላይ ያለ (Up-to-date)',
-      en: '✓ Verified Up-to-date',
+      om: '⚠️ Hin Mirkanoofne (Unverified — Gaazexaa Mirkaneessi)',
+      am: '⚠️ ያልተረጋገጠ (በነጋሪት ጋዜጣ ያረጋግጡ)',
+      en: '⚠️ Unverified Status (Not in Registry)',
     },
-    colorClass: 'bg-emerald-950 border-emerald-500 text-emerald-300',
+    colorClass: 'bg-amber-950/90 border-amber-500 text-amber-200',
     details: {
-      om: 'Wabiin seeraa kun kuusaa labsii seeraa keessatti qoratamee kan hin haqamne ta\'uun isaa mirkanaa\'eera.',
-      am: 'ይህ የሕግ ማስረጃ በሕግ ማከማቻ ውስጥ ተፈትሾ ያልተሻረ መሆኑ ተረጋግጧል።',
-      en: 'Statutory authority verified against the active Ethiopian legislative repository.',
+      om: 'Wabiin seeraa kun kuusaa mirkanaa\'e keessatti hin argamne. Hojiirra oolmaa fi fooyya\'iinsa isaa Gaazexaa Negaariit ykn Magalataa Oromiyaa irraa mirkaneessaa.',
+      am: 'ይህ የሕግ ጥቅስ በተረጋገጠው የሕግ መዝገብ ውስጥ አልተገኘም። ተፈጻሚነቱን ከፌዴራል ነጋሪት ጋዜጣ ወይም መገለታ ኦሮሚያ ያረጋግጡ።',
+      en: 'This citation was not found in the verified legislative registry. Verify enactment and repeal status directly in Federal Negarit Gazeta or Megeleta Oromiyaa.',
     },
-    effectiveDate: 'Verified in Force',
+    effectiveDate: 'Verification Required',
   };
 }
 
 /**
- * Searches and synthesizes official title and legislative source for any detected citation
+ * Searches official repositories for a detected citation; marks unrecognized citations honestly as unverified.
  */
 export function lookupOfficialLegalSource(rawText: string): OfficialLegalSourceInfo {
   const clean = rawText.trim();
 
   // 1. Proclamation number pattern: e.g. 1156/2019, 1243/2021, 410/2004
-  const procMatch = clean.match(/(\d{2,4}\/\d{2,4})/);
+  const procMatch = clean.match(/(\d{1,4}\/\d{2,4})/);
   if (procMatch && procMatch[1]) {
     const num = procMatch[1];
     if (OFFICIAL_LEGAL_SOURCES_REGISTRY[num]) {
-      return OFFICIAL_LEGAL_SOURCES_REGISTRY[num];
+      return { ...OFFICIAL_LEGAL_SOURCES_REGISTRY[num], isVerifiedSource: true };
     }
 
-    // Dynamic fallback for any valid Ethiopian proclamation number
-    const year = num.split('/')[1];
+    const dbMatch = OROMIA_AND_FEDERAL_LEGISLATION_DB.find(
+      (law) => law.number.includes(num) || law.id.includes(num.replace('/', '_'))
+    );
+    if (dbMatch) {
+      return {
+        citation: `Proc. No. ${num}`,
+        proclamationNumber: num,
+        searchQuery: num,
+        isVerifiedSource: true,
+        officialTitle: dbMatch.title,
+        officialSource: {
+          om: `${dbMatch.authority.om} (${dbMatch.yearEC} B.A. / ${dbMatch.yearGC} G.C.)`,
+          am: `${dbMatch.authority.am} (${dbMatch.yearEC} ዓ.ም.)`,
+          en: `${dbMatch.authority.en} (${dbMatch.yearGC})`,
+        },
+        domain: dbMatch.category,
+        yearEnacted: dbMatch.yearGC,
+        keyPrinciple: dbMatch.summary,
+      };
+    }
+
+    const procDbMatch = ETHIOPIAN_PROCLAMATIONS_DB[num];
+    if (procDbMatch) {
+      return {
+        citation: `Proc. No. ${num}`,
+        proclamationNumber: num,
+        searchQuery: num,
+        isVerifiedSource: true,
+        officialTitle: procDbMatch.title,
+        officialSource: {
+          om: `Kuusaa Labsii Itoophiyaa (${procDbMatch.yearEnacted})`,
+          am: `የኢትዮጵያ አዋጆች መዝገብ (${procDbMatch.yearEnacted})`,
+          en: `Ethiopian Proclamation Registry (${procDbMatch.yearEnacted})`,
+        },
+        domain: 'Verified Proclamation Index',
+        yearEnacted: procDbMatch.yearEnacted,
+        keyPrinciple: procDbMatch.summary,
+      };
+    }
+
+    // Unverified proclamation number — do NOT fabricate Negarit Gazeta publication metadata
     return {
       citation: `Proc. No. ${num}`,
       proclamationNumber: num,
       searchQuery: num,
+      isVerifiedSource: false,
       officialTitle: {
-        om: `Labsii Mootummaa Federaalaa Lakk. ${num}`,
-        am: `የኢ.ፌ.ዲ.ሪ የሕግ አዋጅ ቁጥር ${num}`,
-        en: `Federal Negarit Gazeta Proclamation No. ${num}`,
+        om: `Wabii Hin Mirkanoofne: Labsii Lakk. ${num}`,
+        am: `ያልተረጋገጠ ጥቅስ፡ አዋጅ ቁጥር ${num}`,
+        en: `Unverified Citation: Proclamation No. ${num}`,
       },
       officialSource: {
-        om: `Gaazexaa Negaariit Federaalaa, Bara ${year || 'Itoophiyaa'}`,
-        am: `የፌዴራል ነጋሪት ጋዜጣ፣ ${year || 'ኢትዮጵያ'}`,
-        en: `Federal Democratic Republic of Ethiopia Official Negarit Gazeta (${year || 'Statute'})`,
+        om: 'Kuusaa seeraa mirkanaa\'e keessatti hin argamne — Gaazexaa Negaariit ykn Magalataa Oromiyaa irraa mirkaneessaa.',
+        am: 'በተረጋገጠው የሕግ ማከማቻ ውስጥ አልተገኘም — ከነጋሪት ጋዜጣ ወይም መገለታ ኦሮሚያ ያረጋግጡ።',
+        en: 'Not found in verified local registry — verify against official Federal Negarit Gazeta or Megeleta Oromiyaa.',
       },
-      domain: 'Ethiopian Statutory Legislation',
-      yearEnacted: year,
+      domain: 'Unverified Proclamation Reference',
     };
   }
 
   // 2. Specific Article pattern in Civil Procedure Code (Article 6, Kwt 6, Art. 6, etc.)
-  if (/\b(?:6|jaha)\b/i.test(clean) && /(?:proced|deemsa|falmii|ሥነ-?ስርዓት|art|kwt|keeyyata|አንቀጽ)/i.test(clean)) {
-    return ARTICLES_REGISTRY['art_6_civil_proc'];
+  if (/\b(?:6|jaha)\b/i.test(clean) && /(?:proced|deemsa|falmii|sdfhh|ሥነ-?ስርዓት|art|kwt|keeyyata|አንቀጽ)/i.test(clean)) {
+    return { ...ARTICLES_REGISTRY['art_6_civil_proc'], isVerifiedSource: true };
   }
 
-  if (/\b(?:80|saddeettama)\b/i.test(clean) && /(?:proced|deemsa|falmii|ሥነ-?ስርዓት|art|kwt|keeyyata|አንቀጽ)/i.test(clean)) {
-    return ARTICLES_REGISTRY['art_80_civil_proc'];
+  if (/\b(?:80|saddeettama)\b/i.test(clean) && /(?:proced|deemsa|falmii|sdfhh|ሥነ-?ስርዓት|art|kwt|keeyyata|አንቀጽ)/i.test(clean)) {
+    return { ...ARTICLES_REGISTRY['art_80_civil_proc'], isVerifiedSource: true };
   }
 
   // 3. Article 1731 in Civil Code
   if (/\b(?:1731)\b/i.test(clean)) {
-    return ARTICLES_REGISTRY['art_1731_civil_code'];
+    return { ...ARTICLES_REGISTRY['art_1731_civil_code'], isVerifiedSource: true };
   }
 
   // 4. Constitution Article 37
   if (/\b(?:37)\b/i.test(clean) && /(?:heera|constitution|ሕገ-?መንግሥት)/i.test(clean)) {
-    return ARTICLES_REGISTRY['art_37_constitution'];
+    return { ...ARTICLES_REGISTRY['art_37_constitution'], isVerifiedSource: true };
   }
 
-  // 5. Generic Article X pattern
-  const articleNumMatch = clean.match(/(?:Arts?\.?|Articles?|Keeyyata|Kwt\.?|አንቀጽ|ቁጥር)\s*(\d+)/i);
+  // 5. Real SDFHH / Civil Procedure Article Lookup & Generic Article X pattern
+  const articleNumMatch = clean.match(/(?:Arts?\.?|Articles?|Keeyyata|Kwt\.?|አንቀጽ|አንቀፅ|ቁጥር)\s*(\d+)/i);
   if (articleNumMatch && articleNumMatch[1]) {
-    const artNum = articleNumMatch[1];
+    const artNum = parseInt(articleNumMatch[1], 10);
+    if (/(?:proced|deemsa|falmii|sdfhh|ሥነ-?ስርዓት)/i.test(clean)) {
+      const sdfhh = findSDFHHArticle(artNum);
+      if (sdfhh) {
+        return {
+          citation: `SDFHH Keeyyata ${artNum}`,
+          articleNumber: String(artNum),
+          searchQuery: `SDFHH Keeyyata ${artNum}`,
+          isVerifiedSource: true,
+          officialTitle: {
+            om: `SDFHH Keeyyata ${artNum}: ${sdfhh.titleOm}`,
+            am: `የፍ/ብ/ሥ/ሥ/ሕግ አንቀጽ ${artNum}: ${sdfhh.titleAm}`,
+            en: `Civil Procedure Code Art. ${artNum}: ${sdfhh.titleEn}`,
+          },
+          officialSource: {
+            om: 'Seera Deemsa Falmii Hariiroo Hawaasaa (1958 B.A. / 1965)',
+            am: 'የፍትሐብሔር ሥነ-ሥርዓት ሕግ (1958 ዓ.ም.)',
+            en: 'Civil Procedure Code of Ethiopia (1965)',
+          },
+          domain: 'Civil Procedure (SDFHH)',
+          yearEnacted: 1965,
+          keyPrinciple: {
+            om: sdfhh.summaryOm,
+            am: sdfhh.summaryAm,
+            en: sdfhh.summaryEn,
+          },
+        };
+      }
+    }
+
     return {
       citation: `Article ${artNum}`,
-      articleNumber: artNum,
+      articleNumber: String(artNum),
       searchQuery: `Keeyyata ${artNum}`,
+      isVerifiedSource: false,
       officialTitle: {
-        om: `Tumee Seeraa: Keeyyata ${artNum}`,
-        am: `የሕግ ድንጋጌ፡ አንቀጽ ${artNum}`,
-        en: `Codal Statutory Provision: Article ${artNum}`,
+        om: `Keeyyata ${artNum} (Maddi Seeraa Hin Mirkanaa'in)`,
+        am: `አንቀጽ ${artNum} (ዋናው ሕግ አልተገለጸም)`,
+        en: `Article ${artNum} (Parent Statute Unspecified)`,
       },
       officialSource: {
-        om: 'Kuusaa Seeraa Biyyoolessaa Itoophiyaa (Ethiopian National Legal Code)',
-        am: 'የኢትዮጵያ የሕግ መዛግብት እና አዋጆች (Official Ethiopian Legal Repository)',
-        en: 'Official Laws of Ethiopia / Negarit Gazeta Codified Article',
+        om: 'Maqaa labsii ykn seeraa guutuu malee keeyyatni qofti kuusaa keessatti hin mirkanoofne.',
+        am: 'ያለ ሙሉ የአዋጅ ወይም የሕግ ስም አንቀጽ ብቻውን ሊረጋገጥ አይችልም።',
+        en: 'Article number alone without verified parent statute cannot be confirmed from the registry.',
       },
-      domain: 'Statutory Article',
-      keyPrinciple: {
-        om: `Keeyyata ${artNum} seera dhimmi ilaallatu jalatti tumamee hojiirra oolu.`,
-        am: `አንቀጽ ${artNum} በሚመለከተው የኢትዮጵያ ሕግ ውስጥ የተደነገገ ድንጋጌ።`,
-        en: `Enforceable codal provision governing statutory requirements under Article ${artNum}.`,
-      },
+      domain: 'Unverified Article Reference',
     };
   }
 
-  // 6. Generic Civil Code / Procedure Code fallback
+  // 6. Explicit Civil Code / Procedure Code match
   if (/(?:civil\s+code|hariiroo\s+hawaasaa|ፍትሐብሔር\s*ሕግ)/i.test(clean)) {
-    return OFFICIAL_LEGAL_SOURCES_REGISTRY['civil_code'];
+    return { ...OFFICIAL_LEGAL_SOURCES_REGISTRY['civil_code'], isVerifiedSource: true };
   }
-  if (/(?:civil\s+procedure|deemsa\s+falmii|ፍትሐብሔር\s*ሥነ-?ስርዓት)/i.test(clean)) {
-    return OFFICIAL_LEGAL_SOURCES_REGISTRY['civil_procedure_code'];
+  if (/(?:civil\s+procedure|deemsa\s+falmii|sdfhh|ፍትሐብሔር\s*ሥነ-?ስርዓት)/i.test(clean)) {
+    return { ...OFFICIAL_LEGAL_SOURCES_REGISTRY['civil_procedure_code'], isVerifiedSource: true };
   }
 
-  // Default fallback
+  // Unverified fallback — do not claim Negarit Gazeta verification
   return {
     citation: clean,
     searchQuery: clean,
+    isVerifiedSource: false,
     officialTitle: {
-      om: `Wabii Seeraa: ${clean}`,
-      am: `የሕግ ጥቅስ፡ ${clean}`,
-      en: `Legal Authority Citation: ${clean}`,
+      om: `Wabii Hin Mirkanoofne: ${clean}`,
+      am: `ያልተረጋገጠ ጥቅስ፡ ${clean}`,
+      en: `Unverified Legal Reference: ${clean}`,
     },
     officialSource: {
-      om: 'Gaazexaa Negaariit Federaalaa & Kuusaa Seeraa Itoophiyaa',
-      am: 'የፌዴራል ነጋሪት ጋዜጣ እና የኢትዮጵያ ሕግ ማዕቀፍ',
-      en: 'Federal Negarit Gazeta & Official Ethiopian Jurisprudence',
+      om: 'Kuusaa mirkanaa\'e keessatti hin argamne — madda seeraa ofiisaa irraa mirkaneessaa.',
+      am: 'በተረጋገጠው የሕግ መዝገብ ውስጥ አልተገኘም።',
+      en: 'Not verified in local statute registry — confirm against official legal publications.',
     },
-    domain: 'Ethiopian Statutory Authority',
+    domain: 'Unverified Citation',
   };
 }
 
@@ -929,7 +1059,19 @@ export function showCitationTooltip(
       </div>
 
       <div class="legal-tooltip-footer">
-        <span class="legal-tooltip-verified">✓ Official Ethiopian Legal Standard</span>
+        <span class="legal-tooltip-verified">${
+          info.isVerifiedSource === false
+            ? (preferredLang === 'om'
+                ? '⚠️ Hin Mirkanoofne — Madda Ofiisaa Mirkaneessi'
+                : preferredLang === 'am'
+                ? '⚠️ ያልተረጋገጠ — ከዋናው ምንጭ ያረጋግጡ'
+                : '⚠️ Unverified — Confirm Official Source')
+            : (preferredLang === 'om'
+                ? '✓ Kuusaa Seeraa Keessatti Argama'
+                : preferredLang === 'am'
+                ? '✓ በሕግ መዝገብ ውስጥ ተገኝቷል'
+                : '✓ Verified in Legal Repository')
+        }</span>
         ${info.yearEnacted ? `<span class="legal-tooltip-year">Enacted: ${info.yearEnacted}</span>` : ''}
       </div>
     </div>

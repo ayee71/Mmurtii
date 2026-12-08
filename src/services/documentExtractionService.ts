@@ -155,7 +155,10 @@ export interface ExtractedUploadedDocument {
   fileName: string;
   fileSizeBytes: number;
   extractionMethod: 'utf8-text' | 'docx-mammoth' | 'server-ocr' | 'fallback';
+  error?: string;
 }
+
+const MAX_OCR_JSON_BASE64_CHARS = 26 * 1024 * 1024; // ~19.5 MB binary stays safely below 32 MB proxy limit
 
 /**
  * Extracts text from uploaded legal files (.txt, .docx, .doc, .pdf, images) while strictly
@@ -229,21 +232,29 @@ export async function extractDocumentPreservingLanguage(
 
   let extractionMethod: ExtractedUploadedDocument['extractionMethod'] = 'server-ocr';
   let serverDetectedLang: Language | undefined;
+  let extractionError: string | undefined = processed.success ? undefined : processed.error;
 
   if (!text && processed.base64) {
-    try {
-      const ocrRes = await convertMediaFileToText({
-        fileData: processed.base64,
-        mimeType: resolvedMime,
-        fileName: file.name,
-        language: preferredLang,
-        extractMode: 'full',
-      });
-      text = (ocrRes.extractedText || '').trim();
-      serverDetectedLang = ocrRes.detectedLanguage;
-    } catch (ocrErr) {
-      console.warn('[DocumentExtraction] Server OCR extraction failed:', ocrErr);
+    if (processed.base64.length > MAX_OCR_JSON_BASE64_CHARS) {
       extractionMethod = 'fallback';
+      extractionError =
+        `Faayilli "${file.name}" garmalee guddaa dha (>19 MB). Maaloo faayila xiqqeessii fe'i ykn barruu isaa copy-paste godhi.`;
+    } else {
+      try {
+        const ocrRes = await convertMediaFileToText({
+          fileData: processed.base64,
+          mimeType: resolvedMime,
+          fileName: file.name,
+          language: preferredLang,
+          extractMode: 'full',
+        });
+        text = (ocrRes.extractedText || '').trim();
+        serverDetectedLang = ocrRes.detectedLanguage;
+      } catch (ocrErr: any) {
+        console.warn('[DocumentExtraction] Server OCR extraction failed:', ocrErr?.message || ocrErr);
+        extractionMethod = 'fallback';
+        extractionError = ocrErr?.message || 'OCR extraction failed.';
+      }
     }
   }
 
@@ -264,6 +275,7 @@ export async function extractDocumentPreservingLanguage(
     fileName: file.name,
     fileSizeBytes: file.size,
     extractionMethod,
+    ...(extractionError ? { error: extractionError } : {}),
   };
 }
 

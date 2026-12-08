@@ -64,7 +64,10 @@ self.onmessage = async (e: MessageEvent<File | WorkerMessageData>) => {
   }
 
   // For non-image files like PDFs, read as base64 without canvas resizing
-  if (!file.type.startsWith('image/')) {
+  const isImageFile =
+    file.type.startsWith('image/') ||
+    /\.(jpg|jpeg|png|webp|bmp|gif)$/i.test(file.name);
+  if (!isImageFile) {
     try {
       const reader = new FileReader();
       reader.onload = (event) => {

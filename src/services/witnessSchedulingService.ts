@@ -29,80 +29,23 @@ export interface WitnessSlot {
 
 const LOCAL_STORAGE_KEY = 'seera_witness_schedules_cache';
 
-const DEFAULT_MOCK_SLOTS: WitnessSlot[] = [
-  {
-    id: 'wit-101',
-    caseNumber: 'CR-2026/089',
-    caseTitle: 'Abbaa Alangaa vs Gemechu Tadesse (Falmii Lafaa)',
-    witnessName: 'Obbo Tolaa Hayiluu',
-    witnessPhone: '+251911223344',
-    witnessEmail: 'tolaa.h@example.com',
-    witnessType: 'eyewitness',
-    availabilityDate: '2026-11-05',
-    timeSlot: '09:00 AM - 10:30 AM',
-    courtroom: 'Dhaddacha 1 (Chamber A)',
-    benchJudge: 'Abbaa Seeraa Caalaa',
-    status: 'subpoenaed',
-    notes: 'Ragaa ijaan arge kan waliigaltee fi mallattoo waliigalteerratti argame.',
-    reminderSent: true,
-    lastReminderAt: '2026-11-01 10:15 AM',
-    reminderChannel: 'both',
-    createdAt: '2026-10-28',
-    updatedAt: '2026-11-01',
-  },
-  {
-    id: 'wit-102',
-    caseNumber: 'CR-2026/090',
-    caseTitle: 'Waliigaltee Daldalaa Oromia Trading vs Bashaattu Industry',
-    witnessName: 'Dr. Alamaayyoo Birraatuu',
-    witnessPhone: '+251922334455',
-    witnessEmail: 'alamayehu.b@example.et',
-    witnessType: 'expert',
-    availabilityDate: '2026-11-06',
-    timeSlot: '11:00 AM - 12:30 PM',
-    courtroom: 'Dhaddacha 2 (Chamber B)',
-    benchJudge: 'Abbaa Seeraa Geetaachoo',
-    status: 'scheduled',
-    notes: 'Ogeessa auditor keenya kan qorannoo sharafa maallaqaa raawwate.',
-    reminderSent: false,
-    createdAt: '2026-10-30',
-    updatedAt: '2026-10-30',
-  },
-  {
-    id: 'wit-103',
-    caseNumber: 'CR-2026/091',
-    caseTitle: 'Dhimma Yakka Humnaa vs Kabbadaa Bekele',
-    witnessName: 'Inspekteer Saaraa Baqqalaa',
-    witnessPhone: '+251933445566',
-    witnessEmail: 'sara.b@police.gov.et',
-    witnessType: 'police',
-    availabilityDate: '2026-11-08',
-    timeSlot: '02:00 PM - 03:30 PM',
-    courtroom: 'Dhaddacha 3 (Police Special Court)',
-    benchJudge: 'Abbaa Seeraa Caaltuu',
-    status: 'confirmed',
-    notes: 'Qorataa polisii qorannoo seeraa fi waraqaa qorannoo dhiyeessu.',
-    reminderSent: true,
-    lastReminderAt: '2026-11-02 08:30 AM',
-    reminderChannel: 'sms',
-    createdAt: '2026-11-01',
-    updatedAt: '2026-11-02',
-  },
-];
+const LEGACY_MOCK_SLOT_IDS = new Set(['wit-101', 'wit-102', 'wit-103']);
 
 export function getWitnessSlotsFromCache(): WitnessSlot[] {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (slot: WitnessSlot) => slot && typeof slot.id === 'string' && !LEGACY_MOCK_SLOT_IDS.has(slot.id)
+        );
+      }
     }
   } catch (e) {
     console.warn('[witnessSchedulingService] Local read cache failed:', e);
   }
-  // Save defaults if empty
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(DEFAULT_MOCK_SLOTS));
-  return DEFAULT_MOCK_SLOTS;
+  return [];
 }
 
 export function saveWitnessSlotsToCache(slots: WitnessSlot[]) {
@@ -211,10 +154,19 @@ export async function updateWitnessSlotStatus(slotId: string, status: WitnessSta
   return allSlots[idx];
 }
 
+export interface WitnessReminderResult {
+  success: boolean;
+  message: string;
+  timestamp: string;
+  smsHref?: string;
+  mailtoHref?: string;
+  noticeText?: string;
+}
+
 export async function sendWitnessAutomatedReminder(
   slotId: string,
   channel: 'sms' | 'email' | 'both' = 'both'
-): Promise<{ success: boolean; message: string; timestamp: string }> {
+): Promise<WitnessReminderResult> {
   const allSlots = getWitnessSlotsFromCache();
   const idx = allSlots.findIndex(s => s.id === slotId);
   if (idx === -1) {
@@ -242,18 +194,28 @@ export async function sendWitnessAutomatedReminder(
     }
   }
 
-  // Trigger dispatch notification
-  const notificationTitle = `🏛️ ERGA YAADACHIISA RAGAA / WITNESS SUMMONS REMINDER`;
-  const notificationBody = `Akeekkachiisa: Ragaan ${slot.witnessName} Galmee ${slot.caseNumber} (${slot.caseTitle}) Guyyaa ${slot.availabilityDate} Sa'aatii ${slot.timeSlot} Mana Murtii ${slot.courtroom} irratti akka dhiyaatan Ergaan ${channel.toUpperCase()} ${slot.witnessPhone || slot.witnessEmail} tti ergameera.`;
+  const noticeText = `Waamicha Ragaa (Witness Summons): ${slot.witnessName}, Galmee ${slot.caseNumber}${slot.caseTitle ? ` (${slot.caseTitle})` : ''} irratti Guyyaa ${slot.availabilityDate} Sa'aatii ${slot.timeSlot} Mana Murtii ${slot.courtroom} tti akka dhiyaattan ni beeksifama.`;
+  const cleanPhone = (slot.witnessPhone || '').trim();
+  const cleanEmail = (slot.witnessEmail || '').trim();
+  const smsHref = cleanPhone
+    ? `sms:${encodeURIComponent(cleanPhone)}?body=${encodeURIComponent(noticeText)}`
+    : undefined;
+  const mailtoHref = cleanEmail
+    ? `mailto:${encodeURIComponent(cleanEmail)}?subject=${encodeURIComponent(`Waamicha Ragaa - Galmee ${slot.caseNumber}`)}&body=${encodeURIComponent(noticeText)}`
+    : undefined;
 
-  window.dispatchEvent(new CustomEvent('seera_toast_notification', {
-    detail: { title: notificationTitle, message: notificationBody, type: 'success' }
-  }));
+  const targetSummary = [cleanPhone, cleanEmail].filter(Boolean).join(' / ') || 'contact not set';
+  const dispatchNote = (smsHref || mailtoHref)
+    ? `Summons notice logged for ${slot.witnessName} (${targetSummary}). Use SMS/Email links to send via your device.`
+    : `Summons notice logged for ${slot.witnessName}. Add a phone number or email to launch SMS/Email.`;
 
   return {
     success: true,
-    message: `Reminder successfully dispatched via ${channel.toUpperCase()} to ${slot.witnessName} (${slot.witnessPhone || slot.witnessEmail})`,
+    message: dispatchNote,
     timestamp: nowStr,
+    smsHref,
+    mailtoHref,
+    noticeText,
   };
 }
 
@@ -266,19 +228,23 @@ export async function batchImportWitnessesFromCsv(records: Array<Partial<Witness
     const r = records[i];
     if (!r.witnessName || !r.witnessName.trim()) continue;
 
+    const uidPart = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 6)
+      : `${Date.now().toString(36)}-${i}`;
+
     const newSlot: WitnessSlot = {
-      id: `wit-csv-${Date.now()}-${i}-${Math.floor(Math.random() * 1000)}`,
-      caseNumber: r.caseNumber?.trim() || 'CR-2026/089',
-      caseTitle: r.caseTitle?.trim() || 'Dhimma Ragaa (CSV Batch)',
+      id: `wit-csv-${Date.now()}-${i}-${uidPart}`,
+      caseNumber: r.caseNumber?.trim() || 'UNASSIGNED',
+      caseTitle: r.caseTitle?.trim() || 'CSV Imported Witness Record',
       witnessName: r.witnessName.trim(),
-      witnessPhone: r.witnessPhone?.trim() || '+251900000000',
+      witnessPhone: r.witnessPhone?.trim() || '',
       witnessEmail: r.witnessEmail?.trim() || '',
       witnessType: (r.witnessType as WitnessType) || 'eyewitness',
       availabilityDate: r.availabilityDate?.trim() || new Date().toISOString().slice(0, 10),
       timeSlot: r.timeSlot?.trim() || '09:00 AM - 10:30 AM',
       courtroom: r.courtroom?.trim() || 'Dhaddacha 1',
       status: (r.status as WitnessStatus) || 'scheduled',
-      notes: r.notes?.trim() || 'CSV Import via Registrar Batch Scheduling',
+      notes: r.notes?.trim() || 'Imported from CSV',
       reminderSent: false,
       createdAt: nowStr,
       updatedAt: nowStr,

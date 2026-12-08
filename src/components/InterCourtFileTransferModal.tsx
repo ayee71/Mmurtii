@@ -18,7 +18,9 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Language, translations } from '../i18n/translations';
-import { OROMIA_COURTS_CATALOG } from '../data/courts/oromiaCourts';
+import { generateSHA256 } from '../utils/crypto';
+import { db, auth } from '../services/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 export interface InterCourtTransferRecord {
   id: string;
@@ -35,6 +37,8 @@ export interface InterCourtTransferRecord {
   dispatchDate: string;
   status: 'dispatched' | 'received' | 'under_review';
   isOfficialSealAttached: boolean;
+  sealHash?: string;
+  persistedToFirestore?: boolean;
 }
 
 interface InterCourtFileTransferModalProps {
@@ -66,7 +70,12 @@ export const InterCourtFileTransferModal: React.FC<InterCourtFileTransferModalPr
 
   const [targetCourtName, setTargetCourtName] = useState('Mana Murtii Ol\'aanaa Godina Shawaa Bahaa');
   const [transferReason, setTransferReason] = useState<'appeal' | 'cassation_review' | 'jurisdiction_transfer' | 'injunction_enforcement'>('appeal');
-  const [transferRefNo, setTransferRefNo] = useState(`MMO/TR-2026/${Math.floor(1000 + Math.random() * 9000)}`);
+  const [transferRefNo, setTransferRefNo] = useState(() => {
+    const uidPart = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 6).toUpperCase()
+      : Date.now().toString(36).toUpperCase();
+    return `MMO/TR-${new Date().getFullYear()}-${uidPart}`;
+  });
   const [appealSummary, setAppealSummary] = useState('');
   const [attachingOfficialSeal, setAttachingOfficialSeal] = useState(true);
   const [isDispatching, setIsDispatching] = useState(false);
@@ -95,12 +104,56 @@ export const InterCourtFileTransferModal: React.FC<InterCourtFileTransferModalPr
         'Mana Murtii Ol\'aanaa Magaalaa Adaamaa'
       ];
 
-  const handleDispatchTransfer = (e: React.FormEvent) => {
+  const handleDispatchTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsDispatching(true);
 
-    setTimeout(() => {
-      setIsDispatching(false);
+    try {
+      const dispatchDate = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const petitionText = appealSummary.trim() || 'Ol\'iyyannoo Murtii Mana Murtii Jalqabaa Irratti Dhiyaate.';
+      let sealHash: string | undefined;
+
+      if (attachingOfficialSeal) {
+        sealHash = await generateSHA256(
+          JSON.stringify({
+            transferRefNo,
+            caseNumber,
+            caseTitle,
+            sourceCourtName: currentCourtName,
+            targetCourtName,
+            transferReason,
+            appealPetitionSummary: petitionText,
+            dispatchDate,
+          })
+        );
+      }
+
+      let persistedToFirestore = false;
+      if (db && auth.currentUser) {
+        try {
+          await addDoc(collection(db, 'intercourt_transfers'), {
+            transferRefNo,
+            caseNumber,
+            caseTitle,
+            sourceCourtName: currentCourtName,
+            sourceCourtLevel: currentCourtLevel,
+            targetCourtName,
+            targetCourtLevel: targetLevel,
+            transferReason,
+            appealPetitionSummary: petitionText,
+            dispatchedByUid: auth.currentUser.uid,
+            dispatchedBy: auth.currentUser.email || auth.currentUser.displayName || 'Registered Officer',
+            dispatchDate,
+            status: 'dispatched',
+            isOfficialSealAttached: attachingOfficialSeal,
+            sealHash: sealHash || null,
+            createdAt: serverTimestamp(),
+          });
+          persistedToFirestore = true;
+        } catch (err) {
+          console.warn('[InterCourtFileTransferModal] Firestore persistence skipped:', err);
+        }
+      }
 
       const record: InterCourtTransferRecord = {
         id: `tr-${Date.now()}`,
@@ -112,16 +165,29 @@ export const InterCourtFileTransferModal: React.FC<InterCourtFileTransferModalPr
         targetCourtName,
         targetCourtLevel: targetLevel,
         transferReason,
-        appealPetitionSummary: appealSummary || 'Ol\'iyyannoo Murtii Mana Murtii Jalqabaa Irratti Dhiyaate.',
-        dispatchedBy: 'Galmeessaa / Ofiisara Seeraa',
-        dispatchDate: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        appealPetitionSummary: petitionText,
+        dispatchedBy: auth.currentUser?.email || 'Local Session Officer',
+        dispatchDate,
         status: 'dispatched',
-        isOfficialSealAttached: attachingOfficialSeal
+        isOfficialSealAttached: attachingOfficialSeal,
+        sealHash,
+        persistedToFirestore,
       };
+
+      try {
+        const existingRaw = localStorage.getItem('seera_intercourt_transfers');
+        const existing = existingRaw ? JSON.parse(existingRaw) : [];
+        const updated = Array.isArray(existing) ? [record, ...existing].slice(0, 100) : [record];
+        localStorage.setItem('seera_intercourt_transfers', JSON.stringify(updated));
+      } catch (storageErr) {
+        console.warn('[InterCourtFileTransferModal] localStorage save failed:', storageErr);
+      }
 
       setSuccessRecord(record);
       if (onTransferComplete) onTransferComplete(record);
-    }, 1000);
+    } finally {
+      setIsDispatching(false);
+    }
   };
 
   const handleCopyRef = () => {
@@ -215,8 +281,10 @@ export const InterCourtFileTransferModal: React.FC<InterCourtFileTransferModalPr
                   </div>
 
                   <div>
-                    <span className="text-slate-500 text-[10px] block font-mono uppercase">Status Ergaa:</span>
-                    <div className="font-bold text-sky-300 font-mono">EN ROUTE TO TARGET DOCKET</div>
+                    <span className="text-slate-500 text-[10px] block font-mono uppercase">Status Galmeessaa:</span>
+                    <div className="font-bold text-sky-300 font-mono">
+                      {successRecord.persistedToFirestore ? 'SYNCED TO COURT REGISTRY' : 'SEALED & SAVED LOCALLY'}
+                    </div>
                   </div>
                 </div>
 
@@ -224,11 +292,15 @@ export const InterCourtFileTransferModal: React.FC<InterCourtFileTransferModalPr
                   <strong>Ibsa Ol'iyyannoo/Transfeeraa:</strong> {successRecord.appealPetitionSummary}
                 </div>
 
-                {/* Simulated Official Digital Seal Stamp */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                  <div className="flex items-center gap-2 text-[10px] text-emerald-400 font-mono">
-                    <QrCode className="w-5 h-5 text-emerald-400" />
-                    <span>SHA-256 Cryptographic Transfer Seal Attached</span>
+                {/* Cryptographic SHA-256 Digest */}
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                  <div className="flex items-center gap-2 text-[10px] text-emerald-400 font-mono min-w-0">
+                    <QrCode className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <span className="truncate">
+                      {successRecord.sealHash
+                        ? `SHA-256: ${successRecord.sealHash.slice(0, 24)}...`
+                        : 'No digital seal attached'}
+                    </span>
                   </div>
                   <button
                     type="button"

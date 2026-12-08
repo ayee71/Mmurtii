@@ -67,54 +67,24 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
 }) => {
   const t = translations[currentLang];
 
-  const defaultRecords: CourtroomSessionRecord[] = [
-    {
-      id: 'log-001',
-      caseNumber,
-      sessionTitle: 'Jecha Dhugaa Ba\'umsa Ragaa 1ffaa (Witness Testimony - Dr. Tadesse Bekele)',
-      sessionDate: '2026-10-18 09:30 AM',
-      sessionType: 'witness_testimony',
-      witnessName: 'Dr. Tadesse Bekele (Ogeessa Fayyaa & Ragaa)',
-      recordingUrl: 'https://court.oromia.et/recordings/session-cr-2026-089-01.m4a',
-      audioDuration: '14m 22s',
-      transcriptText: 'Ragaan kun waliigalteen bittaa fi gurgurtaa manaa guyyaa 2025-05-10 raawwatame jedhee mirkaneesseera. Mallattoon sanada irratti jiruus kan mallatteessaa ta\'uu isaa jecha kenneera.',
-      timestamps: [
-        { time: '00:02:15', speaker: 'Abbaa Seeraa', text: 'Kabajamoo Ragaa, guyyaa waliigaltechee irratti argamtanii turtanii?' },
-        { time: '00:02:45', speaker: 'Dr. Tadesse (Ragaa 1ffaa)', text: 'Eeyyee, qabaa waliigaltee sana irratti fuula dura koon mallatteessan.' },
-        { time: '00:06:10', speaker: 'Abukaattoo Himatamaa', text: 'Gatiin manichaa kaffalamuu isaa ijaan argitanii?' },
-        { time: '00:06:35', speaker: 'Dr. Tadesse (Ragaa 1ffaa)', text: 'Nagaheen kaffaltii baankii kaffaltii birrii 1.5M agarsiisu sanadaatti qabatamuun koo mirkanaa\'eera.' }
-      ],
-      keyLegalTakeaways: [
-        'Ragaan 1ffaan waliigalteen raawwatamuu fi kaffaltiin baankii raawwatamuu mirkaneesseera.',
-        'SDFHH Keeyyata 137 bu\'uureffachuun sanadni ragaa fudhatama argateera.'
-      ],
-      loggedBy: 'Gargaaraa Abbaa Seeraa Tolasaa',
-      isOfficialRecord: true
-    },
-    {
-      id: 'log-002',
-      caseNumber,
-      sessionTitle: 'Dhaddacha Mormii Sadarkaa Duraa (Oral Arguments on Preliminary Objection)',
-      sessionDate: '2026-10-20 10:45 AM',
-      sessionType: 'preliminary_hearing',
-      recordingUrl: 'https://court.oromia.et/recordings/session-cr-2026-089-02.mp4',
-      audioDuration: '28m 10s',
-      transcriptText: 'Abukaattoon himatamaa mormii darbiinsa yeroo (SDFHH Kwt 244) dhiyeesseera. Abukaattoon himataa immoo darbiinsi yeroo citee ture jechuun deebii kenneera.',
-      timestamps: [
-        { time: '00:04:10', speaker: 'Abukaattoo Himatamaa', text: 'Himannaan kun waggaa 3 booda waan dhiyaateef SDFHH Kwt 244(1)(a) dhaan darbiinsa yerootiin cufamuu qaba.' },
-        { time: '00:11:20', speaker: 'Abukaattoo Himataa', text: 'Himatamaan kaffaltii gartokkoo bara 2025 keessa waan raawwateef Koodii Siivilii Kwt 1850 dhaan darbiinsi yeroo citeera.' }
-      ],
-      keyLegalTakeaways: [
-        'Koodii Siivilii Kwt 1850 bu\'uureffachuun cituun darbiinsa yeroo (Interruption of Prescription) madaalamuu qaba.'
-      ],
-      loggedBy: 'Registrar Galmee',
-      isOfficialRecord: true
-    }
-  ];
+  const storageKey = `seera_courtroom_session_logs_${caseNumber}`;
 
-  const [records, setRecords] = useState<CourtroomSessionRecord[]>(initialRecords || defaultRecords);
+  const [records, setRecords] = useState<CourtroomSessionRecord[]>(() => {
+    if (initialRecords && initialRecords.length > 0) return initialRecords;
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {
+        // ignore storage parse failure
+      }
+    }
+    return [];
+  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [isPlayingId, setIsPlayingId] = useState<string | null>(null);
   const [copiedTextId, setCopiedTextId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -123,10 +93,22 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
   const [newType, setNewType] = useState<CourtroomSessionRecord['sessionType']>('witness_testimony');
   const [newWitness, setNewWitness] = useState('');
   const [newUrl, setNewUrl] = useState('');
-  const [newDuration, setNewDuration] = useState('10m 00s');
+  const [newMediaName, setNewMediaName] = useState('');
+  const [newDuration, setNewDuration] = useState('');
   const [newTranscript, setNewTranscript] = useState('');
   const [newTakeaways, setNewTakeaways] = useState('');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const persistRecords = (next: CourtroomSessionRecord[]) => {
+    setRecords(next);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors for large media
+      }
+    }
+  };
 
   const filteredRecords = records.filter(r => {
     if (!searchQuery.trim()) return true;
@@ -163,7 +145,7 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
       );
       
       if (res.success) {
-        setRecords(prev => prev.map(r => 
+        persistRecords(records.map(r => 
           r.id === recordId 
             ? { ...r, isVerified: true, verifiedAt: new Date().toISOString(), verifiedBy: judgeName } 
             : r
@@ -225,38 +207,49 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
     );
   };
 
+  const handleAttachMediaFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    setNewUrl(objectUrl);
+    setNewMediaName(file.name);
+  };
+
   const handleCreateNewLog = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newTranscript.trim()) return;
 
+    const cleanUrl = newUrl.trim();
     const newRecord: CourtroomSessionRecord = {
       id: `log-${Date.now()}`,
       caseNumber,
-      sessionTitle: newTitle,
+      sessionTitle: newTitle.trim(),
       sessionDate: new Date().toISOString().slice(0, 16).replace('T', ' '),
       sessionType: newType,
-      witnessName: newWitness || undefined,
-      recordingUrl: newUrl || `https://court.oromia.et/recordings/session-${Date.now()}.m4a`,
-      audioDuration: newDuration,
-      transcriptText: newTranscript,
+      witnessName: newWitness.trim() || undefined,
+      recordingUrl: cleanUrl || undefined,
+      audioDuration: newDuration.trim() || undefined,
+      transcriptText: newTranscript.trim(),
       timestamps: [
-        { time: '00:01:00', speaker: newWitness || 'Hirmaattota Dhaddachaa', text: newTranscript.slice(0, 120) }
+        { time: '00:00:00', speaker: newWitness.trim() || 'Hirmaattota Dhaddachaa', text: newTranscript.trim().slice(0, 160) }
       ],
-      keyLegalTakeaways: newTakeaways ? newTakeaways.split('\n').filter(Boolean) : ['Waraabbata Dhaddachaa Mirkanaa\'e.'],
-      loggedBy: 'Abbaa Seeraa / Katabaa Dhaddachaa',
-      isOfficialRecord: true
+      keyLegalTakeaways: newTakeaways.trim() ? newTakeaways.split('\n').map(s => s.trim()).filter(Boolean) : [],
+      loggedBy: judgeName || 'Abbaa Seeraa / Katabaa Dhaddachaa',
+      isOfficialRecord: false
     };
 
-    setRecords([newRecord, ...records]);
+    persistRecords([newRecord, ...records]);
     setShowAddForm(false);
     setNewTitle('');
     setNewWitness('');
     setNewUrl('');
+    setNewMediaName('');
+    setNewDuration('');
     setNewTranscript('');
     setNewTakeaways('');
     setSuccessMsg(
       currentLang === 'om'
-        ? 'Galmeen sagalee/viidiyoo dhaddachaa milkaa\'inaan galmeeffamee qaqqabiinsa murtii qopheessituuf qophaa\'eera!'
+        ? 'Galmeen dhaddachaa milkaa\'inaan galmeeffameera!'
         : 'Courtroom session log recorded successfully!'
     );
     setTimeout(() => setSuccessMsg(null), 3000);
@@ -376,18 +369,24 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
             </div>
 
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Linkii Audio/Video (URL)</label>
-              <input
-                type="url"
-                value={newUrl}
-                onChange={e => setNewUrl(e.target.value)}
-                placeholder="https://court.oromia.et/recordings/..."
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-amber-500"
-              />
+              <label className="block text-slate-300 font-medium mb-1">Linkii / Faayila Audio/Video (Optional)</label>
+              <div className="space-y-1.5">
+                <input
+                  type="url"
+                  value={newUrl.startsWith('blob:') ? '' : newUrl}
+                  onChange={e => { setNewUrl(e.target.value); setNewMediaName(''); }}
+                  placeholder="https://... (optional real media URL)"
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-amber-500"
+                />
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-amber-300 hover:text-amber-200 cursor-pointer">
+                  <span>📎 {newMediaName ? `Attached: ${newMediaName}` : 'Ykn faayila sagalee/viidiyoo filadhu'}</span>
+                  <input type="file" accept="audio/*,video/*" onChange={handleAttachMediaFile} className="hidden" />
+                </label>
+              </div>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Dheerina Sagalee (Duration)</label>
+              <label className="block text-slate-300 font-medium mb-1">Dheerina Sagalee (Duration - Optional)</label>
               <input
                 type="text"
                 value={newDuration}
@@ -451,8 +450,6 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
           </div>
         ) : (
           filteredRecords.map((rec) => {
-            const isPlaying = isPlayingId === rec.id;
-
             return (
               <div key={rec.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 hover:border-slate-700 transition-all shadow-md">
                 {/* Log Header */}
@@ -482,22 +479,15 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
                     )}
                   </div>
 
-                  {/* Audio Player Controller Simulation */}
-                  <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setIsPlayingId(isPlaying ? null : rec.id)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                        isPlaying 
-                          ? 'bg-rose-500 text-white animate-pulse shadow-lg' 
-                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md'
-                      }`}
-                    >
-                      {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                      <span>{isPlaying ? 'Dhaabi (Pause)' : `Taphadhu (${rec.audioDuration || 'Play'})`}</span>
-                    </button>
+                  {/* Real Media & Export Controls */}
+                  <div className="flex items-center gap-2 self-start sm:self-center shrink-0 flex-wrap">
+                    {!rec.recordingUrl && (
+                      <span className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-400 font-mono">
+                        {currentLang === 'om' ? 'Transcript qofa (Audio hin qabu)' : 'Transcript Only (No Audio)'}
+                      </span>
+                    )}
 
-                    {rec.recordingUrl && (
+                    {rec.recordingUrl && !rec.recordingUrl.startsWith('blob:') && (
                       <a
                         href={rec.recordingUrl}
                         target="_blank"
@@ -549,18 +539,21 @@ export const CourtroomSessionLogsManager: React.FC<CourtroomSessionLogsManagerPr
                   </div>
                 </div>
 
-                {/* Simulated Waveform & Audio Player Status when Playing */}
-                {isPlaying && (
-                  <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 flex items-center justify-between gap-3 animate-in fade-in duration-200">
-                    <div className="flex items-center gap-2 text-amber-400 font-mono text-xs">
-                      <Volume2 className="w-4 h-4 animate-bounce" />
-                      <span>Waraabbata Sagalee Dhaddachaa Taphaati... [00:02:45 / {rec.audioDuration}]</span>
+                {/* Real HTML5 Media Player when an authentic recordingUrl is attached */}
+                {rec.recordingUrl && (
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span className="flex items-center gap-1.5 text-amber-300">
+                        <Volume2 className="w-3.5 h-3.5" />
+                        <span>Real Media Playback</span>
+                      </span>
+                      {rec.audioDuration && <span>Duration: {rec.audioDuration}</span>}
                     </div>
-                    <div className="flex items-center gap-1">
-                      {[40, 70, 30, 90, 60, 100, 50, 80, 40, 60, 30].map((h, i) => (
-                        <div key={i} className="w-1 bg-amber-400 rounded-full animate-pulse" style={{ height: `${h * 0.2}px` }} />
-                      ))}
-                    </div>
+                    {/\.(mp4|webm|mov)(\?|$)/i.test(rec.recordingUrl) ? (
+                      <video controls src={rec.recordingUrl} className="w-full max-h-56 rounded-lg bg-black" />
+                    ) : (
+                      <audio controls src={rec.recordingUrl} className="w-full h-9" />
+                    )}
                   </div>
                 )}
 

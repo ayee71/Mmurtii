@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../i18n/translations';
 import { PhysicalCaseEvidence, savePhysicalEvidenceToCase } from '../services/courtCaseService';
+import { QRCodeSVG } from 'qrcode.react';
 
 export interface EvidenceCaptureModalProps {
   isOpen: boolean;
@@ -867,30 +868,13 @@ export const EvidenceCaptureModal: React.FC<EvidenceCaptureModalProps> = ({
               {showQrCode && (
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center gap-2 text-center animate-in fade-in">
                   <div className="p-3 bg-white rounded-xl shadow-inner inline-block">
-                    {/* Visual QR Pattern SVG */}
-                    <svg className="w-36 h-36" viewBox="0 0 100 100" fill="none">
-                      <rect width="100" height="100" fill="white" />
-                      {/* Corner Position Detection Patterns */}
-                      <rect x="10" y="10" width="24" height="24" stroke="black" strokeWidth="4" fill="none" />
-                      <rect x="16" y="16" width="12" height="12" fill="black" />
-                      <rect x="66" y="10" width="24" height="24" stroke="black" strokeWidth="4" fill="none" />
-                      <rect x="72" y="16" width="12" height="12" fill="black" />
-                      <rect x="10" y="66" width="24" height="24" stroke="black" strokeWidth="4" fill="none" />
-                      <rect x="16" y="72" width="12" height="12" fill="black" />
-                      {/* Data dots simulating encoded consultation token */}
-                      <rect x="42" y="12" width="6" height="6" fill="black" />
-                      <rect x="52" y="12" width="6" height="6" fill="black" />
-                      <rect x="42" y="24" width="6" height="6" fill="black" />
-                      <rect x="48" y="32" width="6" height="6" fill="black" />
-                      <rect x="12" y="42" width="6" height="6" fill="black" />
-                      <rect x="24" y="48" width="6" height="6" fill="black" />
-                      <rect x="42" y="48" width="16" height="16" fill="black" />
-                      <rect x="66" y="42" width="6" height="6" fill="black" />
-                      <rect x="78" y="48" width="6" height="6" fill="black" />
-                      <rect x="66" y="66" width="8" height="8" fill="black" />
-                      <rect x="80" y="72" width="8" height="8" fill="black" />
-                      <rect x="48" y="72" width="8" height="8" fill="black" />
-                    </svg>
+                    <QRCodeSVG
+                      value={getConsultationUrl()}
+                      size={144}
+                      bgColor="#ffffff"
+                      fgColor="#0f172a"
+                      level="M"
+                    />
                   </div>
                   <span className="text-[11px] font-mono text-slate-400">
                     Mobaayilaan iskaan gochuun battalumatti dhaddacha keessatti banaa

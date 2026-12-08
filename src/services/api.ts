@@ -476,21 +476,52 @@ export interface OcrConvertResponse {
   wordCount: number;
 }
 
-export async function convertMediaFileToText(req: OcrConvertRequest): Promise<OcrConvertResponse> {
+export async function convertMediaFileToText(
+  req: OcrConvertRequest,
+  retries = 2
+): Promise<OcrConvertResponse> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(() => controller.abort(), 90000)
+    : null;
+
   try {
     const res = await fetch('/api/ocr-convert', {
       method: 'POST',
       headers: await getApiHeaders(),
       body: JSON.stringify(req),
+      ...(controller ? { signal: controller.signal } : {}),
     });
 
     return await safeParseResponse(res, 'OCR text extraction failed');
   } catch (err: any) {
-    console.error('API Error in convertMediaFileToText:', err);
+    const isTransientFetchError =
+      err?.name === 'TypeError' ||
+      err?.name === 'AbortError' ||
+      err?.message?.includes('Failed to fetch') ||
+      err?.message?.includes('NetworkError') ||
+      err?.message?.includes('Tajaajilli yeroof hin deebisne');
+
+    if (retries > 0 && isTransientFetchError) {
+      console.warn(`Retrying convertMediaFileToText, ${retries} attempts left...`);
+      await new Promise((resolve) => setTimeout(resolve, 1000 * (3 - retries)));
+      return convertMediaFileToText(req, retries - 1);
+    }
+
+    console.warn('API warning in convertMediaFileToText:', err?.message || err);
+    if (err?.name === 'AbortError') {
+      throw new Error(
+        'Yeroon dubbisa faayilaa (OCR) darbeera. Faayila xiqqeessii ykn irra deebi\'aa yaalaa. / Document OCR request timed out, please retry with a smaller file.'
+      );
+    }
     if (err?.name === 'TypeError' || err?.message?.includes('Failed to fetch')) {
-      throw new Error('Walqunnamtiin network addaan cite. Maaloo irra deebi\'aa yaalaa. / Network connection issue, please retry.');
+      throw new Error(
+        'Walqunnamtiin network addaan cite (ykn faayiliin baay\'ee guddaa dha). Maaloo irra deebi\'aa yaalaa. / Network connection issue or payload too large, please retry.'
+      );
     }
     throw err;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
@@ -583,3 +614,49 @@ export async function dualAiAnalyze(
     throw err;
   }
 }
+
+export interface ExtractUunkaaCaseRequest {
+  claimText: string;
+  defenceText: string;
+  outputLanguage?: AiOutputLanguage;
+  sampleStyleText?: string;
+}
+
+export interface ExtractUunkaaCaseResponse {
+  fields: Record<string, string>;
+  modelUsed?: string;
+  warnings?: string[];
+}
+
+export async function extractUunkaaCaseFromPleadings(
+  req: ExtractUunkaaCaseRequest,
+  retries = 1
+): Promise<ExtractUunkaaCaseResponse> {
+  const resolvedLang = normalizeAiOutputLanguage(req.outputLanguage, getStoredAiOutputLanguage()).language;
+  try {
+    const res = await fetch('/api/uunkaa-murtii/extract-case', {
+      method: 'POST',
+      headers: await getApiHeaders(),
+      body: JSON.stringify({
+        claimText: req.claimText || '',
+        defenceText: req.defenceText || '',
+        outputLanguage: resolvedLang,
+        sampleStyleText: req.sampleStyleText || '',
+      }),
+    });
+    return await safeParseResponse(
+      res,
+      'Himannaa fi deebii irraa odeeffannoo baasuun hin milkoofne.'
+    );
+  } catch (err: any) {
+    if (retries > 0 && (err?.name === 'TypeError' || err?.message?.includes('Failed to fetch'))) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return extractUunkaaCaseFromPleadings(req, retries - 1);
+    }
+    if (err?.name === 'TypeError' || err?.message?.includes('Failed to fetch')) {
+      throw new Error('Walqunnamtiin network addaan cite. Maaloo irra deebi\'aa yaalaa. / Network connection issue, please retry.');
+    }
+    throw err;
+  }
+}
+

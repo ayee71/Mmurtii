@@ -124,15 +124,14 @@ export const UserLegalInquiriesDashboard: React.FC<UserLegalInquiriesDashboardPr
     });
   }, [allInquiries, selectedCategoryFilter, searchFilter]);
 
-  // Handle logging a simulated or actual inquiry in real-time
+  // Handle logging a real inquiry into the local analytics ledger
   const handleAddNewInquiry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newQueryInput.trim()) return;
 
     recordUserLegalInquiry(newQueryInput.trim(), {
       jurisdiction: newQueryJurisdiction,
-      sourcesCount: Math.floor(Math.random() * 3) + 2,
-      durationMs: 1200 + Math.floor(Math.random() * 800),
+      sourcesCount: 0,
     });
 
     setNewQueryInput('');
@@ -269,8 +268,8 @@ export const UserLegalInquiriesDashboard: React.FC<UserLegalInquiriesDashboardPr
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-white font-mono">{kpiSummary.totalInquiries}</span>
-            <span className="text-xs text-emerald-400 font-semibold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +18.4%
+            <span className="text-xs text-slate-400 font-mono">
+              recorded
             </span>
           </div>
           <p className="text-[11px] text-slate-400 mt-2">
@@ -770,7 +769,7 @@ export const UserLegalInquiriesDashboard: React.FC<UserLegalInquiriesDashboardPr
       </div>
 
       {/* ========================================================
-          6. MODAL TO LOG A NEW INQUIRY / RUN TEST SIMULATION
+          6. MODAL TO LOG A NEW INQUIRY
           ======================================================== */}
       {showLogModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">

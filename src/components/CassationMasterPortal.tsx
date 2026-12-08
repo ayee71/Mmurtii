@@ -35,6 +35,7 @@ import {
 import { Language } from '../i18n/translations';
 import { CassationIndexImporter, ExtractedCaseEntry } from './CassationIndexImporter';
 import { useReadingMode } from '../context/ReadingModeContext';
+import { extractDocumentPreservingLanguage } from '../services/documentExtractionService';
 
 interface CassationMasterPortalProps {
   currentLang: Language;
@@ -249,34 +250,65 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({ cu
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    setImportStatus(currentLang === 'om' ? 'Faayila fe\'aa fi qorachaa jira...' : 'Processing judicial file...');
-    
-    // Simulate smart text extraction
-    setTimeout(() => {
+    setImportStatus(currentLang === 'om' ? 'Faayila qabatamaa dubbisaa jira...' : 'Extracting text from uploaded file(s)...');
+
+    try {
       const newItems: MasterIndexCase[] = [];
+      const failedNames: string[] = [];
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const randomNum = Math.floor(100000 + Math.random() * 900000).toString();
+        const extracted = await extractDocumentPreservingLanguage(file, currentLang);
+        const rawText = (extracted.text || '').trim();
+
+        if (!rawText) {
+          failedNames.push(file.name);
+          continue;
+        }
+
+        const caseNoMatch = rawText.match(/(?:file\s*no\.?|case\s*no\.?|galmee\s*lakk\.?|መዝገብ\s*ቁጥር)[:\s#-]*([A-Za-z0-9/-]{3,20})/i);
+        const detectedCaseNo = caseNoMatch?.[1]?.trim() || 'USER-IMPORTED';
+        const snippet = rawText.length > 420 ? `${rawText.slice(0, 420)}...` : rawText;
+        const baseTitle = file.name.replace(/\.[^/.]+$/, '');
+
         newItems.push({
-          lakk_galmee: randomNum,
-          guyyaa_murtii: "2016 B.A. (Imported)",
-          falmitoota: file.name.replace(/\.[^/.]+$/, ""),
-          falmitoota_om: file.name.replace(/\.[^/.]+$/, ""),
+          lakk_galmee: detectedCaseNo,
+          guyyaa_murtii: `${new Date().toISOString().slice(0, 10)} (Uploaded)`,
+          falmitoota: baseTitle,
+          falmitoota_om: baseTitle,
           fuula: 1,
-          fuula_jildii: "Imported",
-          qabxii_ijoo: `Faayila ${file.name} irraa kan fudhatame: Qorannoo seeraa fi hiikkoo dhaddacha ijibbaataa.`,
-          qabxii_ijoo_om: `Faayila ${file.name} irraa kan fudhatame: Qorannoo seeraa fi hiikkoo dhaddacha ijibbaataa.`,
-          seera_caqasame: "Heera Mootummaa / Labsii 1243/2013"
+          fuula_jildii: 'Imported',
+          qabxii_ijoo: snippet,
+          qabxii_ijoo_om: snippet,
+          seera_caqasame: 'User Uploaded Document — Unverified',
         });
       }
-      setImportedCases(prev => [...newItems, ...prev]);
-      setImportStatus(currentLang === 'om' ? `Milkaa'inaan faayiloota ${files.length} galmee master index tti dabaleera!` : `Successfully added ${files.length} files to master index!`);
-      showToast(currentLang === 'om' ? 'Faayiloonni dabalateera!' : 'Files added to index!');
-    }, 1200);
+
+      if (newItems.length > 0) {
+        setImportedCases(prev => [...newItems, ...prev]);
+        const msg = currentLang === 'om'
+          ? `Faayiloota ${newItems.length} irraa barruun baafamee galmeetti dabalameera${failedNames.length > 0 ? ` (${failedNames.length} hin dubbifamne)` : ''}.`
+          : `Extracted and added ${newItems.length} file(s) to index${failedNames.length > 0 ? ` (${failedNames.length} unreadable)` : ''}.`;
+        setImportStatus(msg);
+        showToast(msg);
+      } else {
+        const errMsg = currentLang === 'om'
+          ? `Faayiloota keessaa barruu dubbisuun hin danda'amne: ${failedNames.join(', ')}`
+          : `Could not extract readable text from: ${failedNames.join(', ')}`;
+        setImportStatus(errMsg);
+        showToast(errMsg);
+      }
+    } catch (err: any) {
+      const errMsg = err?.message || 'Document extraction failed.';
+      setImportStatus(errMsg);
+      showToast(errMsg);
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const getCategoryIcon = (catName: string) => {

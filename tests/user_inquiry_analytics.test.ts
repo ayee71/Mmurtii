@@ -1,4 +1,45 @@
 import assert from 'node:assert/strict';
+
+const store = new Map<string, string>();
+(globalThis as any).localStorage = {
+  getItem: (key: string) => store.get(key) ?? null,
+  setItem: (key: string, val: string) => {
+    store.set(key, String(val));
+  },
+  removeItem: (key: string) => {
+    store.delete(key);
+  },
+  clear: () => {
+    store.clear();
+  },
+};
+const sessionStore = new Map<string, string>();
+(globalThis as any).sessionStorage = {
+  getItem: (key: string) => sessionStore.get(key) ?? null,
+  setItem: (key: string, val: string) => {
+    sessionStore.set(key, String(val));
+  },
+  removeItem: (key: string) => {
+    sessionStore.delete(key);
+  },
+  clear: () => {
+    sessionStore.clear();
+  },
+};
+(globalThis as any).window = {
+  dispatchEvent: () => true,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+(globalThis as any).CustomEvent = class CustomEvent {
+  type: string;
+  detail: unknown;
+  constructor(type: string, init?: { detail?: unknown }) {
+    this.type = type;
+    this.detail = init?.detail;
+  }
+};
+
 import {
   categorizeLegalQuery,
   getAllUserLegalInquiries,
@@ -60,21 +101,11 @@ async function main() {
     assert.equal(categorizeLegalQuery('Heera Mootummaa RDFI Keeyyata 40 mirga namoomaa'), 'constitutional_admin');
   });
 
-  // Test 2: Inquiries Retrieval & Baseline Seeding
-  await runTest('2. Inquiries Ledger: Returns chronologically ordered legal inquiry records', () => {
+  // Test 2: Inquiries Retrieval without fake baseline seeding
+  await runTest('2. Inquiries Ledger: Starts empty without fake baseline seeds', () => {
     const inquiries = getAllUserLegalInquiries();
     assert.ok(Array.isArray(inquiries));
-    assert.ok(inquiries.length >= 5, 'Baseline seeds provide at least 5 records');
-
-    for (const inq of inquiries) {
-      assert.ok(inq.id);
-      assert.ok(inq.query);
-      assert.ok(inq.category);
-      assert.ok(inq.timestamp > 0);
-      assert.ok(inq.categoryLabel.om);
-      assert.ok(inq.categoryLabel.am);
-      assert.ok(inq.categoryLabel.en);
-    }
+    assert.equal(inquiries.length, 0, 'Empty storage must return 0 inquiries without fake seeds');
   });
 
   // Test 3: Record New User Legal Inquiry
@@ -145,11 +176,11 @@ async function main() {
     assert.equal(hourly.length, 24);
 
     const kpis = getInquiryKpiSummary();
-    assert.ok(kpis.totalInquiries >= 5);
+    assert.ok(kpis.totalInquiries >= 1);
     assert.ok(kpis.topCategoryKey);
-    assert.ok(kpis.groundedRate >= 50 && kpis.groundedRate <= 100);
+    assert.ok(kpis.groundedRate >= 0 && kpis.groundedRate <= 100);
     assert.ok(kpis.avgDailyCount > 0);
-    assert.ok(kpis.activeDaysCount > 0);
+    assert.ok(kpis.activeDaysCount >= 1);
   });
 
   console.log(`\nALL EXECUTED USER INQUIRY ANALYTICS TESTS PASSED: ${passed}/7`);

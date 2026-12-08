@@ -54,12 +54,7 @@ export const ControlDashboardView: React.FC<ControlDashboardViewProps> = ({ curr
   const [logFilter, setLogFilter] = useState<'all' | 'ws' | 'diag' | 'system' | 'transcript' | 'error'>('all');
   const [logSearch, setLogSearch] = useState('');
   const [feedActionStatus, setFeedActionStatus] = useState<string | null>(null);
-  const [transcriptItems, setTranscriptItems] = useState<{ id: string; timestamp: string; speaker: string; text: string }[]>([
-    { id: 'tr-1', timestamp: '09:30:15 AM', speaker: 'Abbaa Seeraa / Bench Judge', text: 'Dhaddachi lakk. CR-2026/089 banameera. Ragaan 1ffaan jecha isaanii haa dhiyeessan.' },
-    { id: 'tr-2', timestamp: '09:32:40 AM', speaker: 'Dr. Tadesse Bekele (Ragaa 1ffaa)', text: 'Waliigalteen bittaa fi gurgurtaa manaa guyyaa 2025-05-10 raawwatamee kaffaltiin baankii kaffalamuu mirkaneessa.' },
-    { id: 'tr-3', timestamp: '09:36:12 AM', speaker: 'Abukaattoo Himatamaa', text: 'Gaaffii fi deebii cross-examination: Nagaheen kaffaltii DARA malee maaliif raawwatame?' },
-    { id: 'tr-4', timestamp: '09:40:05 AM', speaker: 'Abbaa Seeraa / Bench Judge', text: 'SDFHH Kwt 137 bu\'uureffachuun ragaan sanadaa galmeetti qabatamee beellamni xumuraaf darbeera.' }
-  ]);
+  const [transcriptItems, setTranscriptItems] = useState<{ id: string; timestamp: string; speaker: string; text: string }[]>([]);
   const [highlightedNewsId, setHighlightedNewsId] = useState<string | null>(null);
   const [dashboardMode, setDashboardMode] = useState<'court_dashboard' | 'kiosk_control' | 'ethiopian_calendar'>('court_dashboard');
   const logsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -159,6 +154,19 @@ export const ControlDashboardView: React.FC<ControlDashboardViewProps> = ({ curr
         if (data.autoJoin !== undefined) {
           setAutoJoin(data.autoJoin);
         }
+        if (Array.isArray(data.transcriptItems)) {
+          setTranscriptItems(data.transcriptItems);
+        } else if (Array.isArray(data.logs)) {
+          const liveTranscriptLogs = data.logs
+            .filter((l: any) => l && l.type === 'transcript' && l.message)
+            .map((l: any, idx: number) => ({
+              id: `tr-log-${idx}`,
+              timestamp: typeof l.timestamp === 'string' ? l.timestamp : new Date().toLocaleTimeString(),
+              speaker: l.speaker || 'Courtroom Audio',
+              text: String(l.message),
+            }));
+          setTranscriptItems(liveTranscriptLogs);
+        }
         if (data.config) {
           if (data.config.theme) setTheme(data.config.theme);
           if (data.config.volume !== undefined) setVolume(data.config.volume);
@@ -224,7 +232,9 @@ export const ControlDashboardView: React.FC<ControlDashboardViewProps> = ({ curr
   };
 
   const handleSendInvitation = async (method: 'email' | 'telegram' | 'sms' | 'facebook') => {
-    const accessCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const accessCode = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 8).toUpperCase()
+      : Date.now().toString(36).toUpperCase().slice(-8);
     const message = generateTrilingualInvitation(kioskUrl, institutionName || 'Courtroom', accessCode);
 
     if (method === 'email') {
@@ -461,12 +471,12 @@ export const ControlDashboardView: React.FC<ControlDashboardViewProps> = ({ curr
   const handleDownloadTranscriptFeed = () => {
     if (transcriptItems.length > 0) {
       downloadCourtTranscriptPDF({
-        caseNumber: targetSession || 'CR-2026/089',
+        caseNumber: targetSession || 'SESSION-LOG',
         caseTitle: 'Courtroom Control Dashboard Live Transcript Feed',
         sessionTitle: 'Real-Time Courtroom Speech Transcript Stream',
         sessionDate: new Date().toLocaleDateString(),
         sessionType: 'courtroom_live_transcript',
-        witnessName: 'Multiple Courtroom Participants',
+        witnessName: 'Courtroom Participants',
         transcriptText: transcriptItems.map((item) => `[${item.timestamp}] ${item.speaker}: ${item.text}`).join('\n\n'),
         timestamps: transcriptItems.map((item) => ({
           time: item.timestamp,
@@ -475,12 +485,11 @@ export const ControlDashboardView: React.FC<ControlDashboardViewProps> = ({ curr
         })),
         keyLegalTakeaways: [
           'Live transcript feed recorded in Courtroom Control Dashboard.',
-          'Official Real-Time Recording Index.',
         ],
         courtName: institutionName || 'Mana Murtii Waliigalaa Oromiyaa',
-        judgeName: user?.displayName || 'Honorable Bench Judge',
+        judgeName: user?.displayName || 'Assigned Judicial Officer',
         loggedBy: user?.email || 'Control Dashboard Admin',
-        isVerified: true,
+        isVerified: false,
         currentLang,
       });
       setFeedActionStatus(currentLang === 'om' ? 'Transcript PDF bu\'ee jira!' : 'Transcript PDF downloaded successfully!');

@@ -553,12 +553,21 @@ export const LegalCitationHighlighter: React.FC<LegalCitationHighlighterProps> =
                 );
               }
               return (
-                <div className="mt-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs space-y-1.5">
-                  <span className="text-amber-300 font-semibold block">
-                    {activeTooltip.match.statuteTitle || activeTooltip.match.identifier}
-                  </span>
+                <div className="mt-3 p-2.5 rounded-xl bg-slate-950/70 border border-amber-500/30 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-amber-300 font-semibold block">
+                      {activeTooltip.match.statuteTitle || activeTooltip.match.identifier}
+                    </span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                      Unverified
+                    </span>
+                  </div>
                   <p className="text-slate-400 leading-relaxed text-[11px]">
-                    Keeyyata seeraa kana Dhaddacha Murteewwan Ijoo keessatti barbaaduun murteewwan dirqisiisoo kanaan walqabatan argachuu dandeessu.
+                    {currentLang === 'om'
+                      ? 'Wabiin kun kuusaa mirkanaa\'e keessatti kallattiin hin argamne. Maaloo Gaazexaa Negaariit, Magalataa Oromiyaa ykn Kuusaa Dhaddacha Ijoo keessaa mirkaneessaa.'
+                      : currentLang === 'am'
+                      ? 'ይህ ጥቅስ በተረጋገጠው የሕግ መዝገብ ውስጥ በቀጥታ አልተገኘም። እባክዎ ከነጋሪት ጋዜጣ ወይም ከሰበር መዝገብ ያረጋግጡ።'
+                      : 'This reference was not directly resolved in the verified local statute registry. Verify it in Negarit Gazeta or the Cassation Library.'}
                   </p>
                 </div>
               );

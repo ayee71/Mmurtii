@@ -33,7 +33,7 @@ import { CourtroomLayoutModal } from '../components/CourtroomLayoutModal';
 import { FloatingCourtAudioControl } from '../components/FloatingCourtAudioControl';
 import { LiveTranscriptionDisplay } from '../components/LiveTranscriptionDisplay';
 import { MultiFileEvidenceUpload } from '../components/MultiFileEvidenceUpload';
-import { practiceCaseService, CaseEvidence, generateAIEvidenceDescription, SAMPLE_DIGITAL_EVIDENCE } from '../services/practiceCaseService';
+import { practiceCaseService, CaseEvidence, generateAIEvidenceDescription } from '../services/practiceCaseService';
 import { 
   getCaseByIdFromFirestore, 
   toggleCasePublicVisibilityInFirestore,

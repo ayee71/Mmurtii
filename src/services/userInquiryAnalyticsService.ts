@@ -211,166 +211,8 @@ export function categorizeLegalQuery(query: string): LegalInquiryCategory {
 }
 
 /**
- * Returns baseline realistic inquiries for seeding when user inquiry history is sparse.
- */
-function getBaselineSeedInquiries(): UserLegalInquiry[] {
-  const now = Date.now();
-  const DAY_MS = 86400000;
-
-  const seeds: Array<{
-    daysAgo: number;
-    hour: number;
-    query: string;
-    category: LegalInquiryCategory;
-    jurisdiction: 'federal' | 'oromia' | 'both';
-    sources: number;
-  }> = [
-    {
-      daysAgo: 0,
-      hour: 10,
-      query: 'Labsii hojjataa lakk 1156/2011 kaffaltii hojiirraa gaggeeffamaa irratti maal jedha?',
-      category: 'labor',
-      jurisdiction: 'both',
-      sources: 3,
-    },
-    {
-      daysAgo: 0,
-      hour: 14,
-      query: 'Dhaddacha Ijibbaataa Galmee Lakk. 198742 murtii daangaa lafaa',
-      category: 'cassation_civil',
-      jurisdiction: 'federal',
-      sources: 2,
-    },
-    {
-      daysAgo: 1,
-      hour: 9,
-      query: 'Labsii Lafa Baadiyyaa Oromiyaa Lakk. 248/2015 mirga qabiyyee qonnaan bulaa',
-      category: 'land_property',
-      jurisdiction: 'oromia',
-      sources: 4,
-    },
-    {
-      daysAgo: 1,
-      hour: 16,
-      query: 'Koodii Siiviilii Kwt. 1723 fi 2896 waliigaltee barreeffamaa kireessaa manaa',
-      category: 'contracts_commercial',
-      jurisdiction: 'both',
-      sources: 3,
-    },
-    {
-      daysAgo: 2,
-      hour: 11,
-      query: 'Mirga wabiin bahuu seera deemsa falmii yakkaa keessatti (Bail rights under CPC)',
-      category: 'criminal_procedure',
-      jurisdiction: 'both',
-      sources: 3,
-    },
-    {
-      daysAgo: 2,
-      hour: 15,
-      query: 'Seera Maatii Naannoo Oromiyaa qabeenya dhaalaa fi mirga haadha manaa',
-      category: 'family_inheritance',
-      jurisdiction: 'oromia',
-      sources: 2,
-    },
-    {
-      daysAgo: 3,
-      hour: 10,
-      query: 'Heera Mootummaa RDFI Keeyyata 40 mirga abbaa qabeenyummaa fi beenyaa',
-      category: 'constitutional_admin',
-      jurisdiction: 'federal',
-      sources: 4,
-    },
-    {
-      daysAgo: 3,
-      hour: 17,
-      query: 'Sababa gahaa malee hojiirraa ari\'amuu fi beenyaa hojjataa Labsii 1156/2011',
-      category: 'labor',
-      jurisdiction: 'both',
-      sources: 3,
-    },
-    {
-      daysAgo: 4,
-      hour: 9,
-      query: 'Dhaddacha Ijibbaataa Galmee 140538 waraqaa ragaa abbaa qabiyyee sobaa',
-      category: 'cassation_civil',
-      jurisdiction: 'federal',
-      sources: 2,
-    },
-    {
-      daysAgo: 4,
-      hour: 13,
-      query: 'Waliigaltee bittaa fi gurgurtaa manaa osoo hin galmaayin raawwatame',
-      category: 'contracts_commercial',
-      jurisdiction: 'both',
-      sources: 2,
-    },
-    {
-      daysAgo: 5,
-      hour: 11,
-      query: 'Lafa magaalaa caalbaasii kireetiin fudhatamee fi komii daangaa',
-      category: 'land_property',
-      jurisdiction: 'oromia',
-      sources: 3,
-    },
-    {
-      daysAgo: 5,
-      hour: 16,
-      query: 'Mirga boqonnaa fi kaffaltii sa\'aatii dabalataa (Overtime work regulations)',
-      category: 'labor',
-      jurisdiction: 'both',
-      sources: 3,
-    },
-    {
-      daysAgo: 6,
-      hour: 10,
-      query: 'Murtii mormii ragaa sagalee fi viidiyoo mana murtiitti dhiyaatu',
-      category: 'criminal_procedure',
-      jurisdiction: 'both',
-      sources: 2,
-    },
-    {
-      daysAgo: 6,
-      hour: 15,
-      query: 'Dhaala keessatti ijoollee gaa\'ilaan alaa mirga argatan',
-      category: 'family_inheritance',
-      jurisdiction: 'both',
-      sources: 2,
-    },
-    {
-      daysAgo: 7,
-      hour: 14,
-      query: 'Aangoo Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa Labsii 216/2011',
-      category: 'cassation_civil',
-      jurisdiction: 'oromia',
-      sources: 3,
-    },
-  ];
-
-  return seeds.map((s, idx) => {
-    const timestamp = now - s.daysAgo * DAY_MS - (24 - s.hour) * 3600000;
-    const d = new Date(timestamp);
-    const dateString = d.toISOString().split('T')[0];
-
-    return {
-      id: `seed_inquiry_${idx}_${timestamp}`,
-      query: s.query,
-      category: s.category,
-      categoryLabel: CATEGORY_LABELS_MAP[s.category],
-      timestamp,
-      dateString,
-      hourOfDay: s.hour,
-      jurisdiction: s.jurisdiction,
-      groundedSourcesCount: s.sources,
-      responseDurationMs: 1400 + (idx % 5) * 220,
-      status: 'grounded',
-    };
-  });
-}
-
-/**
- * Loads all user legal inquiries, combining local journal, recent searches,
- * and archived QnAs into a unified, deduplicated list sorted newest first.
+ * Loads all real user legal inquiries, combining local journal and recent searches,
+ * excluding any legacy synthetic seed entries.
  */
 export function getAllUserLegalInquiries(): UserLegalInquiry[] {
   if (typeof window === 'undefined') return [];
@@ -381,13 +223,16 @@ export function getAllUserLegalInquiries(): UserLegalInquiry[] {
   try {
     const raw = localStorage.getItem(scopedKey);
     if (raw) {
-      journal = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        journal = parsed.filter((item) => !String(item?.id || '').startsWith('seed_inquiry_'));
+      }
     }
   } catch (err) {
     console.warn('[InquiryAnalytics] Failed reading journal cache', err);
   }
 
-  // Also harvest from RecentSearches
+  // Merge real RecentSearches entries
   const recentSearches = getRecentSearches();
   const existingQueries = new Set(journal.map((j) => j.query.trim().toLowerCase()));
 
@@ -406,21 +251,9 @@ export function getAllUserLegalInquiries(): UserLegalInquiry[] {
         dateString: d.toISOString().split('T')[0],
         hourOfDay: d.getHours(),
         jurisdiction: s.query.toLowerCase().includes('oromi') ? 'oromia' : 'both',
-        groundedSourcesCount: s.resultCount || 2,
-        status: 'grounded',
+        groundedSourcesCount: typeof s.resultCount === 'number' ? s.resultCount : 0,
+        status: typeof s.resultCount === 'number' && s.resultCount > 0 ? 'grounded' : 'completed',
       });
-    }
-  }
-
-  // If user has few inquiries recorded yet, seed with authentic realistic baseline
-  if (journal.length < 5) {
-    const seeds = getBaselineSeedInquiries();
-    for (const seed of seeds) {
-      const qLower = seed.query.trim().toLowerCase();
-      if (!existingQueries.has(qLower)) {
-        existingQueries.add(qLower);
-        journal.push(seed);
-      }
     }
   }
 
@@ -444,9 +277,10 @@ export function recordUserLegalInquiry(
   const category = categorizeLegalQuery(trimmed);
   const now = Date.now();
   const d = new Date(now);
+  const sourcesCount = typeof options?.sourcesCount === 'number' ? options.sourcesCount : 0;
 
   const entry: UserLegalInquiry = {
-    id: `inq_${now}_${Math.random().toString(36).substring(2, 7)}`,
+    id: `inq_${now}_${crypto.randomUUID().slice(0, 6)}`,
     query: trimmed,
     category,
     categoryLabel: CATEGORY_LABELS_MAP[category],
@@ -454,21 +288,23 @@ export function recordUserLegalInquiry(
     dateString: d.toISOString().split('T')[0],
     hourOfDay: d.getHours(),
     jurisdiction: options?.jurisdiction || (trimmed.toLowerCase().includes('oromi') ? 'oromia' : 'both'),
-    groundedSourcesCount: options?.sourcesCount ?? 2,
-    responseDurationMs: options?.durationMs ?? 1500,
-    status: 'grounded',
+    groundedSourcesCount: sourcesCount,
+    responseDurationMs: options?.durationMs,
+    status: sourcesCount > 0 ? 'grounded' : 'completed',
   };
 
   if (typeof window !== 'undefined') {
     try {
       const scopedKey = getUserScopedKey(STORAGE_INQUIRY_JOURNAL_KEY);
-      const existing = getAllUserLegalInquiries();
-      // Deduplicate top query
+      const raw = localStorage.getItem(scopedKey);
+      const parsed: UserLegalInquiry[] = raw ? JSON.parse(raw) : [];
+      const existing = Array.isArray(parsed)
+        ? parsed.filter((item) => !String(item?.id || '').startsWith('seed_inquiry_'))
+        : [];
       const filtered = existing.filter((item) => item.query.toLowerCase() !== trimmed.toLowerCase());
       const updated = [entry, ...filtered].slice(0, 100);
       localStorage.setItem(scopedKey, JSON.stringify(updated));
 
-      // Notify any active dashboards
       window.dispatchEvent(new CustomEvent('seera:inquiry_logged', { detail: entry }));
     } catch (e) {
       console.warn('[InquiryAnalytics] Failed to save inquiry journal', e);
@@ -669,18 +505,34 @@ export function getInquiryKpiSummary(inquiries?: UserLegalInquiry[]): InquiryKpi
   const items = inquiries || getAllUserLegalInquiries();
   const total = items.length;
 
+  if (total === 0) {
+    return {
+      totalInquiries: 0,
+      topCategoryKey: 'general_statutory',
+      topCategoryLabel: {
+        om: 'Gaaffiin Hin Galmoofne',
+        am: 'ምንም ጥያቄ አልተመዘገበም',
+        en: 'No Inquiries Logged Yet',
+      },
+      avgDailyCount: 0,
+      groundedRate: 0,
+      activeDaysCount: 0,
+      mostActiveDay: '—',
+    };
+  }
+
   const categoryDistribution = getCategoryDistribution('en', items);
   const sorted = [...categoryDistribution].sort((a, b) => b.count - a.count);
-  const topCatKey = sorted[0]?.key || 'labor';
+  const topCatKey = sorted[0]?.key || 'general_statutory';
 
   // Unique active days
   const uniqueDays = new Set(items.map((i) => i.dateString));
-  const activeDaysCount = Math.max(1, uniqueDays.size);
-  const avgDailyCount = Number((total / activeDaysCount).toFixed(1));
+  const activeDaysCount = uniqueDays.size;
+  const avgDailyCount = activeDaysCount > 0 ? Number((total / activeDaysCount).toFixed(1)) : 0;
 
   // Verified grounding rate
   const groundedCount = items.filter((i) => i.status === 'grounded' && i.groundedSourcesCount > 0).length;
-  const groundedRate = total > 0 ? Math.round((groundedCount / total) * 100) : 100;
+  const groundedRate = Math.round((groundedCount / total) * 100);
 
   // Most active day calculation
   const dayCounts: Record<string, number> = {};
@@ -703,6 +555,6 @@ export function getInquiryKpiSummary(inquiries?: UserLegalInquiry[]): InquiryKpi
     avgDailyCount,
     groundedRate,
     activeDaysCount,
-    mostActiveDay: mostActiveDay || 'Today',
+    mostActiveDay: mostActiveDay || '—',
   };
 }
