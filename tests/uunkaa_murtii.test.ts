@@ -614,7 +614,195 @@ async function main() {
     assert.ok(viewCode.includes('Bifa Appii Buusi (.txt)'));
   });
 
+  await runTest('16. Multi-charge criminal judgment service enforces strict plea checks, fine math, validation, draft & JSON roundtrip', async () => {
+    const crim = await import('../src/services/criminalJudgmentFormService');
+    const st = crim.createEmptyCriminalJudgmentState();
+    st.case.caseNo = 'GAA AD/83/2018';
+    st.case.accused = 'Yaassiin Saanii';
+    st.case.judge = 'Ayyalaa Balaayinah';
+    st.case.procedureLaw = crim.PROCEDURE_LAW_OPTIONS[0].value;
+
+    const c = st.charges[0];
+    c.offenceName = 'Inshuraansii qaama sadaffaa malee konkolaachisuu';
+    c.lawName = 'Labsii lakk. 799/2005';
+    c.article = '13(2) fi 30';
+    c.allegedFacts = 'Mootara Boxer uwwisa inshuraansii malee konkolaachisuu';
+    c.elements = 'Mootara konkolaachisuu\nUwwisa inshuraansii qaama sadaffaa dhabuu';
+    c.plea = 'admitted';
+    c.chargeExplained = 'yes';
+    c.languageUnderstood = 'yes';
+    c.voluntary = 'yes';
+    c.noReservation = 'yes';
+    c.pleaWords = 'Balleessaa kiyya raawwadheera';
+    c.elementAdmissions = { 0: 'yes', 1: 'unknown' };
+
+    // Incomplete element admission -> not valid admission & triggers contested evidence mode
+    assert.equal(crim.isChargeAdmissionValid(c), false);
+    assert.equal(crim.isChargeContested(c), true);
+
+    c.elementAdmissions = { 0: 'yes', 1: 'yes' };
+    assert.equal(crim.isChargeAdmissionValid(c), true);
+    assert.equal(crim.isChargeContested(c), false);
+
+    c.verdict = 'guilty';
+    c.verdictReason = 'Himatamaan qaama yakkaa hunda haal-duree malee amaneera.';
+    c.penaltyType = 'fine';
+    c.penaltyLaw = 'Qajeelfama Adabbii Lakk. 03/2017 kwt. 112';
+    c.fineBase = '4000';
+    c.fineReduction = '3000';
+    c.fineIncrease = '0';
+    c.fineMin = '1500';
+    c.fineMax = '5000';
+    c.fineFinal = '1000';
+    c.sentencingReason = 'Galii fi amala gaarii duraanii ilaalameera.';
+
+    assert.equal(crim.calculateChargeFineAmount(c), 1000);
+
+    st.reviewed = true;
+    st.reviewerName = 'Ayyalaa Balaayinah';
+
+    const val = crim.validateCriminalJudgment(st);
+    assert.equal(val.errors.length, 0);
+    // 1000 < fineMin(1500) -> produces range warning
+    assert.equal(val.warnings.length, 1);
+    assert.ok(val.warnings[0].includes('daangaa seeraan galchite gadi dha'));
+
+    // Mismatched fineFinal triggers error
+    c.fineFinal = '1200';
+    const mismatchVal = crim.validateCriminalJudgment(st);
+    assert.ok(mismatchVal.errors.some((e) => e.includes('wal hin siman')));
+    c.fineFinal = '1000';
+
+    const draft = crim.buildCriminalJudgmentDraft(st);
+    assert.ok(draft.includes('I. ODEEFFANNOO DHIMMAA'));
+    assert.ok(draft.includes('GAA AD/83/2018'));
+    assert.ok(draft.includes('MIRKANEESSA AMANTAA:'));
+    assert.ok(draft.includes('VIII. MIRKANEEFFANNAA FI MALLATTOO'));
+
+    const payload = crim.buildCriminalJudgmentJsonPayload(st);
+    assert.equal(payload.schema, crim.CRIMINAL_JUDGMENT_SCHEMA);
+    const parsed = crim.parseImportedCriminalJudgmentJson(JSON.stringify(payload));
+    assert.equal(parsed.case.caseNo, 'GAA AD/83/2018');
+    assert.equal(parsed.charges.length, 1);
+    assert.equal(parsed.reviewed, true);
+
+    assert.throws(() => crim.parseImportedCriminalJudgmentJson('{"schema":"other"}'));
+  });
+
+  await runTest('17. CriminalJudgmentFormModule is safely ported without alert/confirm/innerHTML and wired into UunkaaMurtiiView', () => {
+    const root = process.cwd();
+    const compCode = fs.readFileSync(
+      path.join(root, 'src/components/CriminalJudgmentFormModule.tsx'),
+      'utf8'
+    );
+    assert.ok(!compCode.includes('window.alert('), 'Must not call window.alert');
+    assert.ok(!/\balert\(/.test(compCode), 'Must not call alert()');
+    assert.ok(!compCode.includes('window.confirm('), 'Must not call window.confirm');
+    assert.ok(!compCode.includes('innerHTML'), 'Must not use innerHTML');
+    assert.ok(!compCode.includes('dangerouslySetInnerHTML'), 'Must not use dangerouslySetInnerHTML');
+    assert.ok(compCode.includes('SEERAAI_PRO_CRIMINAL_JUDGMENT'));
+    assert.ok(compCode.includes('saveDocument('));
+    assert.ok(compCode.includes('legal-print-container'));
+    assert.ok(compCode.includes('1410/2018 E.C.'));
+    assert.ok(compCode.replace(/\s+/g, ' ').includes('SY kwt.82(1)(a)'));
+
+    const viewCode = fs.readFileSync(path.join(root, 'src/views/UunkaaMurtiiView.tsx'), 'utf8');
+    assert.ok(viewCode.includes('CriminalJudgmentFormModule'));
+    assert.ok(viewCode.includes("'criminal_form'"));
+    assert.ok(viewCode.includes('6. Uunkaa Yakkaa Guutuu (Multi-Charge)'));
+  });
+
+  await runTest('18. Criminal intake merger enforces strict judicial safeguards and Doobbaa reference loader works safely', async () => {
+    const crim = await import('../src/services/criminalJudgmentFormService');
+    const blank = crim.createEmptyCriminalJudgmentState();
+
+    // Even if hostile/malformed extracted payload tries to inject procedureLaw, verdict, or reviewed, merger MUST block it
+    const { nextState, populatedCount } = crim.mergeExtractedCriminalJudgment(
+      blank,
+      {
+        case: {
+          caseNo: 'CR-2026-101',
+          accused: 'Abebe Bekele',
+          judge: 'Judge Tola',
+          procedureLaw: 'Seera SDFY 1961 (yeroo seerri kun hojiirra turetti) — Labsii 185/1961',
+        },
+        charges: [
+          {
+            count: '1',
+            offenceName: 'Theft',
+            lawName: 'Criminal Code 2004',
+            article: '665',
+            allegedFacts: 'Alleged taking of property without consent.',
+            elements: 'Taking property\nIntent to appropriate',
+            plea: 'admitted',
+            pleaWords: 'Yes I took it',
+            verdict: 'guilty',
+            fineMin: '500',
+            fineMax: '2000',
+          },
+          {
+            count: '2',
+            offenceName: 'Trespass',
+            lawName: 'Criminal Code 2004',
+            article: '604',
+            allegedFacts: 'Alleged unlawful entry.',
+            elements: 'Unlawful entry',
+            plea: 'denied',
+          },
+        ],
+      },
+      false
+    );
+
+    assert.ok(populatedCount >= 5);
+    assert.equal(nextState.case.caseNo, 'CR-2026-101');
+    assert.equal(nextState.case.procedureLaw, '', 'procedureLaw must NEVER be auto-populated');
+    assert.equal(nextState.reviewed, false, 'reviewed must NEVER be auto-checked');
+    assert.equal(nextState.charges.length, 2);
+    assert.equal(nextState.charges[0].verdict, 'pending', 'verdict must ALWAYS remain pending');
+    assert.deepEqual(nextState.charges[0].elementAdmissions, {});
+    assert.deepEqual(nextState.charges[0].findings, {});
+    assert.equal(nextState.charges[0].fineMin, '500');
+    assert.equal(nextState.charges[0].fineMax, '2000');
+
+    // Sync from Tab 1 basic form
+    const synced = crim.syncFromBasicJudgmentForm(crim.createEmptyCriminalJudgmentState(), {
+      caseNo: 'TAB1-009',
+      prosecutor: 'AA Doobbaa',
+      defendant: 'Himatamaa X',
+      judge: 'A/Murtii Y',
+    });
+    assert.ok(synced.copiedFields >= 4);
+    assert.equal(synced.nextState.case.caseNo, 'TAB1-009');
+    assert.equal(synced.nextState.case.accused, 'Himatamaa X');
+
+    // Reference state keeps procedureLaw empty & verdict pending & reviewed false
+    const refState = crim.createDoobbaaGuiltyPleaReferenceState();
+    assert.equal(refState.case.caseNo, 'GAA AD/83/2018');
+    assert.equal(refState.case.accused, 'Yaassiin Saanii');
+    assert.equal(refState.case.procedureLaw, '');
+    assert.equal(refState.charges[0].verdict, 'pending');
+    assert.equal(refState.reviewed, false);
+
+    // Backend & API client & component wiring check
+    const root = process.cwd();
+    const serverCode = fs.readFileSync(path.join(root, 'server-app.ts'), 'utf8');
+    assert.ok(serverCode.includes("app.post('/api/uunkaa-murtii/extract-criminal-case'"));
+
+    const apiCode = fs.readFileSync(path.join(root, 'src/services/api.ts'), 'utf8');
+    assert.ok(apiCode.includes('extractCriminalJudgmentFromPleadings'));
+
+    const compCode = fs.readFileSync(
+      path.join(root, 'src/components/CriminalJudgmentFormModule.tsx'),
+      'utf8'
+    );
+    assert.ok(compCode.includes('Word / PDF / Suuraa Irraa Guuti'));
+    assert.ok(compCode.includes('Fakkeenya GAA AD/83/2018 (Reference)'));
+  });
+
   console.log(`SUMMARY: ${passed} passed, ${failed} failed`);
 }
 
 main();
+
+

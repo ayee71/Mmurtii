@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="om">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SEERAAI PRO — Uunkaa Murtii Yakkaa</title>
+<style>
+:root{--ink:#182230;--muted:#64748b;--line:#dbe2ea;--paper:#fff;--bg:#f3f6fa;--navy:#142b45;--blue:#1d4ed8;--soft:#edf4ff;--warn:#fff7e6;--warnline:#f3d18a;--danger:#fff1f2;--dangerline:#fecdd3;--green:#ecfdf5;--greenline:#a7f3d0;--shadow:0 8px 28px rgba(15,23,42,.06)}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+header{background:linear-gradient(115deg,#10263e,#1d4264);color:#fff;padding:24px max(18px,calc((100% - 1180px)/2));}
+header .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8} header h1{font-size:clamp(22px,3vw,30px);margin:5px 0} header p{margin:4px 0 0;color:#d7e4ef;font-size:14px}
+main{max-width:1180px;margin:20px auto;padding:0 16px 50px}.notice{border:1px solid var(--warnline);background:var(--warn);border-radius:12px;padding:13px 15px;margin-bottom:16px;font-size:13px}.notice strong{display:block;margin-bottom:3px}.privacy{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 15px;margin-bottom:16px;font-size:13px;color:#334155}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.btn{border:1px solid #cbd5e1;border-radius:9px;padding:9px 13px;background:#fff;color:#172338;font-weight:650;cursor:pointer;font-size:13px}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.dark{background:#132e49;border-color:#132e49;color:#fff}.btn.danger{color:#b42318;border-color:#fecaca}.btn:disabled{opacity:.45;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(330px,.9fr);gap:18px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}.panel-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}.panel-head h2{font-size:16px;margin:0}.panel-body{padding:16px}.small{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;color:var(--ink);background:#fff;min-width:0}textarea{min-height:84px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:#60a5fa}.help{font-size:11px;color:var(--muted);margin-top:4px}
+.charge{border:1px solid #cbd5e1;border-radius:12px;margin-bottom:13px;overflow:hidden}.charge-head{background:#f8fafc;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.charge-head strong{font-size:14px}.charge-body{padding:13px}.subsection{margin-top:14px;padding-top:13px;border-top:1px dashed #cbd5e1}.subsection h3{font-size:13px;margin:0 0 9px;color:#25364a}.element-row,.evidence-row{border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0;background:#fff}.element-top{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:9px;align-items:center}.element-name{font-size:12px;font-weight:650}.element-row textarea{min-height:55px;margin-top:7px}.evidence-row .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tag{font-size:10px;border-radius:99px;padding:3px 7px;background:#eef2f7;color:#334155;font-weight:700}.status{font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;background:#eef2f7;margin-bottom:10px}.status.good{background:var(--green);border:1px solid var(--greenline);color:#065f46}.status.warn{background:var(--warn);border:1px solid var(--warnline);color:#854d0e}.status.bad{background:var(--danger);border:1px solid var(--dangerline);color:#9f1239}.output{position:sticky;top:12px}.preview{min-height:460px;max-height:76vh;overflow:auto;white-space:pre-wrap;font-family:"Times New Roman",serif;font-size:14px;line-height:1.65;padding:18px;background:#fff;border:1px solid var(--line);border-radius:8px}.final-check{margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid var(--line)}.checkline{display:flex;align-items:flex-start;gap:8px;font-size:12px}.checkline input{width:auto;margin-top:3px}.hidden{display:none!important}.footer-note{font-size:11px;color:#64748b;margin-top:10px}.count{color:#64748b;font-size:11px}.split{display:flex;gap:8px;flex-wrap:wrap}.split>*{flex:1}.required{color:#b42318}.pill{display:inline-block;font-size:11px;border:1px solid #cbd5e1;border-radius:30px;padding:3px 8px;color:#475569}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.output{position:static}.preview{max-height:none;min-height:340px}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.element-top{grid-template-columns:1fr}.panel-body{padding:12px}.charge-body{padding:10px}.toolbar .btn{flex:1 1 42%}}
+@media print{body{background:#fff}header,.notice,.privacy,.toolbar,.left-col,.final-check,.panel-head,.footer-note{display:none!important}main{max-width:none;margin:0;padding:0}.layout{display:block}.output{position:static}.panel{border:0;box-shadow:none}.panel-body{padding:0}.preview{max-height:none;overflow:visible;border:0;padding:0;font-size:12pt}.preview::before{content:""}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">SEERAAI PRO · Mana Murtii Aanaa Doobbaa</div>
+  <h1>Uunkaa Murtii Yakkaa fi Qindeessaa Murtii</h1>
+  <p>Himannaa, deebii himatamaa, ragaa fi bu’aa qorannoo irratti hundaa’uun barruu murtii qopheessa.</p>
+</header>
+<main>
+  <div class="notice"><strong>Hubachiisa murteessaa — appiin murtii abbaa seeraa hin bakka bu’u.</strong> Appiin odeeffannoo qindeessa, barruu hojii (draft) uuma, shallaggii herregaa ni gargaara. Balleessummaa, qulqullummaa ragaa, seera hojiirra jiru fi adabbii dhumaa abbaa seeraatiin madaalamuu fi mirkanaa’uu qabu.</div>
+  <div class="privacy"><strong>Odeeffannoo dhimmaa:</strong> prototype kana keessatti odeeffannoon browser keessatti yeroo fuulli baname qofa jiraata. Ofumaan server/Firebase irratti hin kuufamu, localStorage keessattis hin kaa’amu. “JSON buufadhu” ykn “TXT buufadhu” fayyadamuun faayila mataa keetii qofa olkaa’i. SEERAAI PRO keessatti galmeessuuf backend isaa duraan jiru waliin walitti hidhuun barbaachisa.</div>
+  <div class="toolbar">
+    <button class="btn primary" id="addCharge">+ Himannaa / Lakkoofsa yakkaa dabaluu</button>
+    <button class="btn" id="downloadTxt">Murtii TXT buufadhu</button>
+    <button class="btn" id="downloadJson">Galmee JSON buufadhu</button>
+    <button class="btn" id="importJson">JSON galchi</button><input type="file" id="jsonFile" accept="application/json,.json" class="hidden">
+    <button class="btn dark" id="printBtn">Maxxansi / PDF</button>
+  </div>
+  <div class="layout">
+    <div class="left-col">
+      <section class="panel">
+        <div class="panel-head"><h2>1. Odeeffannoo waliigalaa dhimmaa</h2><span class="pill">Dirreewwan bu’uuraa</span></div>
+        <div class="panel-body">
+          <div class="grid">
+            <div class="field"><label>Lakkoofsa galmee <span class="required">*</span></label><input data-case="caseNo" placeholder="Fkn. GAA AD/83/2018"></div>
+            <div class="field"><label>Guyyaa murtii</label><input data-case="judgmentDate" placeholder="Fkn. 29/1/2018 E.C. / 2025-10-09 G.C."></div>
+            <div class="field"><label>Mana murtii</label><input data-case="court" value="Mana Murtii Aanaa Doobbaa"></div>
+            <div class="field"><label>Gosa dhimmaa</label><input data-case="caseType" value="Yakka"></div>
+            <div class="field"><label>Abbaa alangaa / Waajjira</label><input data-case="prosecutor" placeholder="Maqaa abbaa alangaa / waajjira"></div>
+            <div class="field"><label>Himatamaa</label><input data-case="accused" placeholder="Maqaa guutuu himatamaa"></div>
+            <div class="field"><label>Abbaa seeraa</label><input data-case="judge" placeholder="Maqaa abbaa seeraa"></div>
+            <div class="field"><label>Barreessaa / Galmeessaa</label><input data-case="clerk" placeholder="Maqaa galmeessaa"></div>
+            <div class="field"><label>Guyyaa gochi himatame itti raawwatame</label><input data-case="offenceDate" placeholder="Fkn. 29/1/2018 E.C."></div>
+            <div class="field"><label>Bakka gochi itti raawwatame</label><input data-case="offencePlace" placeholder="Godina, aanaa, ganda / bakka"></div>
+            <div class="field"><label>Umurii himatamaa</label><input data-case="accusedAge" placeholder="Fkn. 22"></div>
+            <div class="field"><label>Hojii himatamaa</label><input data-case="accusedProfession" placeholder="Fkn. Konkolaachisaa mootaraa"></div>
+            <div class="field"><label>Teessoo himatamaa</label><input data-case="accusedAddress" placeholder="Magaalaa / ganda"></div>
+            <div class="field"><label>Sadarkaa barnootaa</label><input data-case="accusedEducation" placeholder="Fkn. Kutaa 8"></div>
+            <div class="field"><label>Haala maatii</label><input data-case="accusedFamilyStatus" placeholder="Fkn. Hin fuune / ijoollee qaba"></div>
+            <div class="field"><label>Galii / mindaa (Birrii)</label><input data-case="accusedIncome" placeholder="Hanga galii yoo galmee irratti jiraate"></div>
+            <div class="field"><label>Humna galii / qabeenya</label><input data-case="accusedMeans" placeholder="Odeeffannoo ragaan deeggarame qofa"></div>
+            <div class="field"><label>Namoota itti gaafatamummaa qabu</label><input data-case="accusedDependents" placeholder="Ijoollee / maatii ittiin jiraachisu"></div>
+            <div class="field"><label>Haala fayyaa</label><input data-case="accusedHealth" placeholder="Ragaa fayyaa yoo jiraate"></div>
+            <div class="field full"><label>Seera adeemsa yakkaa dhimma kana irratti hojiirra oolu <span class="required">*</span></label>
+              <select data-case="procedureLaw"><option value="">— Seera hojiirra jiru mirkaneessiitii filadhu —</option><option value="Seera SDFY 1961 (yeroo seerri kun hojiirra turetti) — Labsii 185/1961">Seera SDFY 1961 (yeroo seerri kun hojiirra turetti)</option><option value="Awaajjii Adeemsa Yakkaa fi Ragaa Lakk. 1410/2018 E.C. (erga hojii irra oolee booda qofa)">Awaajjii Adeemsa Yakkaa fi Ragaa Lakk. 1410/2018 E.C. (erga hojii irra oolee booda qofa)</option><option value="Seera adeemsa naannoo / seera biraa (ibsii)">Seera adeemsa naannoo / seera biraa (ibsii)</option></select>
+              <div class="help">Guyyaa yakkaa fi seera hojii irra oole adda baasi. Lakk.1410/2018 E.C. irratti guyyaa maxxansa Negarit Gazeta fi keewwata hojii irra oolmaa mirkaneessi; filannoo kana ofumaan hin murteessine.</div></div>
+            <div class="field full"><label>Keewwata seera adeemsaa murtii keessatti fayyadamtu</label><input data-case="procedureArticles" placeholder="Fkn. SDFY 1961 kwt. 132–135 (yoo dhimma kanaaf hojiirra ta'e qofa)"></div>
+            <div class="field full"><label>Yaada jalqabaa / mormii sadarkaa duraa fi murtii isaa</label><textarea data-case="preliminaryObjections" placeholder="Mormii dhiyaate, bu'uura isaa, yaada gareewwanii fi murtii mana murtii..."></textarea></div>
+            <div class="field full"><label>Dhimmoota murtii (issues) — tokko tokkoon sarara addaatiin</label><textarea data-case="issues" placeholder="1. Himatamaan gocha itti himatame raawwateeraa?&#10;2. Goichi qaama yakkaa seerri tumee guutaa?&#10;3. Ragaan himannaa gahaa fi amanamaa dhaa?"></textarea></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>2. Himannaa fi deebii himatamaa</h2><span id="chargeCount" class="count">1 himannaa</span></div>
+        <div class="panel-body"><div id="charges"></div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>3. Xiinxala waliigalaa fi ajaja</h2></div>
+        <div class="panel-body">
+          <div class="grid">
+            <div class="field full"><label>Yaada abbaa alangaa / gaaffii adabbii</label><textarea data-case="prosecutorSubmission"></textarea></div>
+            <div class="field full"><label>Deebii ittisaa / falmii abukaattoo</label><textarea data-case="defenceSubmission"></textarea></div>
+            <div class="field full"><label>Xiinxala waliigalaa mana murtii / sababeeffannaa dabalataa</label><textarea data-case="overallReasoning" placeholder="Ragaa wal bira qabuu, amanamummaa ragaa, wal faallaa, seera hojii irra oolu fi sababeeffannaa..."></textarea></div>
+            <div class="field full"><label>Ajaja raawwii murtii</label><textarea data-case="orders" placeholder="Adabbii, waajjira raawwachiiftuu, galmee cufuu, ol'iyyannoo heeraan eeggamaachuu fi kan biroo..."></textarea></div>
+            <div class="field"><label>Guyyaa mallattoo</label><input data-case="signatureDate" placeholder="Fkn. 29/1/2018 E.C."></div>
+            <div class="field"><label>Maqaa abbaa seeraa mallatteessu</label><input data-case="signatureJudge" placeholder="Maqaa abbaa seeraa"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside class="output">
+      <section class="panel">
+        <div class="panel-head"><h2>4. Bu'aa barruu murtii</h2><span class="tag" id="draftState">DRAFT</span></div>
+        <div class="panel-body">
+          <div id="validationStatus" class="status warn">Odeeffannoo guutuu galchi. Barruun kun amma draft dha.</div>
+          <div id="preview" class="preview" aria-live="polite"></div>
+          <div class="final-check">
+            <label class="checkline"><input type="checkbox" id="reviewed"> <span>Abbaa seeraa / qaama aangoo qabuun barruun, ragaan, seerri hojiirra jiru, murtiin fi adabbiin guutummaatti ilaalamee mirkanaa'eera.</span></label>
+            <div class="field" style="margin-top:9px"><label>Maqaa mirkaneessaa</label><input id="reviewerName" placeholder="Maqaa abbaa seeraa"></div>
+            <p class="help">Mallattoo kana filachuun murtii ofumaan hin raggaasisu; itti gaafatamummaa fi mallattoo abbaa seeraa hin bakka bu'u.</p>
+          </div>
+          <p class="footer-note">Maxxansi/PDF fayyadamuun dura ragaa galmee jalqabaa fi seera ammaa wajjin walbira qabi. Faayiloonni buufaman odeeffannoo dhuunfaa fi iccitii galmee qabaachuu danda'u.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = (s, root=document) => root.querySelector(s);
+const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+const uid = () => 'id_' + Math.random().toString(36).slice(2,10);
+const esc = (v='') => String(v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const blankCharge = (n=1) => ({id:uid(),count:String(n),offenceName:'',lawName:'',article:'',allegedFacts:'',chargeVerbatim:'',elements:'',plea:'',pleaWords:'',chargeExplained:'',languageUnderstood:'',interpreter:'',voluntary:'',noReservation:'',elementAdmissions:{},evidence:[],findings:{},verdict:'pending',verdictReason:'',penaltyType:'',penaltyLaw:'',fineBase:'',fineReduction:'',fineIncrease:'',fineMin:'',fineMax:'',fineFinal:'',prisonMonths:'',otherPenalty:'',sentencingReason:'',mitigatingFactors:'',aggravatingFactors:''});
+const state={case:{caseNo:'',judgmentDate:'',court:'Mana Murtii Aanaa Doobbaa',caseType:'Yakka',prosecutor:'',accused:'',judge:'',clerk:'',offenceDate:'',offencePlace:'',accusedAge:'',accusedProfession:'',accusedAddress:'',accusedEducation:'',accusedFamilyStatus:'',accusedIncome:'',accusedMeans:'',accusedDependents:'',accusedHealth:'',procedureLaw:'',procedureArticles:'',preliminaryObjections:'',issues:'',prosecutorSubmission:'',defenceSubmission:'',overallReasoning:'',orders:'',signatureDate:'',signatureJudge:''},charges:[blankCharge()]};
+let reviewed=false;
+const labels={yes:'Eeyyee',no:'Lakki',unknown:'Hin mirkanoofne'};
+function getElements(c){return (c.elements||'').split('\n').map(x=>x.trim()).filter(Boolean);}
+function money(v){const n=Number(v);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';}
+function amount(c){const vals=[c.fineBase,c.fineReduction,c.fineIncrease];if(!vals.some(v=>String(v).trim()!==''))return null;return Number(c.fineBase||0)-Number(c.fineReduction||0)+Number(c.fineIncrease||0);}
+function chargeTemplate(c,i){
+ const els=getElements(c);
+ const admission= c.plea==='admitted';
+ const contested= ['denied','partial','silent'].includes(c.plea) || (admission && !admissionValid(c));
+ return `<article class="charge" data-charge="${c.id}">
+  <div class="charge-head"><strong>Himannaa ${i+1} <span class="tag">Lakkoofsa ${esc(c.count||i+1)}</span></strong><button class="btn danger" data-action="remove-charge" data-id="${c.id}" ${state.charges.length===1?'disabled':''}>Haqi</button></div>
+  <div class="charge-body">
+   <div class="grid">
+    <div class="field"><label>Maqaa / gosa yakkaa <span class="required">*</span></label><input data-f="offenceName" value="${esc(c.offenceName)}" placeholder="Fkn. Inshuraansii qaama sadaffaa malee konkolaachisuu"></div>
+    <div class="field"><label>Lakkoofsa himannaa</label><input data-f="count" value="${esc(c.count)}"></div>
+    <div class="field"><label>Seera / labsii himannaa irratti hundaa'e <span class="required">*</span></label><input data-f="lawName" value="${esc(c.lawName)}" placeholder="Fkn. Labsii lakk. ..."></div>
+    <div class="field"><label>Keewwata / keewwattoota</label><input data-f="article" value="${esc(c.article)}" placeholder="Kwt. ..."></div>
+    <div class="field full"><label>Himannaa akkuma garagalcha himannaa keessatti jirutti (verbatim)</label><textarea data-f="chargeVerbatim" placeholder="Himannaa jalqabaa akka jirutti galchi; jecha isaa hin jijjiirin.">${esc(c.chargeVerbatim||'')}</textarea></div>
+    <div class="field full"><label>Cuunfaa himannaa akkuma abbaa alangaa dhiheesseetti <span class="required">*</span></label><textarea data-f="allegedFacts" placeholder="Guyyaa, sa'aatii, bakka, gocha, meeshaa, haala fi qaama yakkaa...">${esc(c.allegedFacts)}</textarea></div>
+    <div class="field full"><label>Qaamolee yakkaa / elements — tokko tokkoon sarara addaatiin <span class="required">*</span></label><textarea data-f="elements" placeholder="1. Gocha seeraan dhorkame...&#10;2. Namni himatamaan gocha raawwachuu...&#10;3. Qaama sammuu / yaada seerri gaafatu...">${esc(c.elements)}</textarea><div class="help">Qaama yakkaa seerri tumee hunda galchi. Haala gochaa qofa osoo hin taane, elementii seeraa adda baasi.</div></div>
+   </div>
+   <div class="subsection"><h3>Deebii himatamaa (plea) — himannaa kanaaf addatti</h3>
+    <div class="grid">
+     <div class="field"><label>Deebii himatamaa <span class="required">*</span></label><select data-f="plea"><option value="">— Filadhu —</option><option value="admitted" ${c.plea==='admitted'?'selected':''}>Guutumaan guutuutti amane</option><option value="denied" ${c.plea==='denied'?'selected':''}>Himatannaa waakkate</option><option value="partial" ${c.plea==='partial'?'selected':''}>Gariin amane / mormii ykn hanbifannaa qaba</option><option value="silent" ${c.plea==='silent'?'selected':''}>Deebii hin kennine / cal'ise</option></select></div>
+     <div class="field"><label>Himatannoon afaan isaaf galeeraa?</label><select data-f="chargeExplained"><option value="">— Filadhu —</option><option value="yes" ${c.chargeExplained==='yes'?'selected':''}>Eeyyee</option><option value="no" ${c.chargeExplained==='no'?'selected':''}>Lakki</option></select></div>
+     <div class="field"><label>Afaan ittiin gaafame hubateeraa?</label><select data-f="languageUnderstood"><option value="">— Filadhu —</option><option value="yes" ${c.languageUnderstood==='yes'?'selected':''}>Eeyyee</option><option value="no" ${c.languageUnderstood==='no'?'selected':''}>Lakki</option></select></div>
+     <div class="field"><label>Hiikkaan barbaachiseeraa? Yoo eeyyee, eenyu?</label><input data-f="interpreter" value="${esc(c.interpreter)}" placeholder="Hin barbaachisne / maqaa hiikaa"></div>
+     <div class="field"><label>Amantaan bilisa fi fedhii isaatiin kennameeraa?</label><select data-f="voluntary"><option value="">— Filadhu —</option><option value="yes" ${c.voluntary==='yes'?'selected':''}>Eeyyee</option><option value="no" ${c.voluntary==='no'?'selected':''}>Lakki</option></select></div>
+     <div class="field"><label>Hanbifannaa / haal-duree malee amaneeraa?</label><select data-f="noReservation"><option value="">— Filadhu —</option><option value="yes" ${c.noReservation==='yes'?'selected':''}>Eeyyee</option><option value="no" ${c.noReservation==='no'?'selected':''}>Lakki</option></select></div>
+     <div class="field full"><label>Jechoota himatamaa akkuma inni jedhe (verbatim)</label><textarea data-f="pleaWords" placeholder="Jecha himatamaa kallattiin galchi; hiika isaa jijjiiruun hin barbaachisu.">${esc(c.pleaWords)}</textarea></div>
+    </div>
+    ${admission?`<div class="subsection"><h3>Mirkaneessa qaama yakkaa tokkoon tokkoonii</h3><div class="small">Himatamaan qaama yakkaa hunda amane moo? Qaama tokko illee hin amanne, morme, ykn ifa hin taane taanaan amantaa guutuu jechuun hin danda'amu.</div>${els.length?els.map((el,j)=>`<div class="element-row"><div class="element-top"><div class="element-name">${j+1}. ${esc(el)}</div><select data-admit-index="${j}"><option value="unknown" ${(!c.elementAdmissions[j]||c.elementAdmissions[j]==='unknown')?'selected':''}>Hin mirkanoofne</option><option value="yes" ${c.elementAdmissions[j]==='yes'?'selected':''}>Amane</option><option value="no" ${c.elementAdmissions[j]==='no'?'selected':''}>Hin amanne / morme</option></select></div></div>`).join(''):'<div class="status warn">Dura qaamolee yakkaa sarara adda addaatiin galchi.</div>'}</div>`:''}
+   </div>
+   ${contested?`<div class="subsection"><h3>Ragaa fi madaallii ragaa</h3><div class="small">Ragaan himannaa fi ittisaa tokko tokkoon galmaa'uu qaba. Appiin ragaa hin uumu; qabiyyee, amanamummaa fi ulfaatina isaa abbaa seeraa qofatu madaala.</div><div class="evidence-list">${(c.evidence||[]).map((e,j)=>evidenceTemplate(e,j)).join('')}</div><button class="btn" data-action="add-evidence" data-id="${c.id}">+ Ragaa dabaluu</button>
+   <div class="subsection"><h3>Murtii qaama yakkaa tokko tokko irratti</h3>${els.length?els.map((el,j)=>{const f=c.findings[j]||{};return `<div class="element-row"><div class="element-top"><div class="element-name">${j+1}. ${esc(el)}</div><select data-finding="${j}" data-prop="status"><option value="unresolved" ${(!f.status||f.status==='unresolved')?'selected':''}>Hin murtoofne</option><option value="proved" ${f.status==='proved'?'selected':''}>Ragaan mirkanaa'e</option><option value="not-proved" ${f.status==='not-proved'?'selected':''}>Ragaan hin mirkaneessine</option></select></div><textarea data-finding="${j}" data-prop="reason" placeholder="Ragaa kam irratti hundaa'uun? Maaliif amantamaa / hin amantamne?">${esc(f.reason||'')}</textarea></div>`}).join(''):'<div class="status warn">Qaamolee yakkaa galchi; booda ragaa irratti madaallii galchi.</div>'}</div></div>`:''}
+   <div class="subsection"><h3>Bu'aa murtii abbaa seeraa (appiin hin filatu)</h3>
+    <div class="grid"><div class="field"><label>Murtii</label><select data-f="verdict"><option value="pending" ${c.verdict==='pending'?'selected':''}>Murtiin abbaa seeraa hin galchine</option><option value="guilty" ${c.verdict==='guilty'?'selected':''}>Balleessaa dha</option><option value="not-guilty" ${c.verdict==='not-guilty'?'selected':''}>Balleessaa miti / qulqullaa'e</option></select></div>
+    <div class="field"><label>Sababeeffannaa murtii kanaa <span class="required">*</span></label><textarea data-f="verdictReason" placeholder="Sababii seeraa fi ragaa irratti hundaa'e...">${esc(c.verdictReason)}</textarea></div></div>
+   </div>
+   ${c.verdict==='guilty'?`<div class="subsection"><h3>Adabbii — murtii balleessummaa booda qofa</h3>
+    <div class="grid"><div class="field"><label>Gosa adabbii</label><select data-f="penaltyType"><option value="">— Filadhu —</option><option value="fine" ${c.penaltyType==='fine'?'selected':''}>Adabbii maallaqaa</option><option value="prison" ${c.penaltyType==='prison'?'selected':''}>Hidhaa</option><option value="combined" ${c.penaltyType==='combined'?'selected':''}>Maallaqa + hidhaa</option><option value="other" ${c.penaltyType==='other'?'selected':''}>Kan biraa</option></select></div><div class="field"><label>Keewwata adabbii / qajeelfama adabbii</label><input data-f="penaltyLaw" value="${esc(c.penaltyLaw)}" placeholder="Seera, keewwata, qajeelfama fi maxxansa"></div>
+    <div class="field"><label>Adabbii maallaqaa bu'uuraa (Birrii)</label><input type="number" min="0" step="0.01" data-f="fineBase" value="${esc(c.fineBase)}"></div><div class="field"><label>Hir'ina maallaqaa (Birrii)</label><input type="number" min="0" step="0.01" data-f="fineReduction" value="${esc(c.fineReduction)}"></div><div class="field"><label>Dabalata maallaqaa (Birrii)</label><input type="number" min="0" step="0.01" data-f="fineIncrease" value="${esc(c.fineIncrease)}"></div><div class="field"><label>Daangaa gadi aanaa seeraan (Birrii)</label><input type="number" min="0" step="0.01" data-f="fineMin" value="${esc(c.fineMin)}"></div><div class="field"><label>Daangaa ol'aanaa seeraan (Birrii)</label><input type="number" min="0" step="0.01" data-f="fineMax" value="${esc(c.fineMax)}"></div><div class="field"><label>Adabbii maallaqaa dhumaa (yoo murtaa'e)</label><input type="number" min="0" step="0.01" data-f="fineFinal" value="${esc(c.fineFinal)}"></div><div class="field"><label>Hidhaa (ji'aan)</label><input type="number" min="0" step="1" data-f="prisonMonths" value="${esc(c.prisonMonths)}"></div><div class="field"><label>Adabbii biraa</label><input data-f="otherPenalty" value="${esc(c.otherPenalty)}"></div><div class="field full"><label>Sababoota adabbii salphisan</label><textarea data-f="mitigatingFactors">${esc(c.mitigatingFactors||'')}</textarea></div><div class="field full"><label>Sababoota adabbii cimsan</label><textarea data-f="aggravatingFactors">${esc(c.aggravatingFactors||'')}</textarea></div><div class="field full"><label>Sababeeffannaa waliigalaa adabbii (galii, humna kaffaltii, hojii, maatii, fayyaa, umurii)</label><textarea data-f="sentencingReason">${esc(c.sentencingReason)}</textarea></div></div>
+    <div class="help">Herregni armaan gadii hojii herregaa qofa. Daangaa seeraa fi qajeelfama hojii irra jiru abbaa seeraa mirkaneessuu qaba; appiin hir'ina adabbii seeraan hayyamame ofumaan hin murteessu. Hubachiisa: SY kwt.82(1)(a) jechuun ‘kana dura hin adabamne’ qofa miti; amala gaarii duraanii fi haala gochi itti raawwatame seerri ibse walitti qaba. SY kwt.82(1)(e) irratti immoo qaama yakkaa hunda amanuu / yaada gaabbii dhugaa ilaalama. Haala galmee fi seera hojiirra jiru mirkaneessi.</div>
+   </div>`:''}
+  </div></article>`;
+}
+function evidenceTemplate(e,j){return `<div class="evidence-row" data-evidence="${e.id}"><div class="charge-head" style="padding:0 0 8px;background:transparent;border:0"><strong>Ragaa ${j+1}</strong><button class="btn danger" data-action="remove-evidence" data-evidence-id="${e.id}">Haqi</button></div><div class="grid"><div class="field"><label>Qaama dhiyeesse</label><select data-e="side"><option value="prosecution" ${e.side==='prosecution'?'selected':''}>Himannaa</option><option value="defence" ${e.side==='defence'?'selected':''}>Ittisa</option><option value="court" ${e.side==='court'?'selected':''}>Manni murtii</option></select></div><div class="field"><label>Gosa ragaa</label><input data-e="kind" value="${esc(e.kind||'')}" placeholder="Dhugaa-baatuu, sanada, suuraa..."></div><div class="field full"><label>Madda / eenyu irraa?</label><input data-e="source" value="${esc(e.source||'')}"></div><div class="field full"><label>Waan ragaan mirkaneessu / waliin walqabatu</label><textarea data-e="proves">${esc(e.proves||'')}</textarea></div><div class="field full"><label>Amanamummaa, faallaa, ittisa ykn xiinxala mana murtii</label><textarea data-e="assessment">${esc(e.assessment||'')}</textarea></div></div></div>`}
+function admissionValid(c){const els=getElements(c);return c.plea==='admitted' && els.length>0 && c.chargeExplained==='yes' && c.languageUnderstood==='yes' && c.voluntary==='yes' && c.noReservation==='yes' && els.every((_,i)=>c.elementAdmissions[i]==='yes') && String(c.pleaWords||'').trim().length>0;}
+function updateChargeDom(){ $('#charges').innerHTML=state.charges.map(chargeTemplate).join('');$('#chargeCount').textContent=state.charges.length+' himannaa'; }
+function collectCase(){ $$('[data-case]').forEach(el=>{state.case[el.dataset.case]=el.value;}); }
+function setChargeField(id,field,value){const c=state.charges.find(x=>x.id===id);if(c){c[field]=value;if(field==='elements'){c.elementAdmissions={};c.findings={};} if(field==='plea'&&value!=='admitted'){/* keep the record, but don't treat it as a valid admission */}}}
+function buildDraft(){
+ const x=state.case;const out=[];const put=v=>{if(v&&String(v).trim())out.push(String(v).trim());};
+ out.push((x.court||'MANA MURTII')+'\nUUNKAA MURTII YAKKAA');out.push('Haala barruu: '+(reviewed?'Mirkaneessa abbaa seeraa irratti mallattoo kennaniiru — ragaa fi seera jalqaba irraa mirkaneessi':'DRAFT — ABBAA SEERAAN HIN MIRKANEEFFAMNE'));out.push('');out.push('I. ODEEFFANNOO DHIMMAA');
+ [['Lakkoofsa galmee',x.caseNo],['Guyyaa murtii',x.judgmentDate],['Gosa dhimmaa',x.caseType],['Abbaa alangaa',x.prosecutor],['Himatamaa',x.accused],['Abbaa seeraa',x.judge],['Barreessaa',x.clerk],['Guyyaa gochaa',x.offenceDate],['Bakka gochaa',x.offencePlace],['Umurii himatamaa',x.accusedAge],['Hojii himatamaa',x.accusedProfession],['Teessoo himatamaa',x.accusedAddress],['Sadarkaa barnootaa',x.accusedEducation],['Haala maatii',x.accusedFamilyStatus],['Galii / mindaa',x.accusedIncome],['Humna galii / qabeenya',x.accusedMeans],['Namoota itti gaafatamummaa qabu',x.accusedDependents],['Haala fayyaa',x.accusedHealth],['Seera adeemsa yakkaa hojiirra oolu',x.procedureLaw],['Keewwata adeemsaa',x.procedureArticles]].forEach(([a,b])=>{if(b)out.push(a+': '+b)});
+ out.push('');out.push('II. MORMII SADARKAA DURAA');put(x.preliminaryObjections||'[Mormii sadarkaa duraa jiraachuu ykn dhabuu galmee irraa mirkaneessi.]');
+ out.push('');out.push('III. HIMANNAWWAN FI DEEBII HIMATAMAA');
+ state.charges.forEach((c,i)=>{
+  const els=getElements(c);out.push('');out.push('HIMANNAA '+(i+1)+' — '+(c.count||i+1));put('Gosa yakkaa: '+c.offenceName);put('Seera / Labsii: '+c.lawName);put('Keewwata: '+c.article);put('Himannaa akkuma jirutti: '+c.chargeVerbatim);put('Cuunfaa himannaa: '+c.allegedFacts);put('Qaamolee yakkaa:');els.forEach((e,j)=>out.push('  '+(j+1)+'. '+e));
+  const pleaText={admitted:'Guutumaan guutuutti amane',denied:'Himatannaa waakkate',partial:'Gariin amane / mormii qaba',silent:'Deebii hin kennine / cal’ise'}[c.plea]||'Deebiin hin galmoofne';out.push('Deebii himatamaa: '+pleaText);put('Jechoota himatamaa akkuma inni jedhe: '+c.pleaWords);
+  if(c.plea==='admitted'){
+   out.push('MIRKANEESSA AMANTAA:');out.push('Himatannoon ibsame: '+(c.chargeExplained==='yes'?'Eeyyee':c.chargeExplained==='no'?'Lakki':'Hin galmoofne'));out.push('Afaan hubate: '+(c.languageUnderstood==='yes'?'Eeyyee':c.languageUnderstood==='no'?'Lakki':'Hin galmoofne'));out.push('Fedhii bilisaa: '+(c.voluntary==='yes'?'Eeyyee':c.voluntary==='no'?'Lakki':'Hin galmoofne'));out.push('Hanbifannaa malee: '+(c.noReservation==='yes'?'Eeyyee':c.noReservation==='no'?'Lakki':'Hin galmoofne'));els.forEach((e,j)=>out.push('  Qaama yakkaa '+(j+1)+' — '+(c.elementAdmissions[j]==='yes'?'Amane':c.elementAdmissions[j]==='no'?'Hin amanne / morme':'Hin mirkanoofne')+': '+e));
+   out.push('Bu’aa sakatta’iinsa amantaa: '+(admissionValid(c)?'Ulaagaaleen galmaa’an guutaman; amantaan guutuu ta’uu abbaa seeraa mirkaneessuu qaba.':'Amantaa guutuu ta’uun hin mirkanoofne; qaama yakkaa hundaa, hubannoo, fedhii bilisaa fi hanbifannaa dhabuu qorachuun barbaachisa.'));
+  }
+  if(['denied','partial','silent'].includes(c.plea)|| (c.plea==='admitted'&&!admissionValid(c))){
+   out.push('RAGAAWWAN GALMEE:');(c.evidence||[]).forEach((e,j)=>{out.push('Ragaa '+(j+1)+' ('+(e.side==='prosecution'?'Himannaa':e.side==='defence'?'Ittisa':'Manni murtii')+'): '+(e.kind||''));put('Madda: '+e.source);put('Waan mirkaneessu: '+e.proves);put('Madaallii / amanamummaa: '+e.assessment)});
+   out.push('MADAALLII QAAMA YAKKAA TOKKOON TOKKOONII:');els.forEach((e,j)=>{const f=c.findings[j]||{};out.push((j+1)+'. '+e+' — '+(f.status==='proved'?'Ragaan mirkanaa’e':f.status==='not-proved'?'Ragaan hin mirkaneessine':'Hin murtoofne'));put('Sababii: '+f.reason)});
+  }
+  out.push('MURTII ABBAA SEERAA: '+(c.verdict==='guilty'?'Balleessaa dha':c.verdict==='not-guilty'?'Balleessaa miti / qulqullaa’e':'Hin murtoofne'));put('Sababeeffannaa murtii: '+c.verdictReason);
+  if(c.verdict==='guilty'){
+   out.push('ADABBII:');put('Seera / qajeelfama adabbii: '+c.penaltyLaw);put('Gosa adabbii: '+c.penaltyType);const calc=amount(c);if(calc!==null)out.push('Herrega: '+money(c.fineBase)+' - '+money(c.fineReduction)+' + '+money(c.fineIncrease)+' = '+money(calc)+' Birrii');if(c.fineFinal!=='')put('Adabbii maallaqaa dhumaa: '+money(c.fineFinal)+' Birrii');else if(calc!==null)put('Adabbii maallaqaa shallagame: '+money(calc)+' Birrii');if(c.prisonMonths!=='')put('Hidhaa: '+c.prisonMonths+' ji’a');put('Adabbii biraa: '+c.otherPenalty);put('Sababoota salphisan: '+c.mitigatingFactors);put('Sababoota cimsan: '+c.aggravatingFactors);put('Sababeeffannaa adabbii: '+c.sentencingReason);
+  }
+ });
+ out.push('');out.push('IV. DHIMMOOTA MURTII');put(x.issues);
+ out.push('');out.push('V. YAADA GAREEWWANII');put('Yaada abbaa alangaa: '+x.prosecutorSubmission);put('Deebii ittisaa: '+x.defenceSubmission);
+ out.push('');out.push('VI. XIINXALA WALIIGALAA MANAA MURTII');put(x.overallReasoning||'[Xiinxala ragaa fi seeraa abbaa seeraa irraa guutamuu qaba.]');
+ out.push('');out.push('VII. AJAAJA');put(x.orders||'[Ajajni murtii abbaa seeraa irraa guutamuu qaba.]');
+ out.push('');out.push('VIII. MIRKANEEFFANNAA FI MALLATTOO');put('Guyyaa mallattoo: '+x.signatureDate);put('Abbaa seeraa: '+(x.signatureJudge||x.judge));put('Maqaa mirkaneessaa galmee kana ilaale: '+($('#reviewerName').value||''));
+ out.push('');out.push('HUBACHIISA: Barruun kun galmee seeraa qindeessuuf gargaaru qofa. Appiin balleessummaa, qulqullummaa ragaa, seera hojii irra oolu ykn adabbii hin murteessu. Murtiin dhumaa abbaa seeraatiin sababeeffamee mallatteeffamuu qaba.');
+ return out.join('\n');
+}
+function validate(){
+ const x=state.case,errors=[],warnings=[];
+ if(!x.caseNo.trim())errors.push('Lakkoofsa galmee hin guutamne.');if(!x.accused.trim())errors.push('Maqaan himatamaa hin guutamne.');if(!x.judge.trim())errors.push('Maqaan abbaa seeraa hin guutamne.');if(!x.procedureLaw)errors.push('Seerri adeemsaa hojiirra jiru hin filatamne.');
+ state.charges.forEach((c,i)=>{
+  const p='Himannaa '+(i+1)+': ';
+  if(!c.offenceName.trim()||!c.lawName.trim()||!c.allegedFacts.trim())errors.push(p+'maqaa yakkaa, seera fi cuunfaa himannaa guuti.');
+  const els=getElements(c);if(!els.length)errors.push(p+'qaamolee yakkaa adda baasi.');if(!c.plea)errors.push(p+'deebii himatamaa galchi.');
+  if(c.plea==='admitted'&&!admissionValid(c))warnings.push(p+'amantaan guutuu ta’uun hin mirkanoofne; ragaa irratti adeemsa falmii itti fufi.');
+  if(['denied','partial','silent'].includes(c.plea)||(c.plea==='admitted'&&!admissionValid(c))){
+   if(!c.evidence.length)errors.push(p+'himannaa/waakkannaa irratti ragaa galchi.');
+   els.forEach((_,j)=>{const f=c.findings[j]||{};if(!f.status||f.status==='unresolved'||!String(f.reason||'').trim())errors.push(p+'qaama yakkaa '+(j+1)+' irratti bu’aa madaallii fi sababii guuti.');});
+  }
+  if(c.verdict==='pending')errors.push(p+'murtii abbaa seeraa hin filatamne.');if(!String(c.verdictReason||'').trim())errors.push(p+'sababeeffannaa murtii hin guutamne.');
+  if(c.verdict==='guilty'){
+   if(!c.penaltyLaw.trim())errors.push(p+'bu’uura seeraa adabbii hin galchine.');
+   if(!c.penaltyType)errors.push(p+'gosa adabbii hin filanne.');
+   if(c.plea!=='admitted'||!admissionValid(c)){
+    if(els.some((_,j)=>(c.findings[j]||{}).status!=='proved'))errors.push(p+'balleessaa murteessuuf qaama yakkaa hunda mirkanaa’uu isaa tokko tokkoon mirkaneessi.');
+   }
+   const calc=amount(c);if(calc!==null){if(calc<0)errors.push(p+'herregni adabbii maallaqaa gadi-aanaa (negative) ta’e.');if(c.fineMin!==''&&calc<Number(c.fineMin))warnings.push(p+'herregni maallaqaa daangaa seeraan galchite gadi dha.');if(c.fineMax!==''&&calc>Number(c.fineMax))warnings.push(p+'herregni maallaqaa daangaa seeraan galchite ol dha.');if(c.fineFinal!==''&&Math.abs(Number(c.fineFinal)-calc)>0.009)errors.push(p+'adabbii dhumaa fi herregni bu’uuraa wal hin siman.');}
+   if(c.penaltyType==='fine'||c.penaltyType==='combined'){if(c.fineFinal===''&&calc===null)errors.push(p+'adabbii maallaqaa dhumaa hin galchine.');}
+   if((c.penaltyType==='prison'||c.penaltyType==='combined')&&c.prisonMonths==='')errors.push(p+'baay’ina yeroo hidhaa hin galchine.');
+   if(!String(c.sentencingReason||'').trim())errors.push(p+'sababeeffannaa adabbii guuti.');
+  }
+ });
+ if(!$('#reviewed').checked)errors.push('Mirkaneessa abbaa seeraa hin kennine.');if(!$('#reviewerName').value.trim())errors.push('Maqaa mirkaneessaa hin galchine.');
+ return {errors,warnings};
+}
+function refresh(){collectCase();const txt=buildDraft();$('#preview').textContent=txt;const v=validate();const s=$('#validationStatus');if(v.errors.length){s.className='status warn';s.textContent='DRAFT / HIN XUMURAMNE — '+v.errors.length+' hanqina; '+v.warnings.length+' akeekkachiisa.';}else if(v.warnings.length){s.className='status warn';s.textContent='Mirkaneessa galmeeffame; garuu akeekkachiisa '+v.warnings.length+' qaba. Abbaa seeraan irra deebi’amee ilaalamuu qaba.';}else{s.className='status good';s.textContent='Ulaagaaleen dirreewwan uunkaa guutaman. Kun seeraan sirrii ta’uu murtii hin mirkaneessu.';}
+ $('#draftState').textContent=$('#reviewed').checked?'MIRKANEESSA GALMEE':'DRAFT';}
+function onInput(e){const t=e.target;const card=t.closest('[data-charge]');let rerender=false;if(card){const c=state.charges.find(x=>x.id===card.dataset.charge);if(!c)return;
+ if(t.dataset.f){setChargeField(c.id,t.dataset.f,t.value);if(e.type==='change'&&['plea','verdict','elements'].includes(t.dataset.f))rerender=true;}
+ else if(t.dataset.admitIndex!==undefined){c.elementAdmissions[Number(t.dataset.admitIndex)]=t.value;}
+ else if(t.dataset.finding!==undefined){const idx=Number(t.dataset.finding);c.findings[idx]=c.findings[idx]||{};c.findings[idx][t.dataset.prop]=t.value;}
+ else if(t.dataset.e){const ev=t.closest('[data-evidence]');const ob=c.evidence.find(z=>z.id===ev?.dataset.evidence);if(ob)ob[t.dataset.e]=t.value;}
+ } else if(t.dataset.case){state.case[t.dataset.case]=t.value;}
+ if(rerender)updateChargeDom();refresh();}
+function addEvidence(id){const c=state.charges.find(x=>x.id===id);if(!c)return;c.evidence.push({id:uid(),side:'prosecution',kind:'',source:'',proves:'',assessment:''});updateChargeDom();refresh();}
+$('#charges').addEventListener('input',onInput);$('#charges').addEventListener('change',onInput);$$('[data-case]').forEach(el=>{el.addEventListener('input',refresh);el.addEventListener('change',refresh)});
+$('#charges').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const id=b.dataset.id;if(b.dataset.action==='remove-charge'&&state.charges.length>1){state.charges=state.charges.filter(c=>c.id!==id);updateChargeDom();refresh();}if(b.dataset.action==='add-evidence'){addEvidence(id)}if(b.dataset.action==='remove-evidence'){const card=b.closest('[data-charge]');const c=state.charges.find(x=>x.id===card.dataset.charge);c.evidence=c.evidence.filter(v=>v.id!==b.dataset.evidenceId);updateChargeDom();refresh();}});
+$('#addCharge').addEventListener('click',()=>{state.charges.push(blankCharge(state.charges.length+1));updateChargeDom();refresh();});
+$('#reviewed').addEventListener('change',e=>{reviewed=e.target.checked;refresh()});$('#reviewerName').addEventListener('input',refresh);
+$('#downloadTxt').addEventListener('click',()=>download('SEERAAI_Murtii_Yakkaa_Draft.txt',buildDraft(),'text/plain;charset=utf-8'));
+$('#downloadJson').addEventListener('click',()=>{collectCase();const payload={schema:'seeraai-criminal-judgment-v1',createdAt:new Date().toISOString(),case:state.case,charges:state.charges,reviewed:$('#reviewed').checked,reviewerName:$('#reviewerName').value};download('SEERAAI_Murtii_Yakkaa_Galmee.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8')});
+function download(name,data,type){const blob=new Blob(['\ufeff',data],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
+$('#importJson').addEventListener('click',()=>$('#jsonFile').click());$('#jsonFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.schema!=='seeraai-criminal-judgment-v1'||!p.case||!Array.isArray(p.charges))throw new Error('Faayila kanaaf hin taane.');Object.assign(state.case,p.case);state.charges=p.charges;$('#reviewed').checked=!!p.reviewed;$('#reviewerName').value=p.reviewerName||'';reviewed=!!p.reviewed;$$('[data-case]').forEach(el=>el.value=state.case[el.dataset.case]??'');updateChargeDom();refresh();}catch(err){alert('JSON galchuun hin danda’amne: '+err.message)}finally{e.target.value=''}});
+$('#printBtn').addEventListener('click',()=>{const v=validate();if(v.errors.length){alert('Maxxansuu murtii dhumaa dura hanqina kana furi:\n\n- '+v.errors.join('\n- '));return;}window.print()});
+// Optional bridge: existing SEERAAI backend can register this callback without changing Firebase configuration here.
+window.SEERAAI_PRO_CRIMINAL_JUDGMENT = {
+ getPayload(){collectCase();return {schema:'seeraai-criminal-judgment-v1',case:structuredClone(state.case),charges:structuredClone(state.charges),reviewed:$('#reviewed').checked,reviewerName:$('#reviewerName').value};},
+ getDraft(){collectCase();return buildDraft();},
+ validate,
+ async saveToExistingBackend(){const fn=window.SEERAAI_PRO_SAVE_JUDGMENT;if(typeof fn!=='function')throw new Error('Save handler kan SEERAAI PRO duraan jiru hin walitti hidhamne.');const v=validate();if(v.errors.length)throw new Error('Galmeen hin guutamne: '+v.errors.join(' | '));return await fn(this.getPayload());}
+};
+updateChargeDom();refresh();
+})();
+</script>
+</body>
+</html>

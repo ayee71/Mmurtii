@@ -4546,6 +4546,155 @@ Extract and populate the Doobbaa Uunkaa Murtii JSON fields accurately in ${langD
   }
 });
 
+// 4.3 Structured Multi-Charge Criminal Intake Extraction (Himannaa & Deebii -> Uunkaa Murtii Yakkaa)
+app.post('/api/uunkaa-murtii/extract-criminal-case', optionalAuthenticateUser, aiLimiter, async (req: Request, res: Response) => {
+  try {
+    const claimText = String(req.body?.claimText || '').trim();
+    const defenceText = String(req.body?.defenceText || '').trim();
+
+    if (!claimText && !defenceText) {
+      return res.status(400).json({
+        error: 'Maaloo dura barruu ykn faayila Himannaa ykn Deebii galchi.',
+      });
+    }
+
+    const langExtraction = extractValidatedOutputLanguage(req.body);
+    const targetLang = langExtraction.language;
+    const langDisplay = getAiOutputLanguageDisplayName(targetLang);
+
+    const activeAi = getAiClient(req);
+    const candidateModels = orderModelsByCooldown([
+      'gemini-4-hydrogen',
+      'gemini-3.1-flash-lite',
+    ]);
+
+    const systemInstruction = `You are a strict Ethiopian criminal-court judicial intake assistant extracting structured fields for "SEERAAI PRO — Uunkaa Murtii Yakkaa".
+
+MANDATORY JUDICIAL INTEGRITY & SOURCE FIDELITY RULES:
+1. Extract ONLY facts, party names, demographics, dates, locations, verbatim charges, statutory provisions, and defendant statements EXPLICITLY present in the supplied Claim/Charge (Himannaa) and Defence/Plea (Deebii/Jecha) texts.
+2. NEVER invent proclamation numbers, Criminal Code articles, case numbers, dates, fine amounts, witnesses, or facts not present in the source documents. Return "" when a field is absent.
+3. NEVER select or decide the applicable procedural law (procedureLaw), NEVER decide guilt/innocence (verdict), and NEVER assume element-by-element admission validity or witness credibility — those belong strictly to the presiding judge.
+4. For multi-count criminal charges, create one object per distinct count in "charges".
+5. For "elements" in each charge, list the required legal elements implied by the explicitly cited offence/article as short separate lines separated by "\\n" (one element per line) so the judge can inspect each element individually.
+6. For "plea" in each charge, choose strictly one of "", "admitted", "denied", "partial", or "silent" ONLY if the defendant's plea is explicitly recorded in the text; otherwise return "".
+7. Copy "chargeVerbatim" and "pleaWords" verbatim in the original language without altering words; write summaries/issues/reasoning fields in ${langDisplay}.`;
+
+    const prompt = `SOURCE CRIMINAL CHARGE / PROSECUTION FILING (HIMANNAA YAKKAA):
+${claimText ? claimText.slice(0, 26000) : '[Hin dhiyaanne / Not provided]'}
+
+SOURCE DEFENCE / ACCUSED STATEMENT / PLEA (DEEBII YKN JECHA HIMATAMAA):
+${defenceText ? defenceText.slice(0, 26000) : '[Hin dhiyaanne / Not provided]'}
+
+Extract the structured criminal judgment intake JSON accurately in ${langDisplay}.`;
+
+    const responseSchema = {
+      type: Type.OBJECT,
+      properties: {
+        case: {
+          type: Type.OBJECT,
+          properties: {
+            caseNo: { type: Type.STRING, description: 'Court/prosecutor file number if stated, else "".' },
+            judgmentDate: { type: Type.STRING, description: 'Date if stated, else "".' },
+            court: { type: Type.STRING, description: 'Court name if explicitly stated, else "".' },
+            prosecutor: { type: Type.STRING, description: 'Prosecutor office/name if stated, else "".' },
+            accused: { type: Type.STRING, description: 'Accused full name if stated, else "".' },
+            judge: { type: Type.STRING, description: 'Judge name if stated, else "".' },
+            clerk: { type: Type.STRING, description: 'Clerk name if stated, else "".' },
+            offenceDate: { type: Type.STRING, description: 'Offence date if stated, else "".' },
+            offencePlace: { type: Type.STRING, description: 'Offence location if stated, else "".' },
+            accusedAge: { type: Type.STRING, description: 'Accused age if stated, else "".' },
+            accusedProfession: { type: Type.STRING, description: 'Accused occupation if stated, else "".' },
+            accusedAddress: { type: Type.STRING, description: 'Accused address if stated, else "".' },
+            accusedEducation: { type: Type.STRING, description: 'Accused education level if stated, else "".' },
+            accusedFamilyStatus: { type: Type.STRING, description: 'Accused marital/family status if stated, else "".' },
+            accusedIncome: { type: Type.STRING, description: 'Accused stated income if in record, else "".' },
+            accusedMeans: { type: Type.STRING, description: 'Accused financial means/property if in record, else "".' },
+            accusedDependents: { type: Type.STRING, description: 'Accused dependents if stated, else "".' },
+            accusedHealth: { type: Type.STRING, description: 'Accused health status if stated, else "".' },
+            procedureArticles: { type: Type.STRING, description: 'Procedural articles explicitly cited in the text, else "".' },
+            preliminaryObjections: { type: Type.STRING, description: 'Preliminary objections raised if stated, else "".' },
+            issues: { type: Type.STRING, description: 'Factual/legal issues framed from the charge and plea, newline-separated.' },
+            prosecutorSubmission: { type: Type.STRING, description: 'Prosecutor sentencing/procedural submission if stated, else "".' },
+            defenceSubmission: { type: Type.STRING, description: 'Defence submission/mitigation raised if stated, else "".' },
+            orders: { type: Type.STRING, description: 'Explicit requested/draft orders if present, else "".' },
+          },
+        },
+        charges: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              count: { type: Type.STRING, description: 'Count number (e.g. "1", "2").' },
+              offenceName: { type: Type.STRING, description: 'Offence title stated in the charge.' },
+              lawName: { type: Type.STRING, description: 'Proclamation or Code explicitly cited.' },
+              article: { type: Type.STRING, description: 'Article/sub-article explicitly cited.' },
+              chargeVerbatim: { type: Type.STRING, description: 'Verbatim wording of the charge if present.' },
+              allegedFacts: { type: Type.STRING, description: 'Summary of alleged facts (date, place, act, instrument).' },
+              elements: { type: Type.STRING, description: 'Required legal elements, one per line separated by newline.' },
+              plea: { type: Type.STRING, description: 'Strictly one of: "", "admitted", "denied", "partial", "silent".' },
+              pleaWords: { type: Type.STRING, description: 'Verbatim words spoken by the accused if recorded, else "".' },
+              penaltyLaw: { type: Type.STRING, description: 'Penalty provision/guideline explicitly cited, else "".' },
+              fineMin: { type: Type.STRING, description: 'Numeric statutory minimum fine if explicitly stated, else "".' },
+              fineMax: { type: Type.STRING, description: 'Numeric statutory maximum fine if explicitly stated, else "".' },
+              mitigatingFactors: { type: Type.STRING, description: 'Mitigating facts mentioned by defence/record, else "".' },
+              aggravatingFactors: { type: Type.STRING, description: 'Aggravating facts mentioned by prosecution/record, else "".' },
+            },
+            required: ['offenceName', 'allegedFacts'],
+          },
+        },
+      },
+      required: ['case', 'charges'],
+    };
+
+    let parsedExtracted: Record<string, unknown> | null = null;
+    let usedModel = '';
+    let lastErr: any = null;
+
+    for (const model of candidateModels) {
+      try {
+        const response = await activeAi.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema,
+          },
+        });
+        const rawJson = (response.text || '').trim();
+        if (rawJson) {
+          const parsed = JSON.parse(rawJson);
+          if (parsed && typeof parsed === 'object') {
+            parsedExtracted = parsed;
+            usedModel = model;
+            break;
+          }
+        }
+      } catch (err: any) {
+        lastErr = err;
+        const isQuota = markModelCooldown(model, err);
+        if (!isQuota) {
+          console.warn(`[Criminal Extract] Model ${model} failed, trying next:`, redactGeminiError(err));
+        }
+      }
+    }
+
+    if (!parsedExtracted) {
+      throw lastErr || new Error('Himannaa fi deebii yakkaa irraa odeeffannoo baasuun hin milkoofne.');
+    }
+
+    return res.json({
+      extracted: parsedExtracted,
+      modelUsed: usedModel,
+      warnings: [
+        'Odeeffannoon himannaa fi deebii irraa qindaa’e; seerri adeemsaa, amantaan qaama yakkaa tokkoon tokkoonii, madaalliin ragaa fi murtiin dhumaa abbaa seeraatiin mirkanaa’uu qaba.',
+      ],
+    });
+  } catch (error: any) {
+    return handleAiRouteError('Uunkaa Murtii Extract Criminal Case', error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
+  }
+});
+
 
 
 

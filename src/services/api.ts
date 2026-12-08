@@ -660,3 +660,52 @@ export async function extractUunkaaCaseFromPleadings(
   }
 }
 
+export interface ExtractCriminalCaseResponse {
+  extracted: {
+    case?: Record<string, string>;
+    charges?: Array<Record<string, string>>;
+  };
+  modelUsed?: string;
+  warnings?: string[];
+}
+
+export async function extractCriminalJudgmentFromPleadings(
+  req: { claimText: string; defenceText: string; outputLanguage?: AiOutputLanguage },
+  retries = 1
+): Promise<ExtractCriminalCaseResponse> {
+  const resolvedLang = normalizeAiOutputLanguage(
+    req.outputLanguage,
+    getStoredAiOutputLanguage()
+  ).language;
+  try {
+    const res = await fetch('/api/uunkaa-murtii/extract-criminal-case', {
+      method: 'POST',
+      headers: await getApiHeaders(),
+      body: JSON.stringify({
+        claimText: req.claimText || '',
+        defenceText: req.defenceText || '',
+        outputLanguage: resolvedLang,
+      }),
+    });
+    return await safeParseResponse(
+      res,
+      'Himannaa fi deebii yakkaa irraa odeeffannoo baasuun hin milkoofne.'
+    );
+  } catch (err: any) {
+    if (
+      retries > 0 &&
+      (err?.name === 'TypeError' || err?.message?.includes('Failed to fetch'))
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return extractCriminalJudgmentFromPleadings(req, retries - 1);
+    }
+    if (err?.name === 'TypeError' || err?.message?.includes('Failed to fetch')) {
+      throw new Error(
+        'Walqunnamtiin network addaan cite. Maaloo irra deebi\'aa yaalaa. / Network connection issue, please retry.'
+      );
+    }
+    throw err;
+  }
+}
+
+

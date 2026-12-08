@@ -98,12 +98,12 @@ export const SavedCitationsModal: React.FC<SavedCitationsModalProps> = ({
   };
 
   const handleExportPDF = () => {
-    const mockPrecedents: CassationPrecedent[] = filteredItems.map((item) => ({
+    const exportEntries: CassationPrecedent[] = filteredItems.map((item) => ({
       id: item.id,
       volume: 0,
-      fileNumber: item.cassationRef || item.articleNumber,
-      yearEC: 2017,
-      yearGC: 2024,
+      fileNumber: item.cassationRef || item.articleNumber || 'N/A',
+      yearEC: 0,
+      yearGC: 0,
       category: 'other',
       parties: { om: item.caseName || item.title, am: item.caseName || item.title, en: item.caseName || item.title },
       legalIssue: { om: item.lawTitle, am: item.lawTitle, en: item.lawTitle },
@@ -111,7 +111,7 @@ export const SavedCitationsModal: React.FC<SavedCitationsModalProps> = ({
       statutoryProvisions: [item.proclamationNumber, item.articleNumber].filter(Boolean),
     }));
 
-    generateCassationBibliographyPDF(mockPrecedents, currentLang, {
+    generateCassationBibliographyPDF(exportEntries, currentLang, {
       query: 'Saved Research Citations Library',
     });
   };

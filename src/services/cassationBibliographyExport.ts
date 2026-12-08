@@ -65,7 +65,16 @@ export function generateCassationBibliographyMarkdown(
   precedents.forEach((item, index) => {
     const fileNum = item.fileNumber;
     const vol = item.volume ? `Jildii ${item.volume} / Vol. ${item.volume}` : '';
-    const yr = item.yearEC ? `${item.yearEC} A.L.I (${item.yearGC} G.C.)` : `${item.yearGC}`;
+    const yr =
+      item.yearEC && item.yearEC > 0
+        ? `${item.yearEC} A.L.I${item.yearGC && item.yearGC > 0 ? ` (${item.yearGC} G.C.)` : ''}`
+        : item.yearGC && item.yearGC > 0
+        ? `${item.yearGC} G.C.`
+        : isOm
+        ? 'Hin ibsamne'
+        : isAm
+        ? 'አልተገለጸም'
+        : 'Not Specified';
     const court = item.courtName ? item.courtName[lang] || item.courtName.en || '' : 'Supreme Court Cassation Division';
     const parties = item.parties ? item.parties[lang] || item.parties.en || '' : '';
     const issue = item.legalIssue ? item.legalIssue[lang] || item.legalIssue.en || '' : '';
@@ -191,7 +200,13 @@ export function generateCassationBibliographyPDF(
 
   // Prepare table rows
   const tableData = precedents.map((p, idx) => {
-    const fileInfo = `File No: ${p.fileNumber}\nVolume: ${p.volume || 'N/A'}\nYear: ${p.yearEC ? `${p.yearEC} E.C.` : `${p.yearGC} G.C.`}`;
+    const yearDisplay =
+      p.yearEC && p.yearEC > 0
+        ? `${p.yearEC} E.C.`
+        : p.yearGC && p.yearGC > 0
+        ? `${p.yearGC} G.C.`
+        : 'N/A';
+    const fileInfo = `File No: ${p.fileNumber || 'N/A'}\nVolume: ${p.volume && p.volume > 0 ? p.volume : 'N/A'}\nYear: ${yearDisplay}`;
     const parties = p.parties ? (p.parties[lang] || p.parties.en || '') : 'N/A';
     const issue = p.legalIssue ? (p.legalIssue[lang] || p.legalIssue.en || '') : 'N/A';
     const principle = p.bindingPrinciple ? (p.bindingPrinciple[lang] || p.bindingPrinciple.en || '') : 'N/A';

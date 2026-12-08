@@ -185,8 +185,27 @@ async function main() {
     assert.ok(!gurbicha.includes('SAMPLE_DIGITAL_EVIDENCE'), 'GurbichaCourtPractice must not inject SAMPLE_DIGITAL_EVIDENCE');
   });
 
+  await runTest('7. SavedCitationsModal and CassationBibliographyExport do not fabricate volume or years (2017/2024)', async () => {
+    const root = process.cwd();
+    const modalCode = fs.readFileSync(path.join(root, 'src/components/SavedCitationsModal.tsx'), 'utf8');
+    assert.ok(!modalCode.includes('mockPrecedents'), 'SavedCitationsModal must not use mockPrecedents');
+    assert.ok(!modalCode.includes('yearEC: 2017'), 'SavedCitationsModal must not hardcode yearEC: 2017');
+    assert.ok(!modalCode.includes('yearGC: 2024'), 'SavedCitationsModal must not hardcode yearGC: 2024');
+    assert.ok(modalCode.includes('yearEC: 0') && modalCode.includes('yearGC: 0'));
+
+    const bibCode = fs.readFileSync(
+      path.join(root, 'src/services/cassationBibliographyExport.ts'),
+      'utf8'
+    );
+    assert.ok(bibCode.includes('item.yearEC && item.yearEC > 0'));
+    assert.ok(bibCode.includes('Hin ibsamne'));
+    assert.ok(bibCode.includes('p.yearEC && p.yearEC > 0'));
+    assert.ok(bibCode.includes('p.volume && p.volume > 0 ? p.volume : \'N/A\''));
+  });
+
   console.log(`\nSUMMARY: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 }
 
 main();
+

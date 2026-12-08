@@ -37,6 +37,7 @@ import { extractDocumentPreservingLanguage } from '../services/documentExtractio
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
 import { getStoredAiOutputLanguage, saveDocument, saveRecentSearch } from '../services/storage';
 import { AiOutputLanguageSelector } from '../components/AiOutputLanguageSelector';
+import { CriminalJudgmentFormModule } from '../components/CriminalJudgmentFormModule';
 import {
   buildAppJudgmentWorkflowSampleTxt,
   buildIssueAnalysisPrompt,
@@ -77,7 +78,7 @@ interface UunkaaMurtiiViewProps {
   onNavigateTab?: (tab: string) => void;
 }
 
-type UunkaaTab = 'case' | 'judgment' | 'fine' | 'ocr' | 'samples';
+type UunkaaTab = 'case' | 'judgment' | 'fine' | 'ocr' | 'samples' | 'criminal_form';
 type PrintSheetMode = 'a4' | 'text';
 
 const CASE_TYPE_OPTIONS: JudgmentCaseType[] = [
@@ -1115,15 +1116,17 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
       </header>
 
       {/* Legal Disclaimer Notice (Exact wording from Doobbaa HTML) */}
-      <div className="no-print rounded-2xl bg-amber-950/35 border border-amber-500/40 p-4 text-xs sm:text-sm text-amber-100 leading-relaxed flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-        <div>
-          <strong className="text-amber-300">Hubachiisa seeraa:</strong>{' '}
-          Uunkaan kun odeeffannoo galmeessuu, qindeessuu fi shallaggii herregaa qofaaf gargaara.
-          Bu&apos;aan shallaggii murtii seeraa ofumaan hin murteessu. Bu&apos;uura seeraa, daangaa adabbii fi
-          murtii dhumaa abbaa seeraatiin mirkanaa&apos;uu qabu.
+      {activeTab !== 'criminal_form' && (
+        <div className="no-print rounded-2xl bg-amber-950/35 border border-amber-500/40 p-4 text-xs sm:text-sm text-amber-100 leading-relaxed flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+          <div>
+            <strong className="text-amber-300">Hubachiisa seeraa:</strong>{' '}
+            Uunkaan kun odeeffannoo galmeessuu, qindeessuu fi shallaggii herregaa qofaaf gargaara.
+            Bu&apos;aan shallaggii murtii seeraa ofumaan hin murteessu. Bu&apos;uura seeraa, daangaa adabbii fi
+            murtii dhumaa abbaa seeraatiin mirkanaa&apos;uu qabu.
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Active Sample Format Banner */}
       <div className="no-print rounded-2xl bg-slate-900/90 border border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1201,6 +1204,11 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
               icon: ImageIcon,
             },
             { id: 'samples', label: '5. Fakkeenya & Waraqaa Murtii (A4)', icon: BookOpen },
+            {
+              id: 'criminal_form',
+              label: '6. Uunkaa Yakkaa Guutuu (Multi-Charge)',
+              icon: FileCheck2,
+            },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -3438,8 +3446,17 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
         </section>
       )}
 
+      {/* TAB 6: COMPLETE MULTI-CHARGE CRIMINAL JUDGMENT MODULE */}
+      {activeTab === 'criminal_form' && (
+        <CriminalJudgmentFormModule
+          currentLang={currentLang}
+          outputLanguage={outputLanguage}
+          basicFormSnapshot={form}
+        />
+      )}
+
       {/* Hidden Printable Fallback when printing from tabs 1-4 */}
-      {activeTab !== 'samples' && (
+      {activeTab !== 'samples' && activeTab !== 'criminal_form' && (
         <div id="legal-print-container" className="hidden print:block bg-white text-slate-900 p-6">
           <div className="text-center border-b-2 border-slate-900 pb-3 mb-4">
             <div className="text-xl font-black uppercase">{form.courtName || DOOBBAA_DEFAULT_COURT_NAME}</div>
@@ -3478,6 +3495,7 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
       )}
 
       {/* Bottom Action Bar (Exact buttons from Doobbaa HTML, safe inline confirm) */}
+      {activeTab !== 'criminal_form' && (
       <div className="no-print rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-3 shadow-xl">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -3544,6 +3562,7 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
           baduu danda&apos;a; galmee mana murtii bakka kuusaa ofiisaa hin bu&apos;u.
         </p>
       </div>
+      )}
     </div>
   );
 };
