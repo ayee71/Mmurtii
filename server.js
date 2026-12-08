@@ -8,7 +8,7 @@ import crypto5 from "crypto";
 import dns from "node:dns/promises";
 import { fileURLToPath } from "url";
 import { WebSocketServer } from "ws";
-import { GoogleGenAI as GoogleGenAI5, ThinkingLevel as ThinkingLevel4 } from "@google/genai";
+import { GoogleGenAI as GoogleGenAI5, ThinkingLevel as ThinkingLevel4, Type } from "@google/genai";
 import { createServer as createViteServer } from "vite";
 
 // src/services/signOutSafetyService.ts
@@ -31588,15 +31588,38 @@ app2.post("/api/ocr-convert", aiLimiter, async (req, res) => {
     if (isNativeTextCandidate) {
       try {
         const buffer = Buffer.from(cleanBase64, "base64");
-        const parsed = await extractDocumentContent({
-          buffer,
-          mimeType: cleanMime,
-          fileName: String(fileName)
-        });
-        const candidateText = (parsed?.text || "").trim();
-        if (candidateText.length >= 15 && !parsed.needsHumanReview) {
-          extractedText = candidateText;
-          usedModel = "native-document-extractor";
+        if (cleanMime === "application/pdf" || lowerName.endsWith(".pdf")) {
+          const { PDFParse: PDFParse2 } = await import("pdf-parse");
+          const parser = new PDFParse2({ data: buffer });
+          try {
+            const textResult = await parser.getText();
+            const rawPages = Array.isArray(textResult?.pages) ? textResult.pages : [];
+            const pageTexts = rawPages.map((p, idx) => {
+              const t = (p?.text || "").trim();
+              return t ? `[Page ${p?.num || idx + 1}]
+${t}` : "";
+            }).filter(Boolean);
+            const candidateText = (pageTexts.length > 0 ? pageTexts.join("\n\n") : textResult?.text || "").trim();
+            if (candidateText.replace(/\[Page\s+\d+\]/gi, "").trim().length >= 15) {
+              extractedText = candidateText;
+              usedModel = "native-document-extractor";
+            }
+          } finally {
+            await parser.destroy().catch(() => {
+            });
+          }
+        } else {
+          const parsed = await extractDocumentContent({
+            buffer,
+            mimeType: cleanMime,
+            fileName: String(fileName)
+          });
+          const candidateText = (parsed?.text || "").trim();
+          const isLegacyDoc = cleanMime === "application/msword" || lowerName.endsWith(".doc");
+          if (candidateText.length >= 15 && (!parsed.needsHumanReview || isLegacyDoc)) {
+            extractedText = candidateText;
+            usedModel = "native-document-extractor";
+          }
         }
       } catch (nativeErr) {
         console.warn("[OCR Convert] Native extraction notice, falling back if supported:", nativeErr?.message || nativeErr);
@@ -31670,6 +31693,117 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
     });
   } catch (error) {
     return handleAiRouteError("OCR Convert", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
+  }
+});
+app2.post("/api/uunkaa-murtii/extract-case", optionalAuthenticateUser, aiLimiter, async (req, res) => {
+  try {
+    const claimText = String(req.body?.claimText || "").trim();
+    const defenceText = String(req.body?.defenceText || "").trim();
+    const sampleStyleText = String(req.body?.sampleStyleText || "").trim();
+    if (!claimText && !defenceText) {
+      return res.status(400).json({
+        error: "Maaloo dura barruu ykn faayila Himannaa ykn Deebii galchi."
+      });
+    }
+    const langExtraction = extractValidatedOutputLanguage(req.body);
+    const targetLang = langExtraction.language;
+    const langDisplay = getAiOutputLanguageDisplayName(targetLang);
+    const activeAi = getAiClient2(req);
+    const candidateModels = orderModelsByCooldown([
+      "gemini-4-hydrogen",
+      "gemini-3.1-flash-lite"
+    ]);
+    const systemInstruction = `You are a high-precision Ethiopian judicial intake assistant preparing structured case fields for the "Uunkaa Murtii fi Shallaggii Adabbii \u2014 Mana Murtii Aanaa Doobbaa" court judgment form.
+
+STRICT LEGAL INTEGRITY & SOURCE FIDELITY RULES:
+1. Extract ONLY facts, party names, case numbers, dates, evidence, monetary claims/fines, and statutory citations explicitly supported by the provided Claim (Himannaa) and Defence (Deebii) texts.
+2. NEVER invent proclamation numbers, article numbers, case numbers, witness names, dates, or final court rulings that are not in the source texts.
+3. If a field (such as caseNo, decisionDate, judge, clerk, signDate, or fine amounts) is not present in the source documents, return "" (empty string) \u2014 or "0" for numeric fine fields.
+4. For "caseType", choose strictly one of: "Yakka", "Hariiroo Hawaasaa", "Lafa", or "Kan biraa".
+5. Write narrative fields ("claim", "defence", "issues", "evidence", "analysis", "decision", "fineBasis", "deductionReason") in ${langDisplay}, preserving exact statutory article numbers, proclamation numbers, and case numbers verbatim.
+6. For "issues" (Dhimmoota falmii), frame concise legal & factual questions arising directly from the conflict between Claim and Defence.
+7. For "evidence" (Xiinxala ragaa), list only the documentary/witness/physical evidence mentioned in the filings and note that weight/evaluation awaits judicial hearing.
+8. For "analysis" (Xiinxala seeraa), provide a preliminary neutral issue mapping linking the pleaded facts to the cited articles only (never stating a final judgment as decided).
+9. For "decision", leave "" unless the uploaded file itself is an existing judgment draft or explicitly states a requested/preliminary order clearly labelled as preliminary.`;
+    const prompt = `${sampleStyleText ? `REFERENCE JUDGMENT STRUCTURE STYLE (Doobbaa Uunkaa Murtii format guidance \u2014 DO NOT copy facts from this template):
+${sampleStyleText.slice(0, 3500)}
+
+` : ""}SOURCE CLAIM / CHARGE (HIMANNAA / IYYANNOO):
+${claimText ? claimText.slice(0, 24e3) : "[Hin dhiyaanne / Not provided]"}
+
+SOURCE DEFENCE / REPLY (DEEBII HIMATAMAA):
+${defenceText ? defenceText.slice(0, 24e3) : "[Hin dhiyaanne / Not provided]"}
+
+Extract and populate the Doobbaa Uunkaa Murtii JSON fields accurately in ${langDisplay}.`;
+    const responseSchema = {
+      type: Type.OBJECT,
+      properties: {
+        caseNo: { type: Type.STRING, description: 'Case / file number (Lakkoofsa galmee) if explicitly present, else "".' },
+        decisionDate: { type: Type.STRING, description: 'Decision date in YYYY-MM-DD if explicitly present, else "".' },
+        defendant: { type: Type.STRING, description: 'Defendant full name (Himatamaa) if stated, else "".' },
+        prosecutor: { type: Type.STRING, description: 'Plaintiff or Prosecutor name (Himataa / Abbaa alangaa) if stated, else "".' },
+        judge: { type: Type.STRING, description: 'Judge name (Abbaa seeraa) if stated, else "".' },
+        caseType: { type: Type.STRING, description: "Strictly one of: Yakka, Hariiroo Hawaasaa, Lafa, Kan biraa." },
+        legalBasis: { type: Type.STRING, description: "Laws, proclamations, and articles explicitly cited in the filings." },
+        claim: { type: Type.STRING, description: "Faithful structured summary of the Claim / Charge (Cuunfaa himannaa)." },
+        defence: { type: Type.STRING, description: "Faithful structured summary of the Defence / Reply (Deebii himatamaa)." },
+        issues: { type: Type.STRING, description: "Framed legal and factual issues (Dhimmoota falmii / gaaffilee murtii)." },
+        evidence: { type: Type.STRING, description: "Evidence cited in the Claim & Defence requiring evaluation (Xiinxala ragaa)." },
+        analysis: { type: Type.STRING, description: "Preliminary legal issue analysis linking pleaded facts and cited statutes (Xiinxala seeraa)." },
+        decision: { type: Type.STRING, description: 'Relief requested or draft order notes clearly marked for judicial confirmation, else "".' },
+        signDate: { type: Type.STRING, description: 'Signature date in YYYY-MM-DD if stated, else "".' },
+        clerk: { type: Type.STRING, description: 'Clerk/Registrar name if stated, else "".' },
+        fineBasis: { type: Type.STRING, description: 'Statutory basis for monetary penalty/compensation if stated, else "".' },
+        baseFine: { type: Type.STRING, description: 'Numeric base fine/principal monetary amount in ETB (digits only, or "0" if none).' },
+        extraFine: { type: Type.STRING, description: 'Numeric additional fine/interest/cost amount in ETB (digits only, or "0" if none).' },
+        deduction: { type: Type.STRING, description: 'Numeric prior payment/deduction in ETB (digits only, or "0" if none).' },
+        deductionReason: { type: Type.STRING, description: 'Reason for deduction if stated, else "".' }
+      },
+      required: ["caseType", "claim", "defence", "issues"]
+    };
+    let parsedFields = null;
+    let usedModel = "";
+    let lastErr = null;
+    for (const model of candidateModels) {
+      try {
+        const response = await activeAi.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema
+          }
+        });
+        const rawJson = (response.text || "").trim();
+        if (rawJson) {
+          const parsed = JSON.parse(rawJson);
+          if (parsed && typeof parsed === "object") {
+            parsedFields = parsed;
+            usedModel = model;
+            break;
+          }
+        }
+      } catch (err) {
+        lastErr = err;
+        const isQuota = markModelCooldown(model, err);
+        if (!isQuota) {
+          console.warn(`[Uunkaa Extract] Model ${model} failed, trying next:`, redactGeminiError(err));
+        }
+      }
+    }
+    if (!parsedFields) {
+      throw lastErr || new Error("Unable to extract structured Uunkaa Murtii fields from the pleadings.");
+    }
+    return res.json({
+      fields: parsedFields,
+      modelUsed: usedModel,
+      warnings: [
+        "Odeeffannoon kun himannaa fi deebii dhiyaatan irraa ofumaan qophaa\u2019e \u2014 murtii dura abbaa seeraatiin mirkanaa\u2019uu qaba."
+      ]
+    });
+  } catch (error) {
+    return handleAiRouteError("Uunkaa Murtii Extract Case", error, res, DEFAULT_AI_OUTPUT_LANGUAGE);
   }
 });
 app2.get(["/mmurtii", "/s/mmurtii", "/go/mmurtii", "/app/mmurtii"], (_req, res) => {

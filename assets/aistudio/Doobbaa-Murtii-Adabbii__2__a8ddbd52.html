@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="om">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uunkaa Murtii fi Shallaggii Adabbii — Mana Murtii Aanaa Doobbaa</title>
+<style>
+:root{--ink:#172033;--muted:#5b6474;--line:#d8dee8;--paper:#fff;--bg:#f2f4f8;--accent:#7b1e2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#fff;border-bottom:4px solid var(--accent);padding:22px 16px;text-align:center}
+header h1{font-size:clamp(20px,4vw,30px);margin:0 0 5px}
+header p{margin:0;color:var(--muted)}
+main{max-width:1000px;margin:20px auto;padding:0 12px 40px}
+.notice{background:#fff7e6;border:1px solid #f1d49a;border-radius:10px;padding:12px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button,.action{border:0;border-radius:8px;padding:11px 15px;background:var(--accent);color:#fff;font-weight:650;cursor:pointer}
+.tabs button[aria-selected=true]{background:#351019}
+.panel{display:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.panel.active{display:block}
+h2{font-size:20px;margin:0 0 14px}
+h3{font-size:17px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:650;font-size:14px}
+input,textarea,select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #bdc6d4;border-radius:7px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th,td{border:1px solid var(--line);padding:8px;text-align:left}
+th{background:#f5f6f9}
+.total{font-size:22px;font-weight:750;padding:12px;background:#f7edf0;border-radius:8px}
+button.secondary{background:#485365}
+button.danger{background:#8b2635}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:13px}table{font-size:13px}}
+@media print{
+ body{background:#fff;font-size:12pt}
+ header{border-bottom:2px solid #000;padding:8px}
+ main{max-width:none;margin:0;padding:0}
+ .notice,.tabs,.no-print,footer{display:none!important}
+ .panel{display:block!important;border:0;padding:8px 0;break-inside:avoid}
+ input,textarea,select{border:0;border-bottom:1px solid #aaa;border-radius:0;padding:3px}
+ textarea{min-height:70px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mana Murtii Aanaa Doobbaa</h1>
+  <p>Uunkaa Murtii fi Shallaggii Adabbii</p>
+  <p>Waraqaa hojii — 03/2017</p>
+</header>
+<main>
+  <div class="notice">
+    <strong>Hubachiisa seeraa:</strong> Uunkaan kun odeeffannoo galmeessuu, qindeessuu fi shallaggii herregaa qofaaf gargaara.
+    Bu'aan shallaggii murtii seeraa ofumaan hin murteessu. Bu'uura seeraa, daangaa adabbii fi murtii dhumaa abbaa seeraatiin mirkanaa'uu qabu.
+  </div>
+  <div class="tabs no-print" role="tablist">
+    <button type="button" data-tab="case" aria-selected="true">Odeeffannoo Dhimmaa</button>
+    <button type="button" data-tab="judgment" aria-selected="false">Qabiyyee Murtii</button>
+    <button type="button" data-tab="fine" aria-selected="false">Shallaggii Adabbii</button>
+    <button type="button" data-tab="ocr" aria-selected="false">OCR / Suuraa</button>
+  </div>
+
+  <section class="panel active" id="case">
+    <h2>1. Odeeffannoo dhimmaa</h2>
+    <div class="grid">
+      <label>Lakkoofsa galmee<input id="caseNo" placeholder="Fkn. 00000/2017"></label>
+      <label>Guyyaa murtii<input id="decisionDate" type="date"></label>
+      <label>Himata / Himatamaa<input id="defendant" placeholder="Maqaa guutuu"></label>
+      <label>Himataa / Abbaa alangaa<input id="prosecutor" placeholder="Maqaa"></label>
+      <label>Abbaa seeraa<input id="judge" placeholder="Maqaa abbaa seeraa"></label>
+      <label>Gosa dhimmaa<select id="caseType"><option>Yakka</option><option>Hariiroo Hawaasaa</option><option>Lafa</option><option>Kan biraa</option></select></label>
+      <label class="full">Seera / Labsii / Keewwata himatni irratti hundaa'e<textarea id="legalBasis" placeholder="Madda seeraa fi keewwata sirrii galchi"></textarea></label>
+    </div>
+  </section>
+
+  <section class="panel" id="judgment">
+    <h2>2. Qabiyyee murtii</h2>
+    <div class="grid">
+      <label class="full">Cuunfaa himannaa<textarea id="claim"></textarea></label>
+      <label class="full">Deebii himatamaa<textarea id="defence"></textarea></label>
+      <label class="full">Dhimmoota falmii / gaaffilee murtii<textarea id="issues"></textarea></label>
+      <label class="full">Xiinxala ragaa fi madaallii isaa<textarea id="evidence"></textarea></label>
+      <label class="full">Xiinxala seeraa<textarea id="analysis"></textarea></label>
+      <label class="full">Murtii / Ajaja<textarea id="decision"></textarea></label>
+      <label>Guyyaa mallattoo<input id="signDate" type="date"></label>
+      <label>Maqaa barreessaa / galmeessaa<input id="clerk"></label>
+    </div>
+  </section>
+
+  <section class="panel" id="fine">
+    <h2>3. Shallaggii adabbii maallaqaa</h2>
+    <p class="small">Keewwata seeraa fi hamma adabbii seeraan murtaa'e ofumaan hin guutamu. Lakkoofsa sirrii galchi; sirni kun ida'ama herregaa qofa shallaga.</p>
+    <div class="grid">
+      <label class="full">Bu'uura seeraa adabbii<textarea id="fineBasis" placeholder="Labsii / seera / keewwata / kutaa"></textarea></label>
+      <label>Adabbii bu'uuraa (Birrii)<input id="baseFine" type="number" min="0" step="0.01" value="0"></label>
+      <label>Adabbii dabalataa (Birrii)<input id="extraFine" type="number" min="0" step="0.01" value="0"></label>
+      <label>Hir'ina / kaffaltii duraan raawwatame (Birrii)<input id="deduction" type="number" min="0" step="0.01" value="0"></label>
+      <label>Sababa hir'inaa<textarea id="deductionReason" placeholder="Yoo jiraate ibsi"></textarea></label>
+    </div>
+    <div class="total" aria-live="polite">Ida'ama adabbii: <span id="fineTotal">0.00</span> Birrii</div>
+    <p class="small">Foormulaan: adabbii bu'uuraa + adabbii dabalataa − hir'ina. Ida'amni negative ta'e zeeroo ta'a.</p>
+  </section>
+
+  <section class="panel" id="ocr">
+    <h2>4. Suuraa irraa barruu dubbisuu (OCR)</h2>
+    <p class="small">Suuraa ykn galmee suuraa qabu filadhu. OCR Afaan Oromoo irratti dogoggora qabaachuu waan danda'uuf barruu argame sirreessi; ragaa jalqabaa bakka hin buusu.</p>
+    <input class="no-print" type="file" id="ocrFile" accept="image/*">
+    <div class="row no-print" style="margin-top:10px">
+      <button class="action" id="runOcr" type="button">Barruu dubbisi</button>
+      <span id="ocrStatus" class="small" aria-live="polite"></span>
+    </div>
+    <textarea id="ocrText" placeholder="Barruun OCR asitti mul'ata; sirreessitee copy gochuu dandeessa."></textarea>
+  </section>
+
+  <div class="row no-print">
+    <button class="action" type="button" onclick="window.print()">Maxxansi / PDF godhi</button>
+    <button class="action secondary" type="button" id="saveBtn">Odeeffannoo yeroo ammaa bilbila irratti kuusi</button>
+    <button class="action secondary" type="button" id="loadBtn">Odeeffannoo kuufame bani</button>
+    <button class="action danger" type="button" id="clearBtn">Foormii qulqulleessi</button>
+  </div>
+  <p class="small no-print">Kuusaan kun browser bilbila kana keessatti qofa. Browser ykn bilbila jijjiiruun odeeffannoon baduu danda'a; galmee mana murtii bakka kuusaa ofiisaa hin bu'u.</p>
+</main>
+<footer>Mana Murtii Aanaa Doobbaa — Uunkaa hojii keessaa</footer>
+<script>
+(function(){
+ const tabs=[...document.querySelectorAll('[data-tab]')];
+ tabs.forEach(btn=>btn.addEventListener('click',()=>{
+   tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
+   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.tab));
+ }));
+ const ids=['caseNo','decisionDate','defendant','prosecutor','judge','caseType','legalBasis','claim','defence','issues','evidence','analysis','decision','signDate','clerk','fineBasis','baseFine','extraFine','deduction','deductionReason','ocrText'];
+ const el=id=>document.getElementById(id);
+ function updateTotal(){
+   const n=id=>Math.max(0,Number(el(id).value)||0);
+   const total=Math.max(0,n('baseFine')+n('extraFine')-n('deduction'));
+   el('fineTotal').textContent=total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ }
+ ['baseFine','extraFine','deduction'].forEach(id=>el(id).addEventListener('input',updateTotal));
+ el('saveBtn').addEventListener('click',()=>{
+   const data={}; ids.forEach(id=>data[id]=el(id).value);
+   try{localStorage.setItem('doobbaaJudgmentForm',JSON.stringify(data));alert('Odeeffannoon browser kana keessatti kuufameera.');}
+   catch(e){alert('Kuusuu hin dandeenye. Browser storage ilaali.');}
+ });
+ el('loadBtn').addEventListener('click',()=>{
+   try{const data=JSON.parse(localStorage.getItem('doobbaaJudgmentForm')||'null');
+     if(!data){alert('Odeeffannoon kuufame hin jiru.');return;}
+     ids.forEach(id=>{if(data[id]!==undefined)el(id).value=data[id];});updateTotal();alert('Odeeffannoon banameera.');
+   }catch(e){alert('Odeeffannoo banuun hin milkoofne.');}
+ });
+ el('clearBtn').addEventListener('click',()=>{
+   if(!confirm('Odeeffannoo foormii kana keessaa hunda haquu barbaaddaa?'))return;
+   ids.forEach(id=>el(id).value='');['baseFine','extraFine','deduction'].forEach(id=>el(id).value='0');updateTotal();
+ });
+ el('runOcr').addEventListener('click',async()=>{
+   const file=el('ocrFile').files[0], status=el('ocrStatus');
+   if(!file){status.textContent='Dura suuraa filadhu.';return;}
+   status.textContent='OCR qopheessaa...';
+   try{
+     if(!window.Tesseract){
+       await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});
+     }
+     status.textContent='Barruu dubbisaa; yeroo fudhachuu danda’a...';
+     const result=await Tesseract.recognize(file,'eng');
+     el('ocrText').value=result.data.text||'Barruu hin argamne.';
+     status.textContent='Xumurame. Barruu argame sirreessi.';
+   }catch(e){status.textContent='OCR hin milkoofne. Internetii fi suuraa ilaali.';}
+ });
+ updateTotal();
+})();
+</script>
+</body>
+</html>
