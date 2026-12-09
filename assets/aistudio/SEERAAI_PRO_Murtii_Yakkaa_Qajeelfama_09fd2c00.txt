@@ -1,0 +1,32 @@
+SEERAAI PRO — UUNKA MURTII YAKKAA
+QAJEEFLAMA GABAABAA FI WALITTI HIDHAMIIN
+
+FAAYILOTA
+1. SEERAAI_PRO_Murtii_Yakkaa_Form.html  — prototype browser irratti banamee yaaluuf.
+2. SEERAAI_PRO_Murtii_Yakkaa_Form.txt   — koodii HTML guutuu akka barruu (source) tti.
+
+AKKA ITTI YAALTU
+1. Faayila HTML buufadhu; Chrome ykn browser amanamaa keessatti bani.
+2. Odeeffannoo dhimmaa guuti.
+3. Himannaa tokko tokkoon adda baasi; himannaa dabalataa yoo jiraate “+ Himannaa / Lakkoofsa yakkaa dabaluu” cuqaasi.
+4. Seera/labsii himannaa irratti hundaa'e, keewwata fi qaamolee yakkaa seeraan barbaachisan tokko tokkoon sarara adda addaatiin galchi.
+5. Deebii himatamaa filadhu:
+   - Guutumaan guutuutti amane: himatannoon ibsamuu, afaan hubachuu, fedhii bilisaa, hanbifannaa dhabuu fi qaamolee yakkaa hunda amanuu isaa mirkaneessi.
+   - Waakkate / gariin amane / cal'ise: ragaa himannaa fi ittisaa galchi; qaama yakkaa tokkoon tokkoon irratti ragaan mirkaneesse moo hin mirkaneessine fi sababii isaa galchi.
+6. Murtii balleessaa ykn balleessaa miti jedhu abbaa seeraa qofatu filata. Appiin ofumaan murtii hin filatu.
+7. Balleessaa jedhamee yoo filatame, bu'uura adabbii, gosa adabbii fi herrega galchi. Herregni maallaqaa: bu'uura - hir'ina + dabala. Kun herrega herregaa qofa; daangaa seeraa mirkaneessi.
+8. Barruu qindaa'e ilaali. TXT ykn JSON buufadhu. JSON olkaa'ame booda irra deebi'anii galchuun ni danda'ama.
+9. Maxxansi/PDF cuqaasuun dura mirkaneessa abbaa seeraa guuti; sirrummaa seeraa mirkaneessuun itti fufa.
+
+WANTA KOO DIINAA / DAANGAA
+- Koodichi seera haaraa ykn seera durii ofumaan hin murteessu. Seera adeemsaa hojiirra jiru abbaa seeraa galmee irratti hundaa'uun filata.
+- Koodichi yakkicha, amanamummaa ragaa, balleessummaa, qulqullummaa ragaa ykn hamma adabbii hin murteessu.
+- Amantaa himatamaa guutuu ta'uu isaa appiin hin murteessu; qaama yakkaa hunda irratti deebii fi haala kennamuu isaa nama aangoo qabuun qorachuun barbaachisa.
+- Ragaa fi sababeeffannaa gahaa malee barruun murtii dhumaa hin maxxanfamu. Mallattoo mirkaneessaa appii keessatti galchuun mallattoo seeraa/e-signature miti.
+- Data browser keessatti yeroo fuulli baname qofa jiraata. LocalStorage, Firebase, Firestore, Authentication, Storage, Cloud Run ykn database kamiyyuu hin jijjiiru, hin tuqu. Browser cufnaan data yeroo sanaa ni baduu danda'a; JSON buufadhu.
+- Appii SEERAAI PRO isa jiraatu keessatti hojiirra oolchuuf route/component fi save-handler duraan jiru waliin walitti hidhamuu qaba. Koodichi window.SEERAAI_PRO_CRIMINAL_JUDGMENT.getPayload(), getDraft(), validate() fi saveToExistingBackend() ni kenna. Save handler duraan jiru window.SEERAAI_PRO_SAVE_JUDGMENT(payload) jedhamee yoo qindaa'e qofa saveToExistingBackend() hojii irra oola. Handler kana hin taane ofumaan hin uumu.
+
+SEERA ADEEMSA YAKKAA
+Seera SDFY 1961 keewwata 132–135 yeroo seerri durii dhimma irratti hojiirra turetti qofa fayyadamuu qaba. Awaajjii Adeemsa Yakkaa fi Ragaa Lakk.1410/2018 E.C. ragga'eera; guyyaa hojii irra itti seenuu isaa fi dambii yeroo ce'umsaa maxxansa Negarit Gazeta irraa mirkaneessi. Kanaaf filannoo seera adeemsaa dirqamaan nama galmee qopheessu irraa barbaadame.
+
+Kun prototype hojii qindeessuu ti; yeroo ammaa SEERAAI PRO production keessa hin fe'amne, Firebase/DB wajjinis hin walitti hidhamne.
