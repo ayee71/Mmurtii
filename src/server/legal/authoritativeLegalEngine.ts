@@ -12,6 +12,7 @@ import {
 } from '../../shared/aiOutputLanguage';
 import { expandLegalSynonymsAndConcepts } from './questionUnderstanding';
 import { getLocalCachedLegalSources } from './legalSourceWorkflowService';
+import { searchOromiaVol7To11Decisions } from './oromiaVol7To11FullTextService';
 import type { RetrievedLegalSource } from './legalTypes';
 
 export interface SynthesizeLegalParams {
@@ -140,7 +141,13 @@ function detectTopicAndCollectSources(
         }
       ),
     }))
-    .filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+    .filter((x) => {
+      if (x.evalRes.exactIdHits > 0) return true;
+      if (queryInfo.proclamationNumbers.length > 0 && x.evalRes.substantiveHitCount < 3) return false;
+      if (queryInfo.caseNumbers.length > 0 && x.evalRes.substantiveHitCount < 2) return false;
+      if (queryInfo.substantiveTokens.length >= 2 && x.evalRes.substantiveHitCount < 2 && x.evalRes.score < 12) return false;
+      return x.evalRes.score >= 7 && x.evalRes.substantiveHitCount > 0;
+    })
     .sort((a, b) => b.evalRes.score - a.evalRes.score)
     .slice(0, 3)
     .map((x) => x.cas);
@@ -249,9 +256,26 @@ function detectTopicAndCollectSources(
       }
     }
   }
+  // 5b. MMWO Oromia Supreme Court Cassation Vol 7-11 (148 Decisions)
+  const mmwoHits = searchOromiaVol7To11Decisions(queryText, 3);
+  for (const mh of mmwoHits) {
+    const fn = String(mh.record.fileNumber || '').trim();
+    if (!fn || seenFileNumbers.has(fn)) continue;
+    volCandidates.push({
+      score: mh.score,
+      item: {
+        fileNumber: `${fn} (MMWO Jildii ${mh.record.volume}, ${mh.record.pdfPages})`,
+        date: mh.record.decisionDate || '',
+        issueOm: `${mh.record.holdingOrRule}${mh.bestPassage ? ` — Kutaa Murtii: ${mh.bestPassage.slice(0, 220)}` : ''}`,
+        issueAm: `${mh.record.holdingOrRule} (ኦሮሚያ ሰበር ቅጽ ${mh.record.volume})`,
+        statutes: mh.record.statutoryProvisions.join(', '),
+      },
+    });
+  }
+
   volCandidates.sort((a, b) => b.score - a.score);
   const matchedVolCassations: MatchedVolCassation[] = [];
-  for (const vc of volCandidates.slice(0, 4)) {
+  for (const vc of volCandidates.slice(0, 5)) {
     seenFileNumbers.add(vc.item.fileNumber);
     matchedVolCassations.push(vc.item);
   }
@@ -280,7 +304,11 @@ function detectTopicAndCollectSources(
         }
       ),
     }))
-    .filter((x) => x.evalRes.score >= 6 && (x.evalRes.substantiveHitCount > 0 || x.evalRes.exactIdHits > 0))
+    .filter((x) => {
+      if (x.evalRes.exactIdHits > 0) return true;
+      if (queryInfo.proclamationNumbers.length > 0 && x.evalRes.substantiveHitCount < 3) return false;
+      return x.evalRes.score >= 6 && x.evalRes.substantiveHitCount > 0;
+    })
     .sort((a, b) => b.evalRes.score - a.evalRes.score)
     .slice(0, 3)
     .map((x) => x.leg);

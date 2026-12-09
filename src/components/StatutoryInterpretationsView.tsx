@@ -27,6 +27,8 @@ interface StatutoryInterpretationsViewProps {
   currentLang: Language;
   precedents?: CassationPrecedent[];
   onNavigateToCassation?: (fileNumber: string) => void;
+  onOpenFullRuling?: (fileNumber: string, item: BindingStatutoryInterpretation) => void;
+  onOpenStatute?: (statuteQuery: string, preferredFileNumber?: string) => void;
   onSendToExplain?: (query: string) => void;
 }
 
@@ -34,6 +36,8 @@ export const StatutoryInterpretationsView: React.FC<StatutoryInterpretationsView
   currentLang,
   precedents,
   onNavigateToCassation,
+  onOpenFullRuling,
+  onOpenStatute,
   onSendToExplain,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<InterpretationCategory | 'all'>('all');
@@ -132,11 +136,23 @@ ${interpText}
   };
 
   const handleGoToPrecedent = (item: BindingStatutoryInterpretation) => {
+    const cleanNum = item.fileNumber.replace(/[^\d]/g, '') || item.fileNumber;
+    if (onOpenFullRuling) {
+      onOpenFullRuling(cleanNum, item);
+      return;
+    }
     if (onNavigateToCassation) {
-      // Extract clean numeric digits or file number
-      const cleanNum = item.fileNumber.replace(/[^\d]/g, '') || item.fileNumber;
       onNavigateToCassation(cleanNum);
     }
+  };
+
+  const handleClickStatute = (item: BindingStatutoryInterpretation) => {
+    const cleanNum = item.fileNumber.replace(/[^\d]/g, '') || item.fileNumber;
+    if (onOpenStatute) {
+      onOpenStatute(item.statutoryProvisionInterpreted.codeOrProclamation, cleanNum);
+      return;
+    }
+    handleGoToPrecedent(item);
   };
 
   const handleDeepDiveAI = (item: BindingStatutoryInterpretation) => {
@@ -397,9 +413,14 @@ ${interpText}
                         {isOromia ? '🔴 Oromiyaa Cassation' : '🟢 Federal Cassation'}
                       </span>
 
-                      <span className="text-xs px-3 py-1 rounded-xl bg-amber-500 text-slate-950 font-mono font-bold shadow-xs">
+                      <button
+                        type="button"
+                        onClick={() => handleGoToPrecedent(item)}
+                        className="text-xs px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold shadow-xs cursor-pointer transition-colors"
+                        title="Murtii guutuu kallattiin bani"
+                      >
                         {item.fileNumber}
-                      </span>
+                      </button>
 
                       <span className="text-xs px-2.5 py-1 rounded-xl bg-slate-950 text-amber-300 font-mono font-bold border border-slate-800">
                         Jildii {item.volume}
@@ -441,10 +462,10 @@ ${interpText}
                         type="button"
                         onClick={() => handleGoToPrecedent(item)}
                         className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
-                        title="Gara galmee murtee guutuu dhaddacha ijibbaataatti darbi"
+                        title="Murtii guutuu kallattiin dubbisi"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Galmee Murtee (Precedent)</span>
+                        <span>Murtii Guutuu Bani</span>
                       </button>
 
                       {onSendToExplain && (
@@ -461,19 +482,30 @@ ${interpText}
                     </div>
                   </div>
 
-                  {/* Provision Interpreted Header Box */}
-                  <div className="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/20 space-y-1">
-                    <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block flex items-center gap-1.5">
-                      <Scale className="w-3.5 h-3.5" />
-                      <span>Tumaa Seeraa Hiikkoon Itti Kenname (Statutory Provision Interpreted):</span>
-                    </span>
-                    <h3 className="text-sm sm:text-base font-bold text-amber-300 font-serif-legal">
+                  {/* Provision Interpreted Header Box (Clickable to inspect statute & rulings) */}
+                  <button
+                    type="button"
+                    onClick={() => handleClickStatute(item)}
+                    className="w-full text-left p-3.5 rounded-2xl bg-amber-500/5 hover:bg-amber-500/15 border border-amber-500/20 hover:border-amber-400/60 space-y-1 transition-all cursor-pointer group/stat"
+                    title="Tumaa seeraa kanaa fi murtii guutuu kennaman kallattiin ilaali"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <Scale className="w-3.5 h-3.5" />
+                        <span>Tumaa Seeraa Hiikkoon Itti Kenname (Statutory Provision Interpreted):</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-300 group-hover/stat:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                        <span>Seera &amp; Murtii Bani</span>
+                        <ChevronRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-amber-300 font-serif-legal group-hover/stat:underline">
                       {item.statutoryProvisionInterpreted.codeOrProclamation}
                     </h3>
                     <p className="text-xs text-slate-300">
                       {item.statutoryProvisionInterpreted[activeLang] || item.statutoryProvisionInterpreted.om}
                     </p>
-                  </div>
+                  </button>
 
                   {/* Legal Issue & Binding Ratio */}
                   <div className="space-y-3">

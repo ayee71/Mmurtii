@@ -763,6 +763,7 @@ export interface LegalResearchResult {
 
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
 import { CASSATION_MASTER_INDEX, MasterIndexCategory, MasterIndexCase } from '../data/cassationMasterIndex';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
 
 export interface CitationReferenceMatch {
   type: 'precedent' | 'statute' | 'master_index';
@@ -805,6 +806,40 @@ export async function findGlobalCitationReferences(citationKey: string): Promise
           yearGC: precedent.yearGC,
           category: precedent.category,
         }
+      });
+    }
+  });
+
+  // 1b. Search in Oromia Supreme Court Cassation Vol 7-11 (148 Decisions)
+  OROMIA_CASSATION_VOL_7_TO_11.forEach((rec) => {
+    const isMatched =
+      rec.statutoryProvisions.some((prov) => normalizeLegalReference(prov).includes(normalizedKey)) ||
+      normalizeLegalReference(rec.fileNumber) === normalizedKey ||
+      normalizeLegalReference(rec.holdingOrRule).includes(normalizedKey) ||
+      normalizeLegalReference(rec.legalIssueSummary).includes(normalizedKey);
+
+    if (isMatched && !matches.some((m) => m.metadata?.fileNumber === rec.fileNumber)) {
+      matches.push({
+        type: 'precedent',
+        id: rec.id,
+        title: {
+          om: `${rec.partiesSummary} (G.L. ${rec.fileNumber})`,
+          am: `${rec.partiesSummary} (መ.ቁ. ${rec.fileNumber})`,
+          en: `${rec.partiesSummary} (Case No. ${rec.fileNumber})`,
+        },
+        summary: {
+          om: rec.holdingOrRule,
+          am: rec.holdingOrRule,
+          en: rec.holdingOrRule,
+        },
+        citation: `MMWO Dhaddacha Ijibbaataa Jildii ${rec.volume}, Galmee Lakk. ${rec.fileNumber} (${rec.pdfPages})`,
+        metadata: {
+          volume: rec.volume,
+          fileNumber: rec.fileNumber,
+          yearGC: rec.yearGC,
+          category: rec.category,
+          jurisdiction: 'oromia',
+        },
       });
     }
   });

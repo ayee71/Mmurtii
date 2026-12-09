@@ -9,6 +9,7 @@ import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from '../../data/legislationDatabas
 import { SDFHH_ARTICLES_DATABASE } from '../../data/sdfhhCodeDatabase';
 import { searchLegalSources } from './legalSearch';
 import { synthesizeAuthoritativeLegalAnswer } from './authoritativeLegalEngine';
+import { searchOromiaVol7To11Decisions } from './oromiaVol7To11FullTextService';
 import { analyzeQueryTokens, scoreTextAgainstQuery } from '../../shared/legalKeywordMatcher';
 import {
   AiOutputLanguage,
@@ -596,6 +597,16 @@ async function getGroundedContextSnippet(query: string): Promise<GroundedContext
           );
         }
       }
+    }
+
+    // MMWO Oromia Supreme Court Cassation Vol 7-11 (148 Binding Decisions)
+    const mmwoHits = searchOromiaVol7To11Decisions(query, 3);
+    for (const mh of mmwoHits) {
+      if (seenKeys.has(`fn_${mh.record.fileNumber}`)) continue;
+      seenKeys.add(`fn_${mh.record.fileNumber}`);
+      snippets.push(
+        `[MMWO Oromia Cassation Jildii ${mh.record.volume} | Galmee Lakk. ${mh.record.fileNumber} | ${mh.record.decisionDate} (${mh.record.pdfPages}) | Matched: ${mh.matchedTerms.slice(0, 5).join(', ')}] ${mh.record.holdingOrRule} | Passage: ${mh.bestPassage.slice(0, 260)} | Law: ${mh.record.statutoryProvisions.join(', ') || 'Labsii 216/2011 Kwt. 29(1)'}`
+      );
     }
 
     const scoredLegislation = OROMIA_AND_FEDERAL_LEGISLATION_DB

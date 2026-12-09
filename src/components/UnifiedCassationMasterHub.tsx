@@ -5,6 +5,7 @@ import {
   formatCassationCitation,
   UnifiedCassationCase 
 } from '../services/unifiedCassationService';
+import { fetchOromiaVol7To11FullText, ClientOromiaFullText } from '../services/oromiaVol7To11ClientText';
 import { Language } from '../i18n/translations';
 import { 
   Gavel, 
@@ -31,12 +32,14 @@ interface UnifiedCassationMasterHubProps {
   currentLang: Language;
   onSendToExplain?: (query: string) => void;
   onSendToCaseAnalysis?: (caseItem: UnifiedCassationCase) => void;
+  onOpenStatute?: (statuteQuery: string, preferredFileNumber?: string) => void;
 }
 
 export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps> = ({
   currentLang,
   onSendToExplain,
-  onSendToCaseAnalysis
+  onSendToCaseAnalysis,
+  onOpenStatute,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [courtFilter, setCourtFilter] = useState<'all' | 'federal' | 'oromia' | 'telegram'>('all');
@@ -55,6 +58,10 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
 
   // Selected precedent for full-screen analysis modal
   const [selectedCaseModal, setSelectedCaseModal] = useState<UnifiedCassationCase | null>(null);
+  const [fullTextData, setFullTextData] = useState<ClientOromiaFullText | null>(null);
+  const [loadingFullText, setLoadingFullText] = useState(false);
+  const [fullTextError, setFullTextError] = useState<string | null>(null);
+  const [showFullDecisionText, setShowFullDecisionText] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -69,6 +76,44 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
       localStorage.setItem('seeraai_unified_cassation_stars', JSON.stringify(stars));
     } catch {}
   }, [stars]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedCaseModal || !selectedCaseModal.fullDecisionAvailable) {
+      setFullTextData(null);
+      setLoadingFullText(false);
+      setFullTextError(null);
+      setShowFullDecisionText(false);
+      return;
+    }
+
+    setShowFullDecisionText(true);
+    setLoadingFullText(true);
+    setFullTextError(null);
+    setFullTextData(null);
+
+    fetchOromiaVol7To11FullText(selectedCaseModal.fileNumber)
+      .then((res) => {
+        if (cancelled) return;
+        if (!res) {
+          setFullTextError('Murtii guutuu fe\'uu hin dandeenye (Not found in archive file).');
+        } else {
+          setFullTextData(res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFullTextError('Dogoggora murtii guutuu dubbisuu irratti uumame.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFullText(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCaseModal]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -95,9 +140,12 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
     });
   };
 
-  const handleDownloadTxt = (c: UnifiedCassationCase, e?: React.MouseEvent) => {
+  const handleDownloadTxt = (c: UnifiedCassationCase, e?: React.MouseEvent, loadedFullText?: ClientOromiaFullText | null) => {
     if (e) e.stopPropagation();
-    const content = formatCassationCitation(c, currentLang);
+    let content = formatCassationCitation(c, currentLang);
+    if (loadedFullText && loadedFullText.fullText) {
+      content += `\n\n══════════════════════════════════════════════════════════\nJECHA MURTII GUUTUU (${loadedFullText.pdfPages})\n══════════════════════════════════════════════════════════\n${loadedFullText.fullText}`;
+    }
     const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -187,31 +235,31 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {currentLang === 'om'
-                ? 'Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1 hanga 28+), Dhaddacha Ijibbaataa Oromiyaa (Jildii 1 hanga 12+), fi Faayilota Telegram Master Archive (@seeraai_ethio Post #125 hanga har\'aatti) content guutuu, qajeeltoo dirqisiisaa fi linkii postii waliin bakka tokkotti dhihaate.'
-                : 'የፌዴራል ጠቅላይ ፍርድ ቤት የሰበር ውሳኔዎች (ቅጽ 1-28+)፣ የኦሮሚያ ሰበር እና የቴሌግራም መዝገብ (@seeraai_ethio ከፖስት #125 ጀምሮ) ሙሉ አስገዳጅ የሕግ ትርጉም፣ የሕግ ድንጋጌዎችና የቴሌግራም ሊንክ በአንድ ላይ።'}
+                ? 'Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1 hanga 25+), Dhaddacha Ijibbaataa Oromiyaa (MMWO Jildii 7–11 murtiilee 148 guutuu dabalatee), fi Faayilota Telegram Master Archive (@seeraai_ethio) content, qajeeltoo dirqisiisaa fi wabii seeraa waliin bakka tokkotti dhihaate.'
+                : 'የፌዴራል ጠቅላይ ፍርድ ቤት የሰበር ውሳኔዎች (ቅጽ 1-25+)፣ የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር (ቅጽ 7–11 ሙሉ ውሳኔዎች 148 ጨምሮ) እና የቴሌግራም መዝገብ (@seeraai_ethio) ሙሉ አስገዳጅ የሕግ ትርጉምና ድንጋጌዎች በአንድ ላይ።'}
             </p>
 
             {/* Quick Metrics Bar */}
             <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-mono">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-300">
                 <Gavel className="w-3.5 h-3.5 text-amber-400" />
-                <span className="font-bold">{stats.total}+</span>
+                <span className="font-bold">{stats.total}</span>
                 <span className="text-slate-400 text-[11px]">Murtiilee Guutuu</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sky-300">
                 <Layers className="w-3.5 h-3.5 text-sky-400" />
                 <span className="font-bold">{stats.federalCount}</span>
-                <span className="text-slate-400 text-[11px]">Federaala (Jildii 1-28)</span>
+                <span className="text-slate-400 text-[11px]">Federaala (Jildii 1-25)</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-emerald-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="font-bold">{stats.oromiaCount}</span>
-                <span className="text-slate-400 text-[11px]">Oromiyaa (Jildii 1-12)</span>
+                <span className="text-slate-400 text-[11px]">Oromiyaa (MMWO Jildii 7-11+)</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-amber-300">
                 <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                <span className="font-bold">@seeraai_ethio</span>
-                <span className="text-slate-400 text-[11px]">Post #125+</span>
+                <span className="font-bold">{stats.telegramCount}</span>
+                <span className="text-slate-400 text-[11px]">Telegram Archive</span>
               </div>
             </div>
           </div>
@@ -421,7 +469,7 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                       {item.categoryLabel.om}
                     </span>
 
-                    {/* Telegram Source Badge (only when verified post link exists) */}
+                    {/* Source / Full-Text / Dissent / Estimated Badges */}
                     {item.telegramPostUrl ? (
                       <a
                         href={item.telegramPostUrl}
@@ -434,9 +482,29 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                         <span>{item.telegramPostNumber ? `Post #${item.telegramPostNumber}` : `@${item.telegramChannel}`}</span>
                         <ExternalLink className="w-2.5 h-2.5" />
                       </a>
+                    ) : isOromia && item.fullDecisionAvailable ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <FileText className="w-2.5 h-2.5" />
+                        <span>MMWO • {item.pdfPages || 'Murtii Guutuu'}</span>
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800/80 text-slate-400 border border-slate-700">
                         Cassation Index
+                      </span>
+                    )}
+
+                    {item.hasDissent && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                        Yaada Addaa
+                      </span>
+                    )}
+
+                    {item.tocCategoryIsEstimated && (
+                      <span
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-200 border border-amber-500/30"
+                        title="Ramaddiin gosaa Jildii 10 baafata tilmaamaa irraa fudhatame"
+                      >
+                        Ramaddii Tilmaamaa
                       </span>
                     )}
                   </div>
@@ -520,9 +588,22 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                   <div className="flex flex-wrap items-center gap-1.5 max-w-2xl">
                     <span className="font-mono text-slate-500">Seera:</span>
                     {item.statutoryProvisions.slice(0, 3).map((art, idx) => (
-                      <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[10px]">
-                        {art}
-                      </span>
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onOpenStatute) {
+                            onOpenStatute(art, item.fileNumber);
+                          } else {
+                            setSelectedCaseModal(item);
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded-md bg-slate-950 hover:bg-emerald-950/60 border border-slate-800 hover:border-emerald-400 text-slate-300 hover:text-emerald-300 font-mono text-[10px] cursor-pointer transition-colors"
+                        title="Tumaa seeraa kanaa fi murtii guutuu bani"
+                      >
+                        ⚖️ {art}
+                      </button>
                     ))}
                     {item.statutoryProvisions.length > 3 && (
                       <span className="text-[10px] text-slate-500 font-mono">
@@ -649,6 +730,39 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                 </div>
               </div>
 
+              {/* Abbootii Seeraa (Panel Judges) when verified */}
+              {selectedCaseModal.judges && selectedCaseModal.judges.length > 0 && (
+                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
+                    Abbootii Seeraa Dhaddachichaa (Bench Judges)
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedCaseModal.judges.map((judge, idx) => (
+                      <span key={idx} className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs">
+                        ⚖️ {judge}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Vol 9-10 KUTAA 3 OCR Principle (Transparently Isolated) */}
+              {selectedCaseModal.kutaa3OcrPrinciple && (
+                <div className="p-4 rounded-2xl bg-sky-950/20 border border-sky-500/30 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-sky-300">
+                      Baafata Hiikoo Seeraa (KUTAA 3 OCR)
+                    </h4>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-200 border border-sky-500/30">
+                      Suuraa irraa OCR • dogoggora xiqqoo qabaachuu danda&apos;a
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
+                    {selectedCaseModal.kutaa3OcrPrinciple}
+                  </p>
+                </div>
+              )}
+
               {/* Statutory Provisions Cited */}
               <div className="space-y-2">
                 <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">
@@ -656,39 +770,131 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {selectedCaseModal.statutoryProvisions.map((provision, idx) => (
-                    <span key={idx} className="px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-500/30 text-emerald-300 font-mono text-xs">
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        if (onOpenStatute) {
+                          const fn = selectedCaseModal.fileNumber;
+                          setSelectedCaseModal(null);
+                          onOpenStatute(provision, fn);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-emerald-950/60 border border-emerald-500/30 hover:border-emerald-400 text-emerald-300 font-mono text-xs cursor-pointer transition-colors"
+                    >
                       📜 {provision}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
 
-              {/* Telegram Source Link Card */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-[10px] font-mono uppercase font-bold text-amber-400">
-                    Madda Seeraa & Telegram Channel
+              {/* Full Verbatim Decision Reader for MMWO Vol 7-11 */}
+              {selectedCaseModal.fullDecisionAvailable && (
+                <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-3">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                      <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4" />
+                        <span>Murtii Guutuu Mana Murtii ({selectedCaseModal.pdfPages})</span>
+                      </h4>
+                      {selectedCaseModal.tocCategoryIsEstimated && (
+                        <p className="text-[11px] text-amber-300/90 mt-0.5">
+                          Hubachiisa: Ramaddiin gosa dhimmaa Jildii 10ffaa tilmaama qophaa&apos;e waan ta&apos;eef jecha murtii guutuu armaan gadii mirkaneeffadhaa.
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowFullDecisionText((prev) => !prev)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-300 cursor-pointer"
+                    >
+                      {showFullDecisionText ? 'Dhoksi Murtii Guutuu' : 'Mul’isi Murtii Guutuu'}
+                    </button>
                   </div>
-                  <div className="text-xs text-slate-300 font-mono">
-                    {selectedCaseModal.telegramPostUrl
-                      ? `Telegram Channel: @${selectedCaseModal.telegramChannel}${selectedCaseModal.telegramPostNumber ? ` • Post #${selectedCaseModal.telegramPostNumber}` : ''}`
-                      : `Channel: @${selectedCaseModal.telegramChannel} (${selectedCaseModal.volumeLabel})`}
+
+                  {showFullDecisionText && (
+                    loadingFullText ? (
+                      <div className="py-6 text-center text-xs font-mono text-emerald-300 flex items-center justify-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Murtii guutuu fe&apos;aa jira...</span>
+                      </div>
+                    ) : fullTextError ? (
+                      <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-300">
+                        {fullTextError}
+                      </div>
+                    ) : fullTextData ? (
+                      <div className="space-y-4">
+                        {fullTextData.headerText && (
+                          <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">
+                            {fullTextData.headerText}
+                          </div>
+                        )}
+                        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-slate-100 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
+                          {fullTextData.murtiiText || fullTextData.fullText}
+                        </div>
+                        {fullTextData.ajajaText && (
+                          <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30 text-xs text-amber-100 whitespace-pre-wrap leading-relaxed">
+                            <div className="font-mono font-bold text-amber-400 mb-1 uppercase text-[10px]">Ajaja (Court Order)</div>
+                            {fullTextData.ajajaText}
+                          </div>
+                        )}
+                        {fullTextData.dissentText && (
+                          <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-500/30 text-xs text-rose-100 whitespace-pre-wrap leading-relaxed">
+                            <div className="font-mono font-bold text-rose-300 mb-1 uppercase text-[10px]">Yaada Addaa (Dissenting Opinion)</div>
+                            {fullTextData.dissentText}
+                          </div>
+                        )}
+                      </div>
+                    ) : null
+                  )}
+                </div>
+              )}
+
+              {/* Authoritative Source Card (Conditional: Telegram only when verified Telegram link exists) */}
+              {selectedCaseModal.telegramPostUrl || selectedCaseModal.sourceOrigin === 'telegram_master_archive' ? (
+                <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-mono uppercase font-bold text-amber-400">
+                      Madda Seeraa & Telegram Channel
+                    </div>
+                    <div className="text-xs text-slate-300 font-mono">
+                      {selectedCaseModal.telegramPostUrl
+                        ? `Telegram Channel: @${selectedCaseModal.telegramChannel}${selectedCaseModal.telegramPostNumber ? ` • Post #${selectedCaseModal.telegramPostNumber}` : ''}`
+                        : `Channel: @${selectedCaseModal.telegramChannel || 'seeraai_ethio'} (${selectedCaseModal.volumeLabel})`}
+                    </div>
+                    <div className="text-[11px] text-sky-400 font-mono truncate max-w-md">
+                      {selectedCaseModal.telegramPostUrl || `https://t.me/${selectedCaseModal.telegramChannel || 'seeraai_ethio'}`}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-sky-400 font-mono truncate max-w-md">
-                    {selectedCaseModal.telegramPostUrl || `https://t.me/${selectedCaseModal.telegramChannel}`}
+
+                  <a
+                    href={selectedCaseModal.telegramPostUrl || `https://t.me/${selectedCaseModal.telegramChannel || 'seeraai_ethio'}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0"
+                  >
+                    <span>{selectedCaseModal.telegramPostUrl ? 'Telegram irratti Bani' : 'Channel @seeraai_ethio'}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-mono uppercase font-bold text-emerald-400">
+                      Madda Seeraa Mirkanaa&apos;e (Official Judicial Publication)
+                    </div>
+                    <div className="text-xs text-slate-200 font-medium">
+                      {selectedCaseModal.courtName.om} • {selectedCaseModal.volumeLabel}
+                      {selectedCaseModal.pdfPages ? ` • PDF ${selectedCaseModal.pdfPages}` : ''}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {selectedCaseModal.courtJurisdiction === 'oromia'
+                        ? 'Aangoo Dirqisiisaa: Labsii Manneen Murtii Oromiyaa Lakk. 216/2011 Kwt. 29(1) jalatti kan maxxanfame.'
+                        : 'Baafata Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa.'}
+                    </div>
                   </div>
                 </div>
-
-                <a
-                  href={selectedCaseModal.telegramPostUrl || `https://t.me/${selectedCaseModal.telegramChannel}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0"
-                >
-                  <span>{selectedCaseModal.telegramPostUrl ? 'Telegram irratti Bani' : 'Channel @seeraai_ethio'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
+              )}
             </div>
 
             {/* Modal Footer Actions */}
@@ -705,11 +911,11 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
 
                 <button
                   type="button"
-                  onClick={() => handleDownloadTxt(selectedCaseModal)}
+                  onClick={() => handleDownloadTxt(selectedCaseModal, undefined, fullTextData)}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Buufadhu (.txt)</span>
+                  <span>{fullTextData ? 'Buufadhu Murtii Guutuu (.txt)' : 'Buufadhu (.txt)'}</span>
                 </button>
               </div>
 

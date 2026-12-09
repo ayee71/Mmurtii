@@ -39,9 +39,15 @@ import { extractDocumentPreservingLanguage } from '../services/documentExtractio
 
 interface CassationMasterPortalProps {
   currentLang: Language;
+  onOpenFullDecision?: (fileNumber: string, fallbackCase: MasterIndexCase & { category: string }) => void;
+  onOpenStatute?: (statuteQuery: string, preferredFileNumber?: string) => void;
 }
 
-export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({ currentLang }) => {
+export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
+  currentLang,
+  onOpenFullDecision,
+  onOpenStatute,
+}) => {
   const { isReadingMode } = useReadingMode();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
@@ -918,9 +924,23 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({ cu
                                 ተ.ቁ #{item.case.tartiiba}
                               </span>
                             )}
-                            <span className="bg-indigo-600 text-white text-[10px] font-black px-3.5 py-1.5 rounded-full uppercase tracking-tight shadow-md">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (onOpenFullDecision) {
+                                  onOpenFullDecision(item.case.lakk_galmee, {
+                                    ...item.case,
+                                    category: item.category,
+                                  });
+                                } else {
+                                  toggleCaseExpand(caseKey);
+                                }
+                              }}
+                              className="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-black px-3.5 py-1.5 rounded-full uppercase tracking-tight shadow-md cursor-pointer transition-colors"
+                              title="Murtii guutuu kallattiin bani"
+                            >
                               መዝገብ ቁጥር {highlightText(item.case.lakk_galmee)}
-                            </span>
+                            </button>
                             <span className="bg-slate-800 text-slate-300 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                               {item.category}
                             </span>
@@ -986,15 +1006,31 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({ cu
                           </p>
                         </div>
 
-                        {/* Statutory References (always or when expanded) */}
-                        {isExpanded && item.case.seera_caqasame && (
-                          <div className="p-4 rounded-2xl bg-indigo-950/20 border border-indigo-500/20 animate-in fade-in">
-                            <h5 className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-1">
-                              {currentLang === 'om' ? 'Tumaalee Seeraa Caqasaman (Statutory Provisions):' : 'የተጠቀሱ ሕጎች እና አንቀጾች፡'}
+                        {/* Statutory References (always clickable pill + detailed box when expanded) */}
+                        {item.case.seera_caqasame && (
+                          <div className={isExpanded ? 'p-4 rounded-2xl bg-indigo-950/20 border border-indigo-500/20 animate-in fade-in' : 'flex flex-wrap items-center gap-2'}>
+                            <h5 className={`text-[10px] font-bold text-indigo-400 uppercase tracking-wider ${isExpanded ? 'mb-1.5' : ''}`}>
+                              {currentLang === 'om' ? 'Seera Caqasame:' : 'የተጠቀሱ ሕጎች፡'}
                             </h5>
-                            <p className="text-indigo-200 text-xs sm:text-sm font-mono font-bold">
-                              {highlightText(item.case.seera_caqasame)}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (onOpenStatute) {
+                                  onOpenStatute(item.case.seera_caqasame, item.case.lakk_galmee);
+                                } else if (onOpenFullDecision) {
+                                  onOpenFullDecision(item.case.lakk_galmee, {
+                                    ...item.case,
+                                    category: item.category,
+                                  });
+                                } else {
+                                  toggleCaseExpand(caseKey);
+                                }
+                              }}
+                              className="text-left px-3 py-1 rounded-xl bg-indigo-950/60 hover:bg-indigo-900/70 border border-indigo-500/30 hover:border-amber-400 text-indigo-200 hover:text-amber-300 text-xs font-mono font-bold cursor-pointer transition-all"
+                              title="Tumaa seeraa kanaa fi murtiilee guutuu bani"
+                            >
+                              ⚖️ {highlightText(item.case.seera_caqasame)}
+                            </button>
                           </div>
                         )}
 
@@ -1003,10 +1039,25 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({ cu
                           <span className="text-[10px] font-mono text-slate-500 font-bold uppercase tracking-wider">
                             📅 {item.case.guyyaa_murtii}
                           </span>
-                          <div className="flex items-center gap-2 w-full sm:w-auto">
+                          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            {onOpenFullDecision && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenFullDecision(item.case.lakk_galmee, {
+                                    ...item.case,
+                                    category: item.category,
+                                  })
+                                }
+                                className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                              >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>{currentLang === 'om' ? 'Murtii Guutuu Bani' : 'ሙሉ ውሳኔ ክፈት'}</span>
+                              </button>
+                            )}
                             <button 
                               onClick={() => setAiInsightItem(item)}
-                              className="w-full sm:w-auto bg-slate-800 hover:bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm"
+                              className="w-full sm:w-auto bg-slate-800 hover:bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                             >
                               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                               <span>Elite Legal AI Insight</span>

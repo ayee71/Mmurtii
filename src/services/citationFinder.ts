@@ -1,5 +1,28 @@
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
 import { Language } from '../i18n/translations';
+
+function buildAllClientPrecedents(): CassationPrecedent[] {
+  const mappedOromia: CassationPrecedent[] = OROMIA_CASSATION_VOL_7_TO_11.map((rec) => ({
+    id: rec.id,
+    courtJurisdiction: 'oromia',
+    courtName: {
+      om: `Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa (Jildii ${rec.volume})`,
+      am: `የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት (ቅጽ ${rec.volume})`,
+      en: `Oromia Supreme Court Cassation Division (Vol. ${rec.volume})`,
+    },
+    volume: rec.volume,
+    fileNumber: rec.fileNumber,
+    yearEC: rec.yearEC,
+    yearGC: rec.yearGC,
+    category: rec.category === 'land' ? 'property' : rec.category,
+    parties: { om: rec.partiesSummary, am: rec.partiesSummary, en: rec.partiesSummary },
+    legalIssue: { om: rec.legalIssueSummary, am: rec.legalIssueSummary, en: rec.legalIssueSummary },
+    bindingPrinciple: { om: rec.holdingOrRule, am: rec.holdingOrRule, en: rec.holdingOrRule },
+    statutoryProvisions: rec.statutoryProvisions,
+  }));
+  return [...CASSATION_PRECEDENTS_DATA, ...mappedOromia];
+}
 
 export interface DetectedCitation {
   id: string;
@@ -26,23 +49,31 @@ export function scanDocumentCitations(content: string): DetectedCitation[] {
 
   const detected: DetectedCitation[] = [];
   const addedKeys = new Set<string>();
+  const allPrecedents = buildAllClientPrecedents();
 
-  // 1. Scan for specific Cassation Precedents by File Number
-  for (const precedent of CASSATION_PRECEDENTS_DATA) {
+  // 1. Scan for specific Cassation Precedents by File Number (Federal + MMWO Vol 7-11)
+  for (const precedent of allPrecedents) {
     const fileNum = precedent.fileNumber;
     const fileRegex = new RegExp(`\\b${fileNum}\\b`, 'g');
     if (fileRegex.test(content)) {
       const key = `cassation-${fileNum}`;
       if (!addedKeys.has(key)) {
         addedKeys.add(key);
+        const isOromia = precedent.courtJurisdiction === 'oromia';
         detected.push({
           id: key,
           raw: `Lakk. Galmee ${fileNum}`,
           category: 'cassation',
           title: {
-            om: `Murtii Dhaddacha Ijoo Lakk. Galmee ${fileNum}`,
-            am: `የሰበር ውሳኔ መዝገብ ቁጥር ${fileNum}`,
-            en: `Federal Supreme Court Cassation File ${fileNum}`,
+            om: isOromia
+              ? `Murtii Dhaddacha Ijibbaataa Oromiyaa Lakk. ${fileNum}`
+              : `Murtii Dhaddacha Ijoo Lakk. Galmee ${fileNum}`,
+            am: isOromia
+              ? `የኦሮሚያ ሰበር ውሳኔ መዝገብ ቁጥር ${fileNum}`
+              : `የሰበር ውሳኔ መዝገብ ቁጥር ${fileNum}`,
+            en: isOromia
+              ? `Oromia Supreme Court Cassation File ${fileNum}`
+              : `Federal Supreme Court Cassation File ${fileNum}`,
           },
           articleOrSection: precedent.volume ? `Jildii ${precedent.volume}` : undefined,
           lawContext: {
@@ -142,8 +173,8 @@ export function scanDocumentCitations(content: string): DetectedCitation[] {
       const key = `proc-${pat.procNum}`;
       if (!addedKeys.has(key)) {
         addedKeys.add(key);
-        // Find matching precedents in database referencing this law
-        const matched = CASSATION_PRECEDENTS_DATA.filter((p) => {
+        // Find matching precedents in database (Federal + MMWO Vol 7-11) referencing this law
+        const matched = allPrecedents.filter((p) => {
           const lowerSummary = (
             p.bindingPrinciple.en +
             ' ' +
@@ -227,7 +258,8 @@ export function scanDocumentCitations(content: string): DetectedCitation[] {
         };
       }
 
-      const matched = CASSATION_PRECEDENTS_DATA.filter((p) => {
+      const artBoundaryRegex = new RegExp(`(?:^|\\D)${artNum}(?:$|\\D)`);
+      const matched = allPrecedents.filter((p) => {
         const fullTxt =
           p.bindingPrinciple.en +
           ' ' +
@@ -236,7 +268,7 @@ export function scanDocumentCitations(content: string): DetectedCitation[] {
           p.bindingPrinciple.om +
           ' ' +
           (p.statutoryProvisions || []).join(' ');
-        return fullTxt.includes(artNum);
+        return artBoundaryRegex.test(fullTxt);
       });
 
       detected.push({

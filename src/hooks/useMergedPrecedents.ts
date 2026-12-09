@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
 import { MASTER_FILES } from '../data/telegramMasterArchive';
 import { retrieveStoredTelegramLegalDocs } from '../services/telegramLegalService';
 
@@ -75,6 +76,39 @@ export const useMergedPrecedents = () => {
     fetchTelegramDocs();
   }, []);
 
+  const mappedOromiaVol7To11 = useMemo<CassationPrecedent[]>(() => {
+    return OROMIA_CASSATION_VOL_7_TO_11.map((rec) => ({
+      id: rec.id,
+      courtJurisdiction: 'oromia',
+      courtName: {
+        om: `Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa (Jildii ${rec.volume}, ${rec.pdfPages})`,
+        am: `የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት (ቅጽ ${rec.volume}, ${rec.pdfPages})`,
+        en: `Oromia Supreme Court Cassation Division (Vol. ${rec.volume}, ${rec.pdfPages})`,
+      },
+      volume: rec.volume,
+      fileNumber: rec.fileNumber,
+      yearEC: rec.yearEC,
+      yearGC: rec.yearGC,
+      category: rec.category === 'land' ? 'property' : rec.category,
+      parties: {
+        om: rec.partiesSummary,
+        am: rec.partiesSummary,
+        en: rec.partiesSummary,
+      },
+      legalIssue: {
+        om: rec.legalIssueSummary,
+        am: rec.legalIssueSummary,
+        en: rec.legalIssueSummary,
+      },
+      bindingPrinciple: {
+        om: rec.holdingOrRule,
+        am: rec.holdingOrRule,
+        en: rec.holdingOrRule,
+      },
+      statutoryProvisions: rec.statutoryProvisions,
+    }));
+  }, []);
+
   const mappedMasterFiles = useMemo<CassationPrecedent[]>(() => {
     return MASTER_FILES.map(f => ({
       id: f.id,
@@ -109,8 +143,13 @@ export const useMergedPrecedents = () => {
   }, []);
 
   const allPrecedents = useMemo(() => {
-    return [...CASSATION_PRECEDENTS_DATA, ...mappedMasterFiles, ...harvestedTelegramDocs];
-  }, [mappedMasterFiles, harvestedTelegramDocs]);
+    return [
+      ...CASSATION_PRECEDENTS_DATA,
+      ...mappedOromiaVol7To11,
+      ...mappedMasterFiles,
+      ...harvestedTelegramDocs,
+    ];
+  }, [mappedOromiaVol7To11, mappedMasterFiles, harvestedTelegramDocs]);
 
   return { allPrecedents, isLoadingTelegram };
 };

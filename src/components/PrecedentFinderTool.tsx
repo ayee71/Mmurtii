@@ -308,6 +308,7 @@ interface PrecedentFinderToolProps {
   currentLang: Language;
   precedents?: CassationPrecedent[];
   onNavigateToRuling?: (fileNumber: string) => void;
+  onOpenStatute?: (statuteQuery: string, preferredFileNumber?: string) => void;
   onSendToExplain?: (query: string) => void;
 }
 
@@ -315,6 +316,7 @@ export const PrecedentFinderTool: React.FC<PrecedentFinderToolProps> = ({
   currentLang,
   precedents,
   onNavigateToRuling,
+  onOpenStatute,
   onSendToExplain,
 }) => {
   const sourcePrecedents = precedents || CASSATION_PRECEDENTS_DATA;
@@ -741,9 +743,14 @@ Keeyyattoota Seeraa: ${c.statutoryProvisions.join(', ')}
                         {isOromia ? '🔴 Oromiyaa Cassation' : '🟢 Federal Cassation'}
                       </span>
 
-                      <span className="text-xs px-3 py-1 rounded-xl bg-amber-500 text-slate-950 font-mono font-bold shadow-xs">
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToRuling?.(c.fileNumber)}
+                        className="text-xs px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold shadow-xs cursor-pointer transition-colors"
+                        title="Murtii guutuu kallattiin bani"
+                      >
                         Lakk. Galmee: {c.fileNumber}
-                      </span>
+                      </button>
 
                       <span className="text-xs px-2.5 py-1 rounded-xl bg-slate-950 text-amber-300 font-mono font-bold border border-slate-800">
                         Jildii {c.volume}
@@ -856,12 +863,19 @@ Keeyyattoota Seeraa: ${c.statutoryProvisions.join(', ')}
                     <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400">
                       <span className="font-semibold text-slate-500">Tumaalee Seeraa:</span>
                       {c.statutoryProvisions.map((prov, idx) => (
-                        <span
+                        <button
                           key={idx}
-                          className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-amber-300 font-mono text-[10px]"
+                          type="button"
+                          onClick={() =>
+                            onOpenStatute
+                              ? onOpenStatute(prov, c.fileNumber)
+                              : onNavigateToRuling?.(c.fileNumber)
+                          }
+                          className="px-2 py-0.5 rounded-md bg-slate-950 hover:bg-emerald-950/60 border border-slate-800 hover:border-emerald-400 text-amber-300 hover:text-emerald-300 font-mono text-[10px] cursor-pointer transition-colors"
+                          title="Seera kanaa fi murtii guutuu bani"
                         >
-                          {prov}
-                        </span>
+                          ⚖️ {prov}
+                        </button>
                       ))}
                     </div>
 

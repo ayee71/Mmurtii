@@ -26,6 +26,10 @@ import { CASSATION_VOL_1_TO_25_DATA } from './src/data/cassationVol1To25Data';
 import { BINDING_STATUTORY_INTERPRETATIONS_DB } from './src/data/statutoryInterpretationsData';
 import { COMPACT_PRECEDENTS_DATA } from './src/data/compactPrecedents';
 import { MASTER_FILES, findRelevantTelegramPrecedents } from './src/data/telegramMasterArchive';
+import {
+  getOromiaVol7To11FullText,
+  searchOromiaVol7To11Decisions,
+} from './src/server/legal/oromiaVol7To11FullTextService';
 import { getAiTerminologyConsistencyPrompt } from './src/services/legalTerminologyService';
 import { buildFoundationalGlossaryPromptBlock } from './src/shared/foundationalLegalGlossary';
 import { extractTrilingualSeparatedVersions } from './src/shared/trilingualParser';
@@ -2620,6 +2624,32 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
     }
   }
 
+  // 3b. Match from MMWO Oromia Supreme Court Cassation Vol 7-11 (148 Binding Decisions)
+  try {
+    const mmwoHits = searchOromiaVol7To11Decisions(combinedQuery, 4);
+    for (const mh of mmwoHits) {
+      const rec = mh.record;
+      if (isOffTopicForTortDeathQuery(combinedQuery, `${rec.fileNumber} ${rec.partiesSummary} ${rec.legalIssueSummary} ${rec.holdingOrRule}`)) {
+        continue;
+      }
+      const fnKey = `fn_${rec.fileNumber}`;
+      if (!scoredSnippets.some((s) => s.key === fnKey)) {
+        scoredSnippets.push({
+          key: fnKey,
+          score: mh.score,
+          snippet: `🏛️ MURTII DHADDACHA IJIBBAATAA OROMIYAA (MMWO Jildii ${rec.volume} — Galmee Lakk. ${rec.fileNumber}):
+• Mana Murtii & Madda: Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa (Labsii 216/2011 Kwt. 29(1)) | PDF ${rec.pdfPages}
+• Guyyaa Murtii: ${rec.decisionDate} (${rec.yearGC} G.C.)
+• Falmitoota: ${rec.partiesSummary}
+• Jechoota Wal-siman: ${mh.matchedTerms.slice(0, 6).join(', ')}
+• Qabxii Ijoo & Qajeeltoo: ${rec.holdingOrRule}${rec.kutaa3OcrPrinciple ? `\n• Baafata Hiikoo Seeraa (OCR): ${rec.kutaa3OcrPrinciple}` : ''}
+• Kutaa Murtii Guutuu (Passage): ${mh.bestPassage}
+• Wabii Seeraa: ${rec.statutoryProvisions.join(', ') || 'Labsii Manneen Murtii Oromiyaa 216/2011 Kwt. 29(1)'}`,
+        });
+      }
+    }
+  } catch {}
+
   // 4. Match from curated Telegram Cassation Master Archive
   try {
     const archiveMatches = findRelevantTelegramPrecedents(combinedQuery, 4);
@@ -2660,7 +2690,7 @@ function retrieveAuthoritativeLegalGrounding(prompt: string, context?: string): 
   if (scoredSnippets.length === 0) return '';
 
   scoredSnippets.sort((a, b) => b.score - a.score);
-  const topSnippets = scoredSnippets.slice(0, 7).map((s) => s.snippet);
+  const topSnippets = scoredSnippets.slice(0, 8).map((s) => s.snippet);
 
   return `\n\n════════════════════════════════════════════════════════════
 AUTHENTIC ETHIOPIAN & OROMIA STATUTORY & PRECEDENT GROUND TRUTH:
@@ -6901,6 +6931,44 @@ function scanTextForLegalCitations(inputText: string, targetLang: string = 'om',
     }
   }
 
+  // 4b. Scan Oromia Supreme Court Cassation Vol 7-11 (148 Decisions)
+  try {
+    const mmwoMatches = searchOromiaVol7To11Decisions(inputText, 4);
+    const mmwoCatMap: Record<string, string> = {
+      procedure: 'procedure_evidence',
+      civil: 'civil_contract',
+      contract: 'civil_contract',
+      labor: 'labor',
+      land: 'property_land',
+      commercial: 'commercial_tax',
+      family: 'family',
+      criminal: 'criminal',
+      administrative: 'procedure_evidence',
+    };
+    for (const mh of mmwoMatches) {
+      const rec = mh.record;
+      registerSuggestion(
+        {
+          id: rec.id,
+          lawTitle: `MMWO Dhaddacha Ijibbaataa Galmee Lakk. ${rec.fileNumber}`,
+          proclamationNumber: `MMWO Jildii ${rec.volume}`,
+          articleNumber: rec.statutoryProvisions.join(', ') || 'Labsii 216/2011 Kwt. 29(1)',
+          category: mmwoCatMap[rec.category] || 'procedure_evidence',
+          jurisdiction: 'oromia',
+          badgeEmoji: '⚖️',
+          title: `MMWO Ijibbaataa (Jildii ${rec.volume}): ${rec.legalIssueSummary}`,
+          summary: `${rec.holdingOrRule}${mh.bestPassage ? ` — (${mh.bestPassage.slice(0, 180)}...)` : ''}`,
+          insertText: `Bu'uura Murtii Dhaddacha Ijibbaataa Oromiyaa (MMWO) Jildii ${rec.volume}ffaa Galmee Lakk. ${rec.fileNumber} tiin`,
+          cassationRef: `MMWO Galmee Lakk. ${rec.fileNumber} (Jildii ${rec.volume}, ${rec.pdfPages})`,
+          matchedKeyword: mh.matchedTerms[0] || rec.fileNumber,
+          matchedTerms: mh.matchedTerms.slice(0, 6),
+          relevanceScore: mh.score,
+        },
+        `cass:${rec.fileNumber}`
+      );
+    }
+  } catch {}
+
   // 5. Scan curated Telegram Master Archive precedents
   try {
     const tgMatches = findRelevantTelegramPrecedents(inputText, 4);
@@ -7041,6 +7109,24 @@ app.post('/api/legal/suggest-citations', async (req: Request, res: Response) => 
   }
 });
 
+// 4c. On-demand full judgment text endpoint for MMWO Vol 7-11 (148 Oromia Cassation decisions)
+app.get('/api/cassation/mmwo-vol7-11/:fileNumber', (req: Request, res: Response) => {
+  try {
+    const fileNumber = String(req.params.fileNumber || '').trim();
+    const found = getOromiaVol7To11FullText(fileNumber);
+    if (!found) {
+      return res.status(404).json({ ok: false, error: 'Murtii MMWO kun hin argamne.' });
+    }
+    return res.json({
+      ok: true,
+      record: found.record,
+      sections: found.sections,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to read MMWO decision' });
+  }
+});
+
 // 5. Telegram Archive & Cassation Legal Assistant Endpoint
 app.post('/api/gemini/archive-assistant', aiLimiter, async (req: Request, res: Response) => {
   try {
@@ -7072,6 +7158,21 @@ app.post('/api/gemini/archive-assistant', aiLimiter, async (req: Request, res: R
     if (contextPrecedents && typeof contextPrecedents === 'string') {
       contextPrompt += (contextPrompt ? '\n\n' : '') + `Precedents & Cassation Context:\n${contextPrecedents}`;
     }
+
+    // Server-side MMWO Vol 7-11 grounding enrichment (ensures full decision passages are available)
+    try {
+      const mmwoServerHits = searchOromiaVol7To11Decisions(queryText, 4);
+      const extraMmwo = mmwoServerHits.filter((mh) => !contextPrompt.includes(mh.record.fileNumber));
+      if (extraMmwo.length > 0) {
+        const mmwoBlock = extraMmwo
+          .map(
+            (mh) =>
+              `- MMWO Oromia Cassation Jildii ${mh.record.volume} — Galmee Lakk. ${mh.record.fileNumber} (Guyyaa ${mh.record.decisionDate}, ${mh.record.pdfPages}):\n  Parties: ${mh.record.partiesSummary}\n  Holding: ${mh.record.holdingOrRule}\n  Passage: ${mh.bestPassage}\n  Statutes: ${mh.record.statutoryProvisions.join(', ') || 'Labsii 216/2011 Kwt. 29(1)'}`
+          )
+          .join('\n\n');
+        contextPrompt += (contextPrompt ? '\n\n' : '') + `Relevant Oromia Supreme Court Cassation (MMWO Vol 7-11) Decisions:\n${mmwoBlock}`;
+      }
+    } catch {}
 
     // High-Fidelity Local Gemini Legal Archive Engine
     const baseSystemInstruction = `You are the lead Legal Research AI Advisor for SEERAAI PRO, an authoritative resource on Ethiopian and Oromia law.

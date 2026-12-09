@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { Language, translations } from '../i18n/translations';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent, ALL_CASSATION_VOLUMES } from '../data/cassationPrecedents';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
+import { fetchOromiaVol7To11FullText, ClientOromiaFullText } from '../services/oromiaVol7To11ClientText';
 import { PdfExportModal } from '../components/PdfExportModal';
 import { AnnotationTool } from '../components/AnnotationTool';
 import { HighlightText } from '../components/HighlightText';
@@ -20,6 +22,13 @@ const CassationMasterPortal = safeLazy(() => import('../components/CassationMast
 const CassationIndexImporter = safeLazy(() => import('../components/CassationIndexImporter'), 'CassationIndexImporter');
 const UnifiedCassationMasterHub = safeLazy(() => import('../components/UnifiedCassationMasterHub'), 'UnifiedCassationMasterHub');
 import type { UnifiedCassationCase } from '../services/unifiedCassationService';
+import {
+  FullCassationDecisionModal,
+  type DirectCassationTarget,
+  type MasterIndexFallbackCase,
+} from '../components/FullCassationDecisionModal';
+import type { BindingStatutoryInterpretation } from '../data/statutoryInterpretationsData';
+import { normalizeCassationFileNumber } from '../services/cassationDirectLookup';
 import { MASTER_FILES, MasterLegalFile } from '../data/telegramMasterArchive';
 import { retrieveStoredTelegramLegalDocs, ParsedTelegramLegalContent } from '../services/telegramLegalService';
 import { analyticsService } from '../services/analytics';
@@ -121,6 +130,13 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
   const [notesRevision, setNotesRevision] = useState(0);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [mmwoFullTextModal, setMmwoFullTextModal] = useState<{
+    caseItem: CassationPrecedent;
+    loading: boolean;
+    error?: string;
+    data?: ClientOromiaFullText | null;
+  } | null>(null);
+  const [directModalTarget, setDirectModalTarget] = useState<DirectCassationTarget | null>(null);
 
   const { user, profile, authClaims } = useAuth();
   const resolvedInstitutionId =
@@ -399,10 +415,44 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
     }));
   }, []);
 
+  // Map MMWO Vol 7-11 (148 Oromia Supreme Court Cassation Decisions) to CassationPrecedent
+  const mappedOromiaVol7To11 = useMemo<CassationPrecedent[]>(() => {
+    return OROMIA_CASSATION_VOL_7_TO_11.map((rec) => ({
+      id: rec.id,
+      courtJurisdiction: 'oromia',
+      courtName: {
+        om: `Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa (Jildii ${rec.volume})`,
+        am: `የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት (ቅጽ ${rec.volume})`,
+        en: `Oromia Supreme Court Cassation Division (Vol. ${rec.volume})`,
+      },
+      volume: rec.volume,
+      fileNumber: rec.fileNumber,
+      yearEC: rec.yearEC,
+      yearGC: rec.yearGC,
+      category: rec.category === 'land' ? 'property' : rec.category,
+      parties: {
+        om: rec.partiesSummary,
+        am: rec.partiesSummary,
+        en: rec.partiesSummary,
+      },
+      legalIssue: {
+        om: rec.legalIssueSummary,
+        am: rec.legalIssueSummary,
+        en: rec.legalIssueSummary,
+      },
+      bindingPrinciple: {
+        om: rec.holdingOrRule,
+        am: rec.holdingOrRule,
+        en: rec.holdingOrRule,
+      },
+      statutoryProvisions: rec.statutoryProvisions,
+    }));
+  }, []);
+
   // Merge everything into a single unified database
   const allPrecedents = useMemo(() => {
-    return [...CASSATION_PRECEDENTS_DATA, ...mappedMasterFiles, ...harvestedTelegramDocs];
-  }, [mappedMasterFiles, harvestedTelegramDocs]);
+    return [...CASSATION_PRECEDENTS_DATA, ...mappedOromiaVol7To11, ...mappedMasterFiles, ...harvestedTelegramDocs];
+  }, [mappedOromiaVol7To11, mappedMasterFiles, harvestedTelegramDocs]);
 
   // D3 Visual Citation Map state
   const [selectedRulingForMap, setSelectedRulingForMap] = useState<CassationPrecedent | null>(
@@ -834,8 +884,35 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
     }
   };
 
+  const handleOpenMmwoFullText = (c: CassationPrecedent) => {
+    trackPrecedentInteraction(c.id, 'deep_link');
+    setMmwoFullTextModal({ caseItem: c, loading: true, data: null });
+    fetchOromiaVol7To11FullText(c.fileNumber)
+      .then((res) => {
+        if (!res) {
+          setMmwoFullTextModal({
+            caseItem: c,
+            loading: false,
+            error: 'Murtii guutuu faayila archive keessatti hin argamne.',
+            data: null,
+          });
+        } else {
+          setMmwoFullTextModal({ caseItem: c, loading: false, data: res });
+        }
+      })
+      .catch(() => {
+        setMmwoFullTextModal({
+          caseItem: c,
+          loading: false,
+          error: 'Murtii guutuu fe\'uu irratti dogoggorri uumameera.',
+          data: null,
+        });
+      });
+  };
+
   const renderPrecedentCard = (c: CassationPrecedent) => {
-    const isOromia = c.courtJurisdiction === 'oromia' || c.id.startsWith('oromia_');
+    const isOromia = c.courtJurisdiction === 'oromia' || c.id.startsWith('oromia_') || c.id.startsWith('mmwo_');
+    const isMmwoVol7To11 = c.id.startsWith('mmwo_');
     const isSelectedInMap = selectedRulingForMap?.fileNumber === c.fileNumber;
     const isDeepLinked = Boolean(initialCaseId && (c.id === initialCaseId || c.fileNumber === initialCaseId));
 
@@ -875,9 +952,20 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
               </span>
             )}
 
-            <span className="text-xs px-3 py-1 rounded-xl bg-amber-500 text-slate-950 font-mono font-bold shadow-xs">
+            <button
+              type="button"
+              onClick={() =>
+                setDirectModalTarget({
+                  mode: 'case',
+                  fileNumber: c.fileNumber,
+                  fallbackPrecedent: c,
+                })
+              }
+              className="text-xs px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold shadow-xs cursor-pointer transition-colors"
+              title="Murtii guutuu kallattiin bani"
+            >
               Lakk. Galmee: <HighlightText text={c.fileNumber} query={searchQuery} />
-            </span>
+            </button>
 
             <span className="text-xs px-2.5 py-1 rounded-xl bg-slate-950 text-amber-300 font-mono font-bold border border-slate-800">
               Jildii {c.volume} (Vol. {c.volume})
@@ -1003,6 +1091,17 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
             >
               <span>📥 PDF</span>
             </button>
+
+            {isMmwoVol7To11 && (
+              <button
+                type="button"
+                onClick={() => handleOpenMmwoFullText(c)}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/40 transition-all cursor-pointer flex items-center gap-1.5"
+                title="Murtii Guutuu Mana Murtii Dubbisi"
+              >
+                <span>📜 Murtii Guutuu</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1061,13 +1160,15 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
               <button
                 key={idx}
                 type="button"
-                onClick={() => {
-                  setSearchQuery(prov);
-                  if (onQueryChange) onQueryChange(prov);
-                  window.scrollTo({ top: 300, behavior: 'smooth' });
-                }}
-                className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 hover:border-amber-400 text-amber-300 hover:text-amber-200 font-mono text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-2xs"
-                title="Tumaa seeraa kanaan barbaadi"
+                onClick={() =>
+                  setDirectModalTarget({
+                    mode: 'statute',
+                    statuteQuery: prov,
+                    preferredFileNumber: c.fileNumber,
+                  })
+                }
+                className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 hover:border-emerald-400 text-amber-300 hover:text-emerald-300 font-mono text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-2xs"
+                title="Tumaa seeraa kanaa fi murtii guutuu kallattiin bani"
               >
                 <span>⚖️</span>
                 <span>
@@ -1107,7 +1208,7 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
   };
 
   const getCaseFormattedContent = (c: CassationPrecedent) => {
-    const isOromia = c.courtJurisdiction === 'oromia' || c.id.startsWith('oromia_');
+    const isOromia = c.courtJurisdiction === 'oromia' || c.id.startsWith('oromia_') || c.id.startsWith('mmwo_');
     const courtTitleOm = isOromia ? 'MANA MURTII WALIIGALAA OROMIYAA DHADDACHA IJIBBAATAA' : 'MANA MURTII WALIIGALAA FEDERAALAA DHADDACHA IJIBBAATAA';
     const courtTitleAm = isOromia ? 'የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት' : 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት';
     const courtTitleEn = isOromia ? 'OROMIA SUPREME COURT CASSATION DIVISION' : 'FEDERAL SUPREME COURT CASSATION DIVISION';
@@ -1488,7 +1589,7 @@ ${c.statutoryProvisions.join(', ')}`;
                 : 'All-in-One Master Hub'}
             </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${activeMainTab === 'unifiedHub' ? 'bg-slate-950 text-amber-300' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}`}>
-              800+ MURTIILEEN
+              {allPrecedents.length + 742}+ MURTIILEEN
             </span>
           </button>
 
@@ -1616,7 +1717,7 @@ ${c.statutoryProvisions.join(', ')}`;
       </div>
 
       {activeMainTab === 'unifiedHub' ? (
-        <Suspense fallback={<div className="p-12 text-center text-xs text-amber-300 font-mono animate-pulse">Loading All-in-One Master Cassation Hub (800+ Precedents)...</div>}>
+        <Suspense fallback={<div className="p-12 text-center text-xs text-amber-300 font-mono animate-pulse">Loading All-in-One Master Cassation Hub ({allPrecedents.length + 742}+ Precedents)...</div>}>
           <UnifiedCassationMasterHub
             currentLang={currentLang}
             onSendToExplain={onSendToExplain}
@@ -1625,6 +1726,13 @@ ${c.statutoryProvisions.join(', ')}`;
                 onSendToExplain(`Xiinxala Galmee Murtii Dhaddacha Ijibbaataa Galmee Lakk. ${c.fileNumber} (${c.volumeLabel}): ${c.bindingPrinciple.om}`);
               }
             }}
+            onOpenStatute={(statuteQuery: string, preferredFileNumber?: string) =>
+              setDirectModalTarget({
+                mode: 'statute',
+                statuteQuery,
+                preferredFileNumber,
+              })
+            }
           />
         </Suspense>
       ) : activeMainTab === 'importer' ? (
@@ -1633,7 +1741,23 @@ ${c.statutoryProvisions.join(', ')}`;
         </Suspense>
       ) : activeMainTab === 'masterIndex' ? (
         <Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Cassation Master Index (Vol 1-25)...</div>}>
-          <CassationMasterPortal currentLang={currentLang} />
+          <CassationMasterPortal
+            currentLang={currentLang}
+            onOpenFullDecision={(fileNumber: string, fallbackCase: MasterIndexFallbackCase) =>
+              setDirectModalTarget({
+                mode: 'case',
+                fileNumber: normalizeCassationFileNumber(fileNumber) || fileNumber,
+                fallbackMasterCase: fallbackCase,
+              })
+            }
+            onOpenStatute={(statuteQuery: string, preferredFileNumber?: string) =>
+              setDirectModalTarget({
+                mode: 'statute',
+                statuteQuery,
+                preferredFileNumber,
+              })
+            }
+          />
         </Suspense>
       ) : activeMainTab === 'telegramArchive' ? (
         <Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Telegram Archive...</div>}>
@@ -1645,14 +1769,19 @@ ${c.statutoryProvisions.join(', ')}`;
             currentLang={currentLang}
             precedents={allPrecedents}
             onNavigateToRuling={(fn: string) => {
-              setActiveMainTab('precedents');
-              const cleanFn = fn.replace(/[^\d]/g, '') || fn;
-              setFileNumberFilter(cleanFn);
-              setSearchQuery('');
-              setTimeout(() => {
-                handleScrollToRulingCard(cleanFn);
-              }, 120);
+              const cleanFn = normalizeCassationFileNumber(fn) || fn;
+              setDirectModalTarget({
+                mode: 'case',
+                fileNumber: cleanFn,
+              });
             }}
+            onOpenStatute={(statuteQuery: string, preferredFileNumber?: string) =>
+              setDirectModalTarget({
+                mode: 'statute',
+                statuteQuery,
+                preferredFileNumber,
+              })
+            }
             onSendToExplain={onSendToExplain}
           />
         </Suspense>
@@ -1661,14 +1790,27 @@ ${c.statutoryProvisions.join(', ')}`;
           <StatutoryInterpretationsView
             currentLang={currentLang}
             precedents={allPrecedents}
+            onOpenFullRuling={(fn: string, item: BindingStatutoryInterpretation) =>
+              setDirectModalTarget({
+                mode: 'case',
+                fileNumber: normalizeCassationFileNumber(fn) || fn,
+                statuteContext: item.statutoryProvisionInterpreted.codeOrProclamation,
+                fallbackInterpretation: item,
+              })
+            }
+            onOpenStatute={(statuteQuery: string, preferredFileNumber?: string) =>
+              setDirectModalTarget({
+                mode: 'statute',
+                statuteQuery,
+                preferredFileNumber,
+              })
+            }
             onNavigateToCassation={(fn: string) => {
-              setActiveMainTab('precedents');
-              const cleanFn = fn.replace(/[^\d]/g, '') || fn;
-              setFileNumberFilter(cleanFn);
-              setSearchQuery('');
-              setTimeout(() => {
-                handleScrollToRulingCard(cleanFn);
-              }, 120);
+              const cleanFn = normalizeCassationFileNumber(fn) || fn;
+              setDirectModalTarget({
+                mode: 'case',
+                fileNumber: cleanFn,
+              });
             }}
             onSendToExplain={onSendToExplain}
           />
@@ -1683,22 +1825,24 @@ ${c.statutoryProvisions.join(', ')}`;
               currentLang={currentLang}
               onSelectCategory={setSelectedCategory}
               onSelectArticle={(art: string) => {
-                setActiveMainTab('precedents');
-                setSearchQuery(`K. ${art}`);
-                if (onQueryChange) onQueryChange(`K. ${art}`);
-                // Scroll to search results anchor
-                setTimeout(() => {
-                  const el = document.getElementById('search-results-anchor');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                }, 100);
+                setDirectModalTarget({
+                  mode: 'statute',
+                  statuteQuery: art.startsWith('K') || art.startsWith('L') || art.startsWith('S') ? art : `K. ${art}`,
+                });
               }}
               onSelectRuling={(fileNo: string) => {
-                setActiveMainTab('precedents');
-                setFileNumberFilter(fileNo);
-                setSearchQuery('');
-                setTimeout(() => {
-                  handleScrollToRulingCard(fileNo);
-                }, 120);
+                const cleanFn = normalizeCassationFileNumber(fileNo) || fileNo;
+                setDirectModalTarget({
+                  mode: 'case',
+                  fileNumber: cleanFn,
+                });
+              }}
+              onOpenStatute={(statuteQuery: string, fileNumber?: string) => {
+                setDirectModalTarget({
+                  mode: 'statute',
+                  statuteQuery,
+                  preferredFileNumber: fileNumber,
+                });
               }}
             />
           </Suspense>
@@ -2328,6 +2472,80 @@ ${c.statutoryProvisions.join(', ')}`;
           onNoteSaved={() => setNotesRevision((prev) => prev + 1)}
         />
       )}
+
+      {mmwoFullTextModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+            <div className="p-5 border-b border-slate-800 flex items-start justify-between gap-4 bg-slate-950/70">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    MMWO Jildii {mmwoFullTextModal.caseItem.volume} • Galmee Lakk. {mmwoFullTextModal.caseItem.fileNumber}
+                  </span>
+                  {mmwoFullTextModal.data?.pdfPages && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-300">
+                      PDF {mmwoFullTextModal.data.pdfPages}
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-white">
+                  {mmwoFullTextModal.caseItem.parties.om}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMmwoFullTextModal(null)}
+                className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+              {mmwoFullTextModal.loading ? (
+                <div className="py-12 text-center text-emerald-300 font-mono">
+                  Murtii guutuu fe&apos;aa jira...
+                </div>
+              ) : mmwoFullTextModal.error ? (
+                <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/30 text-rose-300">
+                  {mmwoFullTextModal.error}
+                </div>
+              ) : mmwoFullTextModal.data ? (
+                <>
+                  {mmwoFullTextModal.data.headerText && (
+                    <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-slate-300 whitespace-pre-wrap leading-relaxed">
+                      {mmwoFullTextModal.data.headerText}
+                    </div>
+                  )}
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-slate-100 whitespace-pre-wrap leading-relaxed">
+                    {mmwoFullTextModal.data.murtiiText || mmwoFullTextModal.data.fullText}
+                  </div>
+                  {mmwoFullTextModal.data.ajajaText && (
+                    <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30 text-amber-100 whitespace-pre-wrap leading-relaxed">
+                      <div className="text-[10px] font-mono font-bold uppercase text-amber-400 mb-1">Ajaja</div>
+                      {mmwoFullTextModal.data.ajajaText}
+                    </div>
+                  )}
+                  {mmwoFullTextModal.data.dissentText && (
+                    <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 text-rose-100 whitespace-pre-wrap leading-relaxed">
+                      <div className="text-[10px] font-mono font-bold uppercase text-rose-300 mb-1">Yaada Addaa</div>
+                      {mmwoFullTextModal.data.dissentText}
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <FullCassationDecisionModal
+        target={directModalTarget}
+        currentLang={currentLang}
+        extraPrecedents={allPrecedents}
+        onClose={() => setDirectModalTarget(null)}
+        onSendToExplain={onSendToExplain}
+      />
     </div>
   );
 };

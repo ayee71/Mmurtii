@@ -18,6 +18,8 @@ import { BINDING_STATUTORY_INTERPRETATIONS_DB } from "../../data/statutoryInterp
 import { COMPACT_PRECEDENTS_DATA } from "../../data/compactPrecedents";
 import { MASTER_FILES } from "../../data/telegramMasterArchive";
 import { SDFHH_ARTICLES_DATABASE } from "../../data/sdfhhCodeDatabase";
+import { OROMIA_CASSATION_VOL_7_TO_11 } from "../../data/oromiaCassationVol7To11Index";
+import { loadOromiaVol7To11FullTextMap } from "./oromiaVol7To11FullTextService";
 import { getLocalCachedLegalSources } from "./legalSourceWorkflowService";
 import {
   getIndexVersion,
@@ -558,6 +560,68 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
     }
   }
 
+  // 3e. Oromia Supreme Court Cassation Vol 7-11 (148 Binding Decisions under Labsii 216/2011 Kwt. 29(1))
+  if (Array.isArray(OROMIA_CASSATION_VOL_7_TO_11)) {
+    const mmwoFullTextMap = loadOromiaVol7To11FullTextMap();
+    for (const rec of OROMIA_CASSATION_VOL_7_TO_11) {
+      const sec = mmwoFullTextMap.get(rec.fileNumber);
+      const bodyExcerpt = sec
+        ? `${sec.murtiiText.slice(0, 9000)}\n${sec.ajajaText.slice(0, 2000)}`.trim()
+        : "";
+      const courtNameStr = "Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa";
+      const title = `MMWO Dhaddacha Ijibbaataa Jildii ${rec.volume} — Galmee Lakk. ${rec.fileNumber} (${rec.partiesSummary})`;
+
+      staticCorpus.push({
+        id: rec.id,
+        title,
+        titleOm: `Galmee Lakk. ${rec.fileNumber} (MMWO Jildii ${rec.volume}): ${rec.legalIssueSummary.slice(0, 140)}`,
+        titleAm: `መዝገብ ${rec.fileNumber} (MMWO ቅጽ ${rec.volume}): ${rec.legalIssueSummary.slice(0, 120)}`,
+        titleEn: `Oromia Cassation Vol. ${rec.volume} File ${rec.fileNumber}: ${rec.legalIssueSummary.slice(0, 140)}`,
+        sourceType: "cassation_decision",
+        category: "Oromia Supreme Court Decisions",
+        jurisdiction: "oromia",
+        issuingInstitution: courtNameStr,
+        courtName: courtNameStr,
+        decisionNumber: rec.fileNumber,
+        volume: String(rec.volume),
+        page: rec.pdfPages,
+        dateGC: String(rec.yearGC),
+        articleNumbers: rec.statutoryProvisions || [],
+        keywords: [
+          rec.category,
+          rec.tocCategoryRaw || "",
+          rec.partiesSummary,
+          ...(rec.judges || []),
+          ...(rec.keywords || []),
+          ...(rec.statutoryProvisions || []),
+        ].filter(Boolean),
+        status: "VERIFIED",
+        authorityTier: "binding_precedent",
+        legalIssueSummary: rec.legalIssueSummary,
+        holdingOrRule: rec.holdingOrRule,
+        relevantText: [
+          `Galmee Lakk. ${rec.fileNumber} | MMWO Jildii ${rec.volume} (${rec.pdfPages}) | Guyyaa ${rec.decisionDate}`,
+          `Falmitoota: ${rec.partiesSummary}`,
+          `Qabxii Seeraa: ${rec.legalIssueSummary}`,
+          `Qajeeltoo / Murtii: ${rec.holdingOrRule}`,
+          rec.kutaa3OcrPrinciple ? `Baafata Hiikoo Seeraa (OCR): ${rec.kutaa3OcrPrinciple}` : "",
+          rec.statutoryProvisions.length > 0 ? `Wabii Seeraa: ${rec.statutoryProvisions.join(", ")}` : "",
+          bodyExcerpt,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        searchTokens: [],
+        isPublic: true,
+        sourceAuthenticityConfirmed: true,
+        officialSourceName: `MMWO Murtiilee Barsiisoo Jildii ${rec.volume} (${rec.pdfPages})`,
+        verifiedBy:
+          rec.judges && rec.judges.length > 0
+            ? `Abbootii Seeraa: ${rec.judges.join(", ")}`
+            : "Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa",
+      });
+    }
+  }
+
   // 4. Authentic Curated Telegram Archive (exclude synthetic template index entries)
   if (Array.isArray(MASTER_FILES)) {
     for (const file of MASTER_FILES) {
@@ -818,6 +882,19 @@ function evaluateCandidateRelevance(
     wordEval.substantiveHitCount === 0 &&
     sharedConcepts.length === 0 &&
     synHits < 2
+  ) {
+    return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
+  }
+
+  // 4) On long full-text judgments (such as complete MMWO Vol 7-11 rulings), require either
+  //    an exact statutory/file hit, >= 2 substantive word hits, >= 2 synonym hits, or shared domain concept + >= 1 substantive hit.
+  if (
+    source.id.startsWith("mmwo_") &&
+    wordEval.exactIdHits === 0 &&
+    queryInfo.substantiveTokens.length >= 2 &&
+    wordEval.substantiveHitCount < 2 &&
+    synHits < 2 &&
+    !(sharedConcepts.length > 0 && wordEval.substantiveHitCount >= 1)
   ) {
     return { score: 0, whyRelevant: "", matchedTerms: [], matchedPhrases: [], matchedPassages: [] };
   }

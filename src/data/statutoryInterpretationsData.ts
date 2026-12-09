@@ -807,7 +807,11 @@ export const BINDING_STATUTORY_INTERPRETATIONS_DB: BindingStatutoryInterpretatio
 function mapPrecedentCategoryToInterpretation(cat: string): InterpretationCategory {
   switch (cat) {
     case 'procedure':
+    case 'sdfhh':
       return 'civil_procedure';
+    case 'sdfy':
+      return 'criminal_procedure';
+    case 'civil':
     case 'property':
     case 'contract':
       return 'civil_code';
@@ -822,6 +826,20 @@ function mapPrecedentCategoryToInterpretation(cat: string): InterpretationCatego
     default:
       return 'other_laws';
   }
+}
+
+function extractArticleTokensFromProvisions(provisions: string[]): string[] {
+  const articles = new Set<string>();
+  for (const prov of provisions) {
+    const matches = prov.matchAll(/(?:Art\.?|Kwt\.?|K\.?|Keeyyata|Anqats|አንቀጽ)\s*([\d,\s()a-zA-Z\-fiእና]+)/gi);
+    for (const m of matches) {
+      const nums = (m[1] || '').match(/\b\d{1,4}\b/g);
+      if (nums) {
+        nums.forEach((n) => articles.add(n));
+      }
+    }
+  }
+  return Array.from(articles);
 }
 
 /**
@@ -846,15 +864,19 @@ export function getAllStatutoryInterpretations(precedents?: CassationPrecedent[]
       existingFileNumbers.add(rawNumber);
 
       const mainProvision = p.statutoryProvisions.join('; ');
+      const isOromia =
+        p.courtJurisdiction === 'oromia' ||
+        p.id.startsWith('oromia_') ||
+        p.id.startsWith('mmwo_');
       adaptedFromPrecedents.push({
         id: `stat_interp_cass_${p.fileNumber}`,
         fileNumber: `Galmee Lakk. ${p.fileNumber}`,
         volume: p.volume,
-        courtJurisdiction: p.courtJurisdiction || (p.id.startsWith('oromia_') ? 'oromia' : 'federal'),
+        courtJurisdiction: isOromia ? 'oromia' : 'federal',
         courtName: p.courtName || {
-          om: p.courtJurisdiction === 'oromia' ? 'Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa' : 'Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa',
-          am: p.courtJurisdiction === 'oromia' ? 'የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት' : 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት',
-          en: p.courtJurisdiction === 'oromia' ? 'Oromia Supreme Court Cassation Division' : 'Federal Supreme Court Cassation Division',
+          om: isOromia ? 'Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa' : 'Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa',
+          am: isOromia ? 'የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት' : 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት',
+          en: isOromia ? 'Oromia Supreme Court Cassation Division' : 'Federal Supreme Court Cassation Division',
         },
         statutoryProvisionInterpreted: {
           codeOrProclamation: mainProvision,
@@ -862,6 +884,7 @@ export function getAllStatutoryInterpretations(precedents?: CassationPrecedent[]
           am: `የሕግ ድንጋጌ፦ ${mainProvision}`,
           en: `Statutory Provision: ${mainProvision}`,
         },
+        specificArticles: extractArticleTokensFromProvisions(p.statutoryProvisions),
         legalIssue: p.legalIssue,
         bindingInterpretationGiven: p.bindingPrinciple,
         category: mapPrecedentCategoryToInterpretation(p.category),

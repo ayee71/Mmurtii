@@ -1,5 +1,7 @@
 import { MASTER_FILES, findRelevantTelegramPrecedents } from '../data/telegramMasterArchive';
 import { CASSATION_PRECEDENTS_DATA } from '../data/cassationPrecedents';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
+import { analyzeQueryTokens, scoreTextAgainstQuery } from '../shared/legalKeywordMatcher';
 import { getStoredAiOutputLanguage } from './storage';
 import { AiOutputLanguage, normalizeAiOutputLanguage } from '../shared/aiOutputLanguage';
 
@@ -76,25 +78,66 @@ export async function askArchiveAssistant(
     )
     .join('\n');
 
-  // 2. Gather context from Cassation Precedents data
-  const qLower = question.toLowerCase();
-  const matchedCassation = CASSATION_PRECEDENTS_DATA.filter((c) => {
-    return (
-      c.fileNumber.includes(qLower) ||
-      c.legalIssue.om.toLowerCase().includes(qLower) ||
-      c.bindingPrinciple.om.toLowerCase().includes(qLower) ||
-      c.statutoryProvisions.some((p) => p.toLowerCase().includes(qLower))
+  // 2. Gather context from Federal Cassation Precedents & MMWO Vol 7-11 Oromia Cassation Decisions
+  const queryTokens = analyzeQueryTokens(question);
+  const scoredFederal = CASSATION_PRECEDENTS_DATA.map((c) => {
+    const ev = scoreTextAgainstQuery(
+      queryTokens,
+      [
+        { label: 'file', text: c.fileNumber, weight: 8 },
+        { label: 'issue', text: `${c.legalIssue.om} ${c.legalIssue.am} ${c.legalIssue.en}`, weight: 4 },
+        { label: 'holding', text: `${c.bindingPrinciple.om} ${c.bindingPrinciple.am} ${c.bindingPrinciple.en}`, weight: 5 },
+        { label: 'statutes', text: c.statutoryProvisions.join(' '), weight: 4.5 },
+      ],
+      {
+        candidateDecisionNumber: c.fileNumber,
+        candidateArticleNumbers: c.statutoryProvisions,
+      }
     );
-  }).slice(0, 3);
+    return { c, ev };
+  })
+    .filter((x) => x.ev.exactIdHits > 0 || (x.ev.substantiveHitCount >= 2 && x.ev.score >= 7))
+    .sort((a, b) => b.ev.score - a.ev.score)
+    .slice(0, 3);
 
-  const cassationSummary = matchedCassation
+  const cassationSummary = scoredFederal
     .map(
-      (c) =>
-        `• Cassation File #${c.fileNumber} (Vol. ${c.volume}, Year ${c.yearEC}): Issue: ${c.legalIssue?.[resolvedLang] || c.legalIssue.om} - Holding: ${c.bindingPrinciple?.[resolvedLang] || c.bindingPrinciple.om} (Provisions: ${c.statutoryProvisions.join(', ')})`
+      ({ c }) =>
+        `• Federal Cassation File #${c.fileNumber} (Vol. ${c.volume}, Year ${c.yearEC}): Issue: ${c.legalIssue?.[resolvedLang] || c.legalIssue.om} - Holding: ${c.bindingPrinciple?.[resolvedLang] || c.bindingPrinciple.om} (Provisions: ${c.statutoryProvisions.join(', ')})`
     )
     .join('\n');
 
-  const contextPrecedents = [telegramSummary, cassationSummary].filter(Boolean).join('\n\n');
+  const scoredOromia = OROMIA_CASSATION_VOL_7_TO_11.map((rec) => {
+    const ev = scoreTextAgainstQuery(
+      queryTokens,
+      [
+        { label: 'file', text: rec.fileNumber, weight: 8 },
+        { label: 'parties', text: rec.partiesSummary, weight: 2.5 },
+        { label: 'issue', text: rec.legalIssueSummary, weight: 4.5 },
+        { label: 'holding', text: rec.holdingOrRule, weight: 5 },
+        { label: 'ocr', text: rec.kutaa3OcrPrinciple || '', weight: 4 },
+        { label: 'statutes', text: rec.statutoryProvisions.join(' '), weight: 4.5 },
+        { label: 'keywords', text: rec.keywords.join(' '), weight: 3.5 },
+      ],
+      {
+        candidateDecisionNumber: rec.fileNumber,
+        candidateArticleNumbers: rec.statutoryProvisions,
+      }
+    );
+    return { rec, ev };
+  })
+    .filter((x) => x.ev.exactIdHits > 0 || (x.ev.substantiveHitCount >= 2 && x.ev.score >= 7.5))
+    .sort((a, b) => b.ev.score - a.ev.score)
+    .slice(0, 4);
+
+  const oromiaSummary = scoredOromia
+    .map(
+      ({ rec }) =>
+        `• Oromia Supreme Court Cassation (MMWO) Jildii ${rec.volume} — Galmee Lakk. ${rec.fileNumber} (Guyyaa ${rec.decisionDate}, ${rec.pdfPages}): Parties: ${rec.partiesSummary} | Issue: ${rec.legalIssueSummary} | Holding: ${rec.holdingOrRule} | Provisions: ${rec.statutoryProvisions.join(', ')}`
+    )
+    .join('\n');
+
+  const contextPrecedents = [telegramSummary, cassationSummary, oromiaSummary].filter(Boolean).join('\n\n');
 
   // Call the server proxy endpoint which executes the local Gemini archive assistant
   const response = await fetch('/api/gemini/archive-assistant', {

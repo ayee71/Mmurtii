@@ -1,6 +1,7 @@
-import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
-import { MASTER_FILES, MasterLegalFile } from '../data/telegramMasterArchive';
-import { CASSATION_MASTER_INDEX, MasterIndexCase, MasterIndexCategory } from '../data/cassationMasterIndex';
+import { CASSATION_PRECEDENTS_DATA } from '../data/cassationPrecedents';
+import { MASTER_FILES } from '../data/telegramMasterArchive';
+import { CASSATION_MASTER_INDEX } from '../data/cassationMasterIndex';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
 import { Language } from '../i18n/translations';
 
 export interface UnifiedCassationCase {
@@ -9,6 +10,7 @@ export interface UnifiedCassationCase {
   volume: number;
   volumeLabel: string;
   pageNumber?: number;
+  pdfPages?: string;
   courtJurisdiction: 'federal' | 'oromia';
   courtName: {
     om: string;
@@ -22,6 +24,8 @@ export interface UnifiedCassationCase {
     am: string;
     en: string;
   };
+  tocCategoryRaw?: string;
+  tocCategoryIsEstimated?: boolean;
   parties: {
     om: string;
     am: string;
@@ -37,6 +41,11 @@ export interface UnifiedCassationCase {
     am: string;
     en: string;
   };
+  kutaa3OcrPrinciple?: string;
+  judges?: string[];
+  hasDissent?: boolean;
+  fullDecisionAvailable?: boolean;
+  keywords?: string[];
   statutoryProvisions: string[];
   sourceOrigin: 'federal_supreme_court' | 'oromia_supreme_court' | 'telegram_master_archive' | 'codified_precedents';
   telegramChannel: string;
@@ -48,14 +57,14 @@ export interface UnifiedCassationCase {
 // Category mapping helper
 function normalizeCategoryKey(rawCat: string): UnifiedCassationCase['category'] {
   const lower = (rawCat || '').toLowerCase();
-  if (lower.includes('አሠሪ') || lower.includes('hojjetaa') || lower.includes('labor') || lower.includes('labour')) return 'labor';
-  if (lower.includes('መሬት') || lower.includes('ንብረት') || lower.includes('lafa') || lower.includes('qabeenya') || lower.includes('land') || lower.includes('property')) return 'land';
-  if (lower.includes('ውል') || lower.includes('waliigaltee') || lower.includes('contract')) return 'contract';
-  if (lower.includes('ሥነ ሥርዓት') || lower.includes('sdfhh') || lower.includes('falmii') || lower.includes('procedure')) return 'procedure';
+  if (lower.includes('አሠሪ') || lower.includes('hojjetaa') || lower.includes('hojjataa') || lower.includes('labor') || lower.includes('labour')) return 'labor';
   if (lower.includes('ቤተሰብ') || lower.includes('ውርስ') || lower.includes('maatii') || lower.includes('dhaala') || lower.includes('family')) return 'family';
-  if (lower.includes('ንግድ') || lower.includes('ባንክ') || lower.includes('daldala') || lower.includes('baankii') || lower.includes('commercial')) return 'commercial';
+  if (lower.includes('መሬት') || lower.includes('ንብረት') || lower.includes('lafa') || lower.includes('qabeenya') || lower.includes('beenyaa') || lower.includes('jeequmsaa') || lower.includes('land') || lower.includes('property')) return 'land';
+  if (lower.includes('ውል') || lower.includes('waliigaltee') || lower.includes('liqii') || lower.includes('contract')) return 'contract';
+  if (lower.includes('ሥነ ሥርዓት') || lower.includes('sdfhh') || lower.includes('deemsa') || lower.includes('adeemsaa') || lower.includes('raawwii') || lower.includes('procedure')) return 'procedure';
+  if (lower.includes('ንግድ') || lower.includes('ባንክ') || lower.includes('daldala') || lower.includes('baankii') || lower.includes('qarshii') || lower.includes('commercial')) return 'commercial';
   if (lower.includes('ወንጀል') || lower.includes('yakka') || lower.includes('criminal')) return 'criminal';
-  if (lower.includes('አስተዳደር') || lower.includes('bulchiinsa') || lower.includes('administrative')) return 'administrative';
+  if (lower.includes('አስተዳደር') || lower.includes('bulchiinsa') || lower.includes('hayyamsiisa') || lower.includes('administrative')) return 'administrative';
   if (lower.includes('ፍትሐ') || lower.includes('siiviilii') || lower.includes('civil')) return 'civil';
   return 'other';
 }
@@ -85,8 +94,7 @@ function getCategoryLabels(cat: UnifiedCassationCase['category']): { om: string;
   }
 }
 
-// Extract numeric volume from volume string (e.g., "ቅጽ 1", "Jildii 26", "22ffaa")
-function parseVolumeNumber(val: any): number {
+function parseVolumeNumber(val: unknown): number {
   if (typeof val === 'number') return val;
   if (!val) return 1;
   const str = String(val);
@@ -94,7 +102,6 @@ function parseVolumeNumber(val: any): number {
   return match ? parseInt(match[0], 10) : 1;
 }
 
-// Return verified Telegram post URL only when an authentic post number or explicit URL exists
 function getVerifiedTelegramPostInfo(explicitUrl?: string, postNumber?: number): { postUrl?: string; postNum?: number } {
   const baseChannel = 'seeraai_ethio';
   if (explicitUrl && explicitUrl.startsWith('https://t.me/')) {
@@ -111,7 +118,7 @@ let unifiedCache: UnifiedCassationCase[] | null = null;
 
 /**
  * Compiles and enriches ALL Cassation Court Decisions across the application into a single
- * unified, authoritative master dataset.
+ * unified, authoritative master dataset (Federal Vol 1-32, Oromia MMWO Vol 7-11 + precedents, & Telegram Master Archive).
  */
 export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
   if (unifiedCache) {
@@ -120,7 +127,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
 
   const casesMap = new Map<string, UnifiedCassationCase>();
 
-  // 1. Ingest CASSATION_PRECEDENTS_DATA (Volumes 1 - 28+, Highest fidelity trilingual precedents)
+  // 1. Ingest CASSATION_PRECEDENTS_DATA (Curated Federal & Oromia trilingual precedents)
   for (const item of CASSATION_PRECEDENTS_DATA) {
     const fileNum = String(item.fileNumber || '').trim();
     if (!fileNum) continue;
@@ -138,7 +145,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
 
     const fullCitation = `Galmee Lakk. ${fileNum} (${isOromia ? 'Oromiyaa' : 'Federaala'}, Jildii ${volNum}) | ${item.parties.om}${postUrl ? ` | Madda Telegram: @seeraai_ethio (${postUrl})` : ''}`;
 
-    casesMap.set(fileNum, {
+    casesMap.set(`${isOromia ? 'or' : 'fed'}_${fileNum}`, {
       id: `prec_${item.id || fileNum}`,
       fileNumber: fileNum,
       volume: volNum,
@@ -167,14 +174,73 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
         ? item.statutoryProvisions
         : ['Heera RDFI', 'Seera Hariiroo Hawaasaa'],
       sourceOrigin: isOromia ? 'oromia_supreme_court' : 'federal_supreme_court',
-      telegramChannel: 'seeraai_ethio',
+      telegramChannel: postUrl ? 'seeraai_ethio' : '',
       telegramPostUrl: postUrl,
       telegramPostNumber: postNum,
       fullCitation,
     });
   }
 
-  // 2. Ingest MASTER_FILES from Telegram Master Archive (Starting from Post #125)
+  // 1b. Ingest All 148 Binding Oromia Supreme Court Cassation Decisions (MMWO Vol 7–11)
+  for (const rec of OROMIA_CASSATION_VOL_7_TO_11) {
+    const fileNum = String(rec.fileNumber || '').trim();
+    if (!fileNum) continue;
+    const cat = normalizeCategoryKey(rec.category);
+    const catLabels = getCategoryLabels(cat);
+    const pageStartMatch = rec.pdfPages.match(/f\.(\d+)/);
+    const startPage = pageStartMatch ? parseInt(pageStartMatch[1], 10) : undefined;
+    const courtName = {
+      om: 'Mana Murtii Waliigalaa Oromiyaa Dhaddacha Ijibbaataa',
+      am: 'የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት',
+      en: 'Oromia Supreme Court Cassation Division',
+    };
+
+    const fullCitation = `Galmee Lakk. ${fileNum} (MMWO Jildii ${rec.volume}ffaa, ${rec.pdfPages}, Guyyaa ${rec.decisionDate}) | ${rec.partiesSummary} | Labsii 216/2011 Kwt. 29(1)`;
+
+    casesMap.set(`or_${fileNum}`, {
+      id: rec.id,
+      fileNumber: fileNum,
+      volume: rec.volume,
+      volumeLabel: `Jildii ${rec.volume}ffaa (MMWO)`,
+      pageNumber: startPage,
+      pdfPages: rec.pdfPages,
+      courtJurisdiction: 'oromia',
+      courtName,
+      decisionDate: `${rec.decisionDate} (${rec.yearGC} G.C.)`,
+      category: cat,
+      categoryLabel: catLabels,
+      tocCategoryRaw: rec.tocCategoryRaw || undefined,
+      tocCategoryIsEstimated: rec.tocCategoryIsEstimated,
+      parties: {
+        om: rec.partiesSummary,
+        am: rec.partiesSummary,
+        en: rec.partiesSummary,
+      },
+      legalIssue: {
+        om: rec.legalIssueSummary,
+        am: rec.legalIssueSummary,
+        en: rec.legalIssueSummary,
+      },
+      bindingPrinciple: {
+        om: rec.holdingOrRule,
+        am: rec.holdingOrRule,
+        en: rec.holdingOrRule,
+      },
+      kutaa3OcrPrinciple: rec.kutaa3OcrPrinciple,
+      judges: rec.judges,
+      hasDissent: rec.hasDissent,
+      fullDecisionAvailable: true,
+      keywords: rec.keywords,
+      statutoryProvisions: rec.statutoryProvisions.length > 0
+        ? rec.statutoryProvisions
+        : ['Labsii Manneen Murtii Oromiyaa Lakk. 216/2011 Kwt. 29(1)'],
+      sourceOrigin: 'oromia_supreme_court',
+      telegramChannel: '',
+      fullCitation,
+    });
+  }
+
+  // 2. Ingest MASTER_FILES from Telegram Master Archive
   for (const item of MASTER_FILES) {
     const fileNum = String(item.fileNumber || '').trim();
     if (!fileNum) continue;
@@ -186,9 +252,10 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
     const channel = item.channelHandle || 'seeraai_ethio';
     const { postUrl, postNum } = getVerifiedTelegramPostInfo(item.postUrl, item.postNumber);
 
-    const existing = casesMap.get(fileNum);
+    const key = `${isOromia ? 'or' : 'fed'}_${fileNum}`;
+    const existing = casesMap.get(key) || casesMap.get(`fed_${fileNum}`);
     if (!existing) {
-      casesMap.set(fileNum, {
+      casesMap.set(key, {
         id: `tg_${item.id || fileNum}`,
         fileNumber: fileNum,
         volume: volNum,
@@ -225,16 +292,16 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
         fullCitation: `Galmee Lakk. ${fileNum} (${item.volume}) | ${item.title.om}${postUrl ? ` | Madda Telegram: @${channel} (${postUrl})` : ''}`,
       });
     } else {
-      // Enrich existing record with authentic Telegram post data
       if (postUrl) existing.telegramPostUrl = postUrl;
       if (postNum) existing.telegramPostNumber = postNum;
+      if (postUrl && !existing.telegramChannel) existing.telegramChannel = channel;
       if (item.principle?.om && !existing.bindingPrinciple.om) {
         existing.bindingPrinciple.om = item.principle.om;
       }
     }
   }
 
-  // 3. Ingest All 742+ Cassation Decisions from CASSATION_MASTER_INDEX (Volumes 1 - 25)
+  // 3. Ingest 742 Cassation Decisions from CASSATION_MASTER_INDEX (Federal Volumes 1 - 25)
   for (const catGroup of CASSATION_MASTER_INDEX) {
     const rawCat = catGroup.category || '';
     const cat = normalizeCategoryKey(rawCat);
@@ -244,7 +311,8 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
       const fileNum = String(c.lakk_galmee || '').trim();
       if (!fileNum) continue;
 
-      if (!casesMap.has(fileNum)) {
+      const fedKey = `fed_${fileNum}`;
+      if (!casesMap.has(fedKey)) {
         const volNum = parseVolumeNumber(c.fuula_jildii || c.guyyaa_murtii);
         const { postUrl, postNum } = getVerifiedTelegramPostInfo((c as any).telegramPostUrl, (c as any).telegramPostNumber);
         const courtName = {
@@ -261,7 +329,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
           .map(s => s.trim())
           .filter(Boolean);
 
-        casesMap.set(fileNum, {
+        casesMap.set(fedKey, {
           id: `vol_${fileNum}_${volNum}`,
           fileNumber: fileNum,
           volume: volNum,
@@ -289,7 +357,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
           },
           statutoryProvisions: provisions.length > 0 ? provisions : ['Seera Hariiroo Hawaasaa'],
           sourceOrigin: 'codified_precedents',
-          telegramChannel: 'seeraai_ethio',
+          telegramChannel: postUrl ? 'seeraai_ethio' : '',
           telegramPostUrl: postUrl,
           telegramPostNumber: postNum,
           fullCitation: `Galmee Lakk. ${fileNum} (Jildii ${volNum}, Fuula ${c.fuula || 'N/A'}) | ${c.falmitoota}${postUrl ? ` | Madda Telegram: @seeraai_ethio (${postUrl})` : ''}`,
@@ -298,7 +366,6 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
     }
   }
 
-  // Sort by volume descending, then file number
   const compiled = Array.from(casesMap.values()).sort((a, b) => {
     if (b.volume !== a.volume) return b.volume - a.volume;
     return b.fileNumber.localeCompare(a.fileNumber);
@@ -309,7 +376,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
 }
 
 /**
- * Powerful multi-attribute search across all unified Cassation Precedents
+ * Multi-attribute search across all unified Cassation Precedents (Federal & Oromia MMWO)
  */
 export function searchUnifiedCassationCases(
   query: string,
@@ -326,30 +393,48 @@ export function searchUnifiedCassationCases(
   const volumeFilter = options?.volume || 'all';
 
   return allCases.filter((item) => {
-    // Court filter
     if (courtFilter === 'federal' && item.courtJurisdiction !== 'federal') return false;
     if (courtFilter === 'oromia' && item.courtJurisdiction !== 'oromia') return false;
     if (courtFilter === 'telegram' && item.sourceOrigin !== 'telegram_master_archive') return false;
 
-    // Category filter
     if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
 
-    // Volume filter
     if (volumeFilter !== 'all') {
       const volNum = parseVolumeNumber(volumeFilter);
       if (item.volume !== volNum) return false;
     }
 
-    // Text search query
     if (q) {
       const matchFile = item.fileNumber.toLowerCase().includes(q);
-      const matchParties = item.parties.om.toLowerCase().includes(q) || item.parties.am.toLowerCase().includes(q) || item.parties.en.toLowerCase().includes(q);
-      const matchIssue = item.legalIssue.om.toLowerCase().includes(q) || item.legalIssue.am.toLowerCase().includes(q) || item.legalIssue.en.toLowerCase().includes(q);
-      const matchPrinciple = item.bindingPrinciple.om.toLowerCase().includes(q) || item.bindingPrinciple.am.toLowerCase().includes(q) || item.bindingPrinciple.en.toLowerCase().includes(q);
-      const matchArticles = item.statutoryProvisions.some(art => art.toLowerCase().includes(q));
+      const matchParties =
+        item.parties.om.toLowerCase().includes(q) ||
+        item.parties.am.toLowerCase().includes(q) ||
+        item.parties.en.toLowerCase().includes(q);
+      const matchIssue =
+        item.legalIssue.om.toLowerCase().includes(q) ||
+        item.legalIssue.am.toLowerCase().includes(q) ||
+        item.legalIssue.en.toLowerCase().includes(q);
+      const matchPrinciple =
+        item.bindingPrinciple.om.toLowerCase().includes(q) ||
+        item.bindingPrinciple.am.toLowerCase().includes(q) ||
+        item.bindingPrinciple.en.toLowerCase().includes(q);
+      const matchOcr = item.kutaa3OcrPrinciple ? item.kutaa3OcrPrinciple.toLowerCase().includes(q) : false;
+      const matchJudges = item.judges ? item.judges.some((j) => j.toLowerCase().includes(q)) : false;
+      const matchKeywords = item.keywords ? item.keywords.some((k) => k.toLowerCase().includes(q)) : false;
+      const matchArticles = item.statutoryProvisions.some((art) => art.toLowerCase().includes(q));
       const matchVolume = item.volumeLabel.toLowerCase().includes(q);
 
-      if (!matchFile && !matchParties && !matchIssue && !matchPrinciple && !matchArticles && !matchVolume) {
+      if (
+        !matchFile &&
+        !matchParties &&
+        !matchIssue &&
+        !matchPrinciple &&
+        !matchOcr &&
+        !matchJudges &&
+        !matchKeywords &&
+        !matchArticles &&
+        !matchVolume
+      ) {
         return false;
       }
     }
@@ -359,27 +444,36 @@ export function searchUnifiedCassationCases(
 }
 
 /**
- * Standard legal citation formatter in compliance with Ethiopian legal publishing standards
+ * Standard legal citation formatter in compliance with Ethiopian & Oromia legal publishing standards
  */
 export function formatCassationCitation(c: UnifiedCassationCase, lang: Language = 'om'): string {
   const courtName = lang === 'am' ? c.courtName.am : lang === 'en' ? c.courtName.en : c.courtName.om;
   const parties = lang === 'am' ? c.parties.am : lang === 'en' ? c.parties.en : c.parties.om;
   const holding = lang === 'am' ? c.bindingPrinciple.am : lang === 'en' ? c.bindingPrinciple.en : c.bindingPrinciple.om;
   const issue = lang === 'am' ? c.legalIssue.am : lang === 'en' ? c.legalIssue.en : c.legalIssue.om;
+  const pageLabel = c.pdfPages || (c.pageNumber ? `Fuula ${c.pageNumber}` : 'Ibsa Dookumentii');
+  const judgesLine = c.judges && c.judges.length > 0 ? `\n• Abbootii Seeraa: ${c.judges.join(', ')}` : '';
+  const ocrLine = c.kutaa3OcrPrinciple
+    ? `\n• Baafata Hiikoo Seeraa (OCR Jildii ${c.volume} — dogoggora xiqqoo qabaachuu danda'a): ${c.kutaa3OcrPrinciple}`
+    : '';
 
   return `══════════════════════════════════════════════════════════
 MURTII DHADDACHA IJIBBAATAA (CASSATION BENCH PRECEDENT CITATION)
 ══════════════════════════════════════════════════════════
 • Lakkoofsa Galmee: Galmee Lakk. ${c.fileNumber}
 • Mana Murtii: ${courtName}
-• Jildii (Volume): ${c.volumeLabel} (Fuula: ${c.pageNumber || 'Ibsa Dookumentii'})
-• Guyyaa Murtii: ${c.decisionDate}
+• Jildii (Volume): ${c.volumeLabel} (${pageLabel})
+• Guyyaa Murtii: ${c.decisionDate}${judgesLine}
 • Falmitoota: ${parties}
 • Qabiyyee Ijoo / Dhimma Falmii:
   ${issue}
-• Qajeeltoo Dirqisiisaa Seeraa (Ratio Decidendi):
-  ${holding}
+• Qajeeltoo Dirqisiisaa Seeraa / Cuunfaa Murtii:
+  ${holding}${ocrLine}
 • Tumaalee Seeraa Caqasaman:
-  ${c.statutoryProvisions.join('; ')}${c.telegramPostUrl ? `\n• Madda Telegram: @${c.telegramChannel}\n• Linkii Postii Telegram: ${c.telegramPostUrl}` : `\n• Madda: ${courtName} (${c.volumeLabel})`}
+  ${c.statutoryProvisions.join('; ')}${
+    c.telegramPostUrl
+      ? `\n• Madda Telegram: @${c.telegramChannel}\n• Linkii Postii Telegram: ${c.telegramPostUrl}`
+      : `\n• Madda: ${courtName} (${c.volumeLabel})`
+  }
 ══════════════════════════════════════════════════════════`;
 }
