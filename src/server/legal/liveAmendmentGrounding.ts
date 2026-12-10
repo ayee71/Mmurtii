@@ -8,7 +8,7 @@ import type {
   RetrievedLegalSource,
 } from "./legalTypes";
 
-const LIVE_GROUNDING_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const;
+const LIVE_GROUNDING_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"] as const;
 const LIVE_GROUNDING_TIMEOUT_MS = 18_000;
 
 export interface LiveAmendmentGroundingResult {

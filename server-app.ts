@@ -900,7 +900,7 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
   "category": "Customary Law / Human Rights / Due Process / Rule of Law"
 }`;
 
-    const wisdomModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+    const wisdomModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
     let data: any = null;
     let lastWisdomErr: any = null;
     let liveGroundingSources: Array<{ title: string; url: string }> = [];
@@ -919,7 +919,7 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
         if (!liveGrounding) {
           if (model.startsWith('gemini-4')) {
             config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
-          } else if (model === 'gemini-3.1-flash-lite') {
+          } else if (model === 'gemini-3.5-flash-lite') {
             config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
           }
         }
@@ -1149,7 +1149,7 @@ Format the output as a valid JSON array of objects with the following keys:
 
 Return ONLY the raw JSON array without markdown backticks.`;
 
-    const candidateModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+    const candidateModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
     let responseText = '';
     let groundingMetadata: any = null;
     let lastNewsErr: any = null;
@@ -1582,7 +1582,7 @@ function getAiClient(_req?: Request): GoogleGenAI {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface GenerateFallbackOptions {
-  modelTier?: string; // 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite' | 'deep_thinking' | 'flash' | 'pro'
+  modelTier?: string; // 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite' | 'deep_thinking' | 'flash' | 'pro'
   thinkingLevel?: ThinkingLevel;
   responseMimeType?: string;
   temperature?: number;
@@ -1755,8 +1755,12 @@ async function generateWithModelFallback(
   ) {
     primaryModel = 'gemini-4-hydrogen';
     isThinkingRequested = options.modelTier === 'deep_thinking' || options.modelTier === 'pro';
-  } else if (options.modelTier === 'gemini-3.1-flash-lite') {
-    primaryModel = 'gemini-3.1-flash-lite';
+  } else if (
+    options.modelTier === 'gemini-3.5-flash-lite' ||
+    options.modelTier === 'gemini-3.1-flash-lite' ||
+    options.modelTier === 'flash'
+  ) {
+    primaryModel = 'gemini-3.5-flash-lite';
     isThinkingRequested = false;
   } else {
     primaryModel = 'gemini-4-hydrogen';
@@ -1767,7 +1771,7 @@ async function generateWithModelFallback(
   const modelsToTry = orderModelsByCooldown([
     primaryModel,
     'gemini-4-hydrogen',
-    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
   ]);
 
   const effectiveSystemInstruction = options.outputLanguage
@@ -1821,7 +1825,7 @@ async function generateWithModelFallback(
                   ? options.thinkingLevel || ThinkingLevel.HIGH
                   : options.thinkingLevel || ThinkingLevel.LOW,
               };
-            } else if (model === 'gemini-3.1-flash-lite') {
+            } else if (model === 'gemini-3.5-flash-lite') {
               config.thinkingConfig = {
                 thinkingLevel: ThinkingLevel.MINIMAL,
               };
@@ -3556,12 +3560,16 @@ ${contraryNotes}`;
 
     // Build ordered Gemini model chain across verified models (never return empty)
     const requestedModel =
-      modelTier === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
+      modelTier === 'gemini-3.5-flash-lite' ||
+      modelTier === 'gemini-3.1-flash-lite' ||
+      modelTier === 'flash'
+        ? 'gemini-3.5-flash-lite'
+        : 'gemini-4-hydrogen';
 
     const candidateModels = orderModelsByCooldown([
       requestedModel,
       'gemini-4-hydrogen',
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
     ]);
 
     let activeAi: GoogleGenAI | null = null;
@@ -3626,7 +3634,7 @@ ${contraryNotes}`;
                   config.thinkingConfig = {
                     thinkingLevel: isThinkingMode ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
                   };
-                } else if (model === 'gemini-3.1-flash-lite') {
+                } else if (model === 'gemini-3.5-flash-lite') {
                   config.thinkingConfig = {
                     thinkingLevel: ThinkingLevel.MINIMAL,
                   };
@@ -4121,7 +4129,7 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
     const candidateModels = orderModelsByCooldown([
       'gemini-3.5-transcribe',
       'gemini-4-hydrogen',
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
     ]);
 
     let transcription = '';
@@ -4399,7 +4407,7 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
         const activeAi = getAiClient(req);
         const candidateModels = orderModelsByCooldown([
           'gemini-4-hydrogen',
-          'gemini-3.1-flash-lite',
+          'gemini-3.5-flash-lite',
         ]);
 
         for (const model of candidateModels) {
@@ -4472,7 +4480,7 @@ app.post('/api/uunkaa-murtii/extract-case', optionalAuthenticateUser, aiLimiter,
     const activeAi = getAiClient(req);
     const candidateModels = orderModelsByCooldown([
       'gemini-4-hydrogen',
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
     ]);
 
     const systemInstruction = `You are a high-precision Ethiopian judicial intake assistant preparing structured case fields for the "Uunkaa Murtii fi Shallaggii Adabbii — Mana Murtii Aanaa Doobbaa" court judgment form.
@@ -4595,7 +4603,7 @@ app.post('/api/uunkaa-murtii/extract-criminal-case', optionalAuthenticateUser, a
     const activeAi = getAiClient(req);
     const candidateModels = orderModelsByCooldown([
       'gemini-4-hydrogen',
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
     ]);
 
     const systemInstruction = `You are a strict Ethiopian criminal-court judicial intake assistant extracting structured fields for "SEERAAI PRO — Uunkaa Murtii Yakkaa".
@@ -8025,27 +8033,29 @@ Return ONLY the raw JSON object without markdown or conversational wrappers.`;
 
     let extractedMetadata: any = null;
     let extractErr: any = null;
-    try {
-      if (!isModelInCooldown('gemini-4-hydrogen')) {
-        const activeAi = getAiClient(req);
+    const metadataModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+    const activeAi = getAiClient(req);
+    for (const model of metadataModels) {
+      try {
         const aiResponse = await activeAi.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model,
           contents: { parts },
           config: {
-            responseMimeType: 'application/json'
-          }
+            responseMimeType: 'application/json',
+          },
         });
 
         if (aiResponse && aiResponse.text) {
           const cleaned = aiResponse.text.trim().replace(/^```json/i, '').replace(/```$/, '').trim();
           extractedMetadata = JSON.parse(cleaned);
+          if (extractedMetadata) break;
         }
-      }
-    } catch (aiErr) {
-      extractErr = aiErr;
-      const isQuota = markModelCooldown('gemini-4-hydrogen', aiErr);
-      if (!isQuota) {
-        console.warn('[Evidence Metadata Service] Gemini extraction failed:', redactGeminiError(aiErr));
+      } catch (aiErr) {
+        extractErr = aiErr;
+        const isQuota = markModelCooldown(model, aiErr);
+        if (!isQuota) {
+          console.warn(`[Evidence Metadata Service] Model ${model} failed:`, redactGeminiError(aiErr));
+        }
       }
     }
 
@@ -10483,7 +10493,7 @@ Structure (use plain-text headings in ${languageName}):
       const candidateModels = orderModelsByCooldown([
         'gemini-3.5-transcribe',
         'gemini-4-hydrogen',
-        'gemini-3.1-flash-lite',
+        'gemini-3.5-flash-lite',
       ]);
       const audioPart = {
         inlineData: {
@@ -10541,7 +10551,7 @@ Structure (use plain-text headings in ${languageName}):
       // If native PDF text was sparse or image OCR needed fallback, try Gemini OCR directly
       if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
         const activeAi = getAiClient();
-        const candidateModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+        const candidateModels = orderModelsByCooldown(['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
         const filePart = {
           inlineData: {
             mimeType: mimeType || 'image/jpeg',

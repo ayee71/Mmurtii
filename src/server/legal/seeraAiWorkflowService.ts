@@ -926,7 +926,7 @@ CRITICAL ANTI-FABRICATION RULE: No matching statute article or Cassation decisio
   const callGemini = async (): Promise<string> => {
     const ai = getServerGeminiClient();
     resetWorkflowGeminiCooldownIfKeyChanged();
-    const baseCandidates = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+    const baseCandidates = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
     const now = Date.now();
     const candidates = [
       ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) <= now),

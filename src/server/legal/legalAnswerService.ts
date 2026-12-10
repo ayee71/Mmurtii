@@ -26,7 +26,7 @@ import {
 import { extractGeminiErrorDetail } from "./seeraAiWorkflowService";
 
 const DEFAULT_MODEL = "gemini-4-hydrogen";
-const FAST_MODEL = "gemini-3.1-flash-lite";
+const FAST_MODEL = "gemini-3.5-flash-lite";
 const MAX_QUESTION_LENGTH = 20_000;
 const MAX_FACTS_LENGTH = 100_000;
 const MAX_SEARCH_QUERY_LENGTH = 4_000;
@@ -708,24 +708,41 @@ export async function answerLegalQuestion(
       const ai = getGeminiClient();
       const chosenModel =
         process.env.GEMINI_LEGAL_MODEL?.trim() || DEFAULT_MODEL;
-      const isGemini4 = chosenModel.startsWith("gemini-4");
+      const candidateModels = Array.from(new Set([chosenModel, FAST_MODEL]));
+      let lastGenErr: unknown = null;
 
-      const config: any = { systemInstruction: systemPrompt };
-      if (isGemini4) {
-        config.thinkingConfig = {
-          thinkingLevel: mode === "deep" ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
-        };
-      } else {
-        config.temperature = 0.1;
+      for (const candidateModel of candidateModels) {
+        try {
+          const isGemini4 = candidateModel.startsWith("gemini-4");
+          const config: any = { systemInstruction: systemPrompt };
+          if (isGemini4) {
+            config.thinkingConfig = {
+              thinkingLevel: mode === "deep" ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
+            };
+          } else {
+            config.temperature = 0.1;
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
+          }
+
+          const response = await ai.models.generateContent({
+            model: candidateModel,
+            contents: `GAAFFII SEERAA:\n${request.question}\n\n${request.facts ? `DHUGAA DHIMMAA:\n${request.facts}\n\n` : ""}Qorannoo seeraa guutuu caasaa gaafatameen (Section A–I) qopheessi.`,
+            config,
+          });
+
+          const text = response.text?.trim() || "";
+          if (text) {
+            answerText = text;
+            break;
+          }
+        } catch (modelErr) {
+          lastGenErr = modelErr;
+        }
       }
 
-      const response = await ai.models.generateContent({
-        model: chosenModel,
-        contents: `GAAFFII SEERAA:\n${request.question}\n\n${request.facts ? `DHUGAA DHIMMAA:\n${request.facts}\n\n` : ""}Qorannoo seeraa guutuu caasaa gaafatameen (Section A–I) qopheessi.`,
-        config,
-      });
-
-      answerText = response.text?.trim() || "";
+      if (!answerText && lastGenErr) {
+        throw lastGenErr;
+      }
     } catch (genErr) {
       const detail = extractGeminiErrorDetail(genErr);
       if (detail.isQuotaOrRateLimit) {
