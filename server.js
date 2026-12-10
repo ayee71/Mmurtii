@@ -28328,7 +28328,7 @@ ${cleanPrompt}`,
   const callGemini = async () => {
     const ai = getServerGeminiClient();
     resetWorkflowGeminiCooldownIfKeyChanged();
-    const baseCandidates = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
+    const baseCandidates = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
     const now = Date.now();
     const candidates = [
       ...baseCandidates.filter((m) => (geminiWorkflowCooldownUntil.get(m) || 0) <= now),
@@ -28504,6 +28504,7 @@ ${validBody}`);
 
 // src/server/legal/legalAnswerService.ts
 var DEFAULT_MODEL = "gemini-4-hydrogen";
+var FAST_MODEL = "gemini-3.5-flash-lite";
 var geminiClient = null;
 var cachedLegalAnswerGeminiKey = "";
 var legalSearchGroundingCooldownUntil = 0;
@@ -28830,27 +28831,43 @@ ${baseInsufficient}`;
     try {
       const ai = getGeminiClient();
       const chosenModel = process.env.GEMINI_LEGAL_MODEL?.trim() || DEFAULT_MODEL;
-      const isGemini4 = chosenModel.startsWith("gemini-4");
-      const config = { systemInstruction: systemPrompt };
-      if (isGemini4) {
-        config.thinkingConfig = {
-          thinkingLevel: mode === "deep" ? ThinkingLevel2.HIGH : ThinkingLevel2.LOW
-        };
-      } else {
-        config.temperature = 0.1;
-      }
-      const response = await ai.models.generateContent({
-        model: chosenModel,
-        contents: `GAAFFII SEERAA:
+      const candidateModels = Array.from(/* @__PURE__ */ new Set([chosenModel, FAST_MODEL]));
+      let lastGenErr = null;
+      for (const candidateModel of candidateModels) {
+        try {
+          const isGemini4 = candidateModel.startsWith("gemini-4");
+          const config = { systemInstruction: systemPrompt };
+          if (isGemini4) {
+            config.thinkingConfig = {
+              thinkingLevel: mode === "deep" ? ThinkingLevel2.HIGH : ThinkingLevel2.LOW
+            };
+          } else {
+            config.temperature = 0.1;
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel2.MINIMAL };
+          }
+          const response = await ai.models.generateContent({
+            model: candidateModel,
+            contents: `GAAFFII SEERAA:
 ${request.question}
 
 ${request.facts ? `DHUGAA DHIMMAA:
 ${request.facts}
 
 ` : ""}Qorannoo seeraa guutuu caasaa gaafatameen (Section A\u2013I) qopheessi.`,
-        config
-      });
-      answerText = response.text?.trim() || "";
+            config
+          });
+          const text = response.text?.trim() || "";
+          if (text) {
+            answerText = text;
+            break;
+          }
+        } catch (modelErr) {
+          lastGenErr = modelErr;
+        }
+      }
+      if (!answerText && lastGenErr) {
+        throw lastGenErr;
+      }
     } catch (genErr) {
       const detail = extractGeminiErrorDetail(genErr);
       if (detail.isQuotaOrRateLimit) {
@@ -28925,7 +28942,7 @@ ${answerText}`;
 // src/server/legal/liveAmendmentGrounding.ts
 import { GoogleGenAI as GoogleGenAI4, ThinkingLevel as ThinkingLevel3 } from "@google/genai";
 import { createHash } from "node:crypto";
-var LIVE_GROUNDING_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
+var LIVE_GROUNDING_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
 var LIVE_GROUNDING_TIMEOUT_MS = 18e3;
 var cachedClient = null;
 var cachedApiKey = "";
@@ -35442,7 +35459,7 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
   "sourceCitation": "Verified Legal Source/Gadaa Customary Principle or Statutory Basis (e.g. 'Seera Gadaa / FDRE Constitution Art. 37')",
   "category": "Customary Law / Human Rights / Due Process / Rule of Law"
 }`;
-    const wisdomModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.1-flash-lite"]);
+    const wisdomModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.5-flash-lite"]);
     let data = null;
     let lastWisdomErr = null;
     let liveGroundingSources = [];
@@ -35457,7 +35474,7 @@ Return ONLY a valid raw JSON object (no markdown code fences) matching this sche
         if (!liveGrounding) {
           if (model.startsWith("gemini-4")) {
             config.thinkingConfig = { thinkingLevel: ThinkingLevel4.LOW };
-          } else if (model === "gemini-3.1-flash-lite") {
+          } else if (model === "gemini-3.5-flash-lite") {
             config.thinkingConfig = { thinkingLevel: ThinkingLevel4.MINIMAL };
           }
         }
@@ -35631,7 +35648,7 @@ Format the output as a valid JSON array of objects with the following keys:
 - keyTakeaway: key legal principle or statutory impact
 
 Return ONLY the raw JSON array without markdown backticks.`;
-    const candidateModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.1-flash-lite"]);
+    const candidateModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.5-flash-lite"]);
     let responseText = "";
     let groundingMetadata = null;
     let lastNewsErr = null;
@@ -36093,8 +36110,8 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
   if (options.modelTier === "deep_thinking" || options.modelTier === "pro" || options.modelTier === "gemini-4-hydrogen") {
     primaryModel = "gemini-4-hydrogen";
     isThinkingRequested = options.modelTier === "deep_thinking" || options.modelTier === "pro";
-  } else if (options.modelTier === "gemini-3.1-flash-lite") {
-    primaryModel = "gemini-3.1-flash-lite";
+  } else if (options.modelTier === "gemini-3.5-flash-lite" || options.modelTier === "gemini-3.1-flash-lite" || options.modelTier === "flash") {
+    primaryModel = "gemini-3.5-flash-lite";
     isThinkingRequested = false;
   } else {
     primaryModel = "gemini-4-hydrogen";
@@ -36103,7 +36120,7 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
   const modelsToTry = orderModelsByCooldown([
     primaryModel,
     "gemini-4-hydrogen",
-    "gemini-3.1-flash-lite"
+    "gemini-3.5-flash-lite"
   ]);
   const effectiveSystemInstruction = options.outputLanguage ? withResponseLanguagePolicy(
     systemInstruction,
@@ -36139,7 +36156,7 @@ async function generateWithModelFallback(contents, systemInstruction, options = 
               config.thinkingConfig = {
                 thinkingLevel: isThinkingRequested ? options.thinkingLevel || ThinkingLevel4.HIGH : options.thinkingLevel || ThinkingLevel4.LOW
               };
-            } else if (model === "gemini-3.1-flash-lite") {
+            } else if (model === "gemini-3.5-flash-lite") {
               config.thinkingConfig = {
                 thinkingLevel: ThinkingLevel4.MINIMAL
               };
@@ -37617,11 +37634,11 @@ ${contraryNotes}`;
       phase: "streaming",
       label: primaryLang === "am" ? "\u12E8\u1215\u130D \u1275\u1295\u1273\u1294 \u1260\u1240\u1325\u1273 \u1260\u1218\u12D8\u130B\u1300\u1275 \u120B\u12ED..." : primaryLang === "en" ? "Streaming judicial analysis & statutory reasoning..." : "Xiinxala seeraa kallattiidhaan qopheessaa jira..."
     });
-    const requestedModel = modelTier === "gemini-3.1-flash-lite" ? "gemini-3.1-flash-lite" : "gemini-4-hydrogen";
+    const requestedModel = modelTier === "gemini-3.5-flash-lite" || modelTier === "gemini-3.1-flash-lite" || modelTier === "flash" ? "gemini-3.5-flash-lite" : "gemini-4-hydrogen";
     const candidateModels = orderModelsByCooldown([
       requestedModel,
       "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite"
+      "gemini-3.5-flash-lite"
     ]);
     let activeAi = null;
     let accumulatedText = "";
@@ -37669,7 +37686,7 @@ ${contraryNotes}`;
                   config.thinkingConfig = {
                     thinkingLevel: isThinkingMode ? ThinkingLevel4.HIGH : ThinkingLevel4.LOW
                   };
-                } else if (model === "gemini-3.1-flash-lite") {
+                } else if (model === "gemini-3.5-flash-lite") {
                   config.thinkingConfig = {
                     thinkingLevel: ThinkingLevel4.MINIMAL
                   };
@@ -38078,7 +38095,7 @@ Output ONLY the raw transcription text. No introductions. No explanations. Just 
     const candidateModels = orderModelsByCooldown([
       "gemini-3.5-transcribe",
       "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite"
+      "gemini-3.5-flash-lite"
     ]);
     let transcription = "";
     let usedModel = "";
@@ -38307,7 +38324,7 @@ Do NOT omit any text, do NOT summarize, and do NOT translate.`;
         const activeAi = getAiClient2(req);
         const candidateModels = orderModelsByCooldown([
           "gemini-4-hydrogen",
-          "gemini-3.1-flash-lite"
+          "gemini-3.5-flash-lite"
         ]);
         for (const model of candidateModels) {
           try {
@@ -38365,7 +38382,7 @@ app2.post("/api/uunkaa-murtii/extract-case", optionalAuthenticateUser, aiLimiter
     const activeAi = getAiClient2(req);
     const candidateModels = orderModelsByCooldown([
       "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite"
+      "gemini-3.5-flash-lite"
     ]);
     const systemInstruction = `You are a high-precision Ethiopian judicial intake assistant preparing structured case fields for the "Uunkaa Murtii fi Shallaggii Adabbii \u2014 Mana Murtii Aanaa Doobbaa" court judgment form.
 
@@ -38475,7 +38492,7 @@ app2.post("/api/uunkaa-murtii/extract-criminal-case", optionalAuthenticateUser, 
     const activeAi = getAiClient2(req);
     const candidateModels = orderModelsByCooldown([
       "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite"
+      "gemini-3.5-flash-lite"
     ]);
     const systemInstruction = `You are a strict Ethiopian criminal-court judicial intake assistant extracting structured fields for "SEERAAI PRO \u2014 Uunkaa Murtii Yakkaa".
 
@@ -41500,11 +41517,12 @@ ${promptInstructions}`
     }
     let extractedMetadata = null;
     let extractErr = null;
-    try {
-      if (!isModelInCooldown("gemini-4-hydrogen")) {
-        const activeAi = getAiClient2(req);
+    const metadataModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.5-flash-lite"]);
+    const activeAi = getAiClient2(req);
+    for (const model of metadataModels) {
+      try {
         const aiResponse = await activeAi.models.generateContent({
-          model: "gemini-4-hydrogen",
+          model,
           contents: { parts },
           config: {
             responseMimeType: "application/json"
@@ -41513,13 +41531,14 @@ ${promptInstructions}`
         if (aiResponse && aiResponse.text) {
           const cleaned = aiResponse.text.trim().replace(/^```json/i, "").replace(/```$/, "").trim();
           extractedMetadata = JSON.parse(cleaned);
+          if (extractedMetadata) break;
         }
-      }
-    } catch (aiErr) {
-      extractErr = aiErr;
-      const isQuota = markModelCooldown("gemini-4-hydrogen", aiErr);
-      if (!isQuota) {
-        console.warn("[Evidence Metadata Service] Gemini extraction failed:", redactGeminiError(aiErr));
+      } catch (aiErr) {
+        extractErr = aiErr;
+        const isQuota = markModelCooldown(model, aiErr);
+        if (!isQuota) {
+          console.warn(`[Evidence Metadata Service] Model ${model} failed:`, redactGeminiError(aiErr));
+        }
       }
     }
     if (!extractedMetadata || !extractedMetadata.evidenceCategory) {
@@ -43403,7 +43422,7 @@ ${refLines.join("\n")}`;
       const candidateModels = orderModelsByCooldown([
         "gemini-3.5-transcribe",
         "gemini-4-hydrogen",
-        "gemini-3.1-flash-lite"
+        "gemini-3.5-flash-lite"
       ]);
       const audioPart = {
         inlineData: {
@@ -43453,7 +43472,7 @@ ${refLines.join("\n")}`;
       }
       if (mimeType.startsWith("image/") || mimeType === "application/pdf") {
         const activeAi = getAiClient2();
-        const candidateModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.1-flash-lite"]);
+        const candidateModels = orderModelsByCooldown(["gemini-4-hydrogen", "gemini-3.5-flash-lite"]);
         const filePart = {
           inlineData: {
             mimeType: mimeType || "image/jpeg",
