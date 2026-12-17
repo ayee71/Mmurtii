@@ -1,3 +1,4 @@
+import type { CitationVerificationSummary } from "../shared/federalReferenceDatabase";
 export type LegalLanguage = "om" | "am" | "en";
 export type LegalJurisdiction = "federal" | "oromia" | "both" | "unknown";
 export type ResearchMode = "fast" | "deep";
@@ -201,6 +202,7 @@ export interface LegalAnswerResponse {
   cassationComparisons?: CassationComparison[];
   contraryAuthorities?: RetrievedLegalSource[];
   qualityChecklist?: AnswerQualityChecklist;
+  citationAudit?: CitationVerificationSummary;
   latencyMs?: number;
   disclaimer: string;
   requestId: string;

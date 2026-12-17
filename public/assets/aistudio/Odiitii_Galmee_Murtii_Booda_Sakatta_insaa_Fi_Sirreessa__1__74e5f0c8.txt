@@ -1,0 +1,233 @@
+ODIITII GALMEE MURTIIN BOODA
+SAKATTA'INSA, MADAALLII FI SIRREEFFAMA DOGOGGORAAWWAN MIRKANAA'ANII
+Mana Murtii Aanaa Doobbaa — Qajeelfama 14/2013
+
+MADAALLII WALII GALAA
+--------------------
+Sadarkaa koodii amma mul'ate: 3/10 (amanamummaa hojii irratti).
+Sadarkaa yaada/appii: 7/10 (kaayyoo fi hojiiwwan barbaachisoo qaba).
+
+Murteewwan ijoo:
+1. refreshDetectedLaws() keessatti maqaan faankishinii caccabe (detectRelevantLa) jira.
+2. refreshDetectedLaws() ofuma isaa irra deddeebi'ee waama; kun recursion daangaa hin qabne uuma.
+3. switchForm() HTML keessatti waamameera, garuu hiikni isaa hin jiru.
+4. loadSampleCase() clearResults() fi hasWork() waama; isaanis version sakatta'ame keessatti hin turre.
+5. /api/gemini/case-audit endpoint jiraachuu, schema, authentication, key management fi hojii backend koodii fuulduraa irraa mirkanaa'uu hin danda'u.
+
+BARREESSA SIRREEFFAMAA
+----------------------
+Faankishiniiwwan armaan gadii koodii keessatti faankishiniiwwan maqaa walfakkaataa qaban bakka buusuuf qophaa'aniiru. Koodii duraanii keessatti faankishinii maqaa kanaan jiru tokko qofa haa hafu; isa durii bakka buusi, isa haaraa lama hin dabalin.
+
+1) refreshDetectedLaws() — version dogoggora qabu bakka buusi.
+
+function refreshDetectedLaws() {
+  const box = document.getElementById("detected-laws-box");
+  if (!box) return;
+
+  const caseInput = document.getElementById("case-text");
+  const editorInput = document.getElementById("text-editor");
+  const extraInput = document.getElementById("law-text");
+  const caseText = (caseInput?.value || editorInput?.value || "").trim();
+  const extraText = (extraInput?.value || "").trim();
+
+  box.replaceChildren();
+
+  const heading = document.createElement("strong");
+  heading.textContent = "Seerota rogummaa qaban — yaada jalqabaa qofa:";
+  box.appendChild(heading);
+
+  let detected = [];
+  // Faankishiniin detectRelevantLaws yoo dhugumaan koodii keessatti jiraate qofa fayyadama.
+  // Yoo hin jirre, seera ofumaan hin uumu; tarree seeraa unkaa filatame agarsiisa.
+  if (caseText && typeof detectRelevantLaws === "function") {
+    try {
+      const result = detectRelevantLaws(currentForm, caseText);
+      if (Array.isArray(result)) detected = result;
+      else if (typeof result === "string" && result.trim()) detected = [result.trim()];
+    } catch (error) {
+      console.error("Detect relevant laws failed:", error);
+    }
+  }
+
+  const toLabel = (item) => {
+    if (typeof item === "string") return item;
+    if (item && typeof item === "object") {
+      return String(item.title || item.name || item.reference || item.citation || item.law || "").trim();
+    }
+    return "";
+  };
+
+  detected = detected.map(toLabel).filter(Boolean);
+
+  if (detected.length) {
+    const list = document.createElement("ul");
+    list.style.margin = "8px 0 8px 18px";
+    list.style.listStyle = "disc";
+    detected.forEach((law) => {
+      const li = document.createElement("li");
+      li.textContent = law;
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+  } else {
+    const note = document.createElement("p");
+    note.textContent = caseText
+      ? "Seerri galmee kanaaf barbaachisu ofumaan adda baafamuu hin dandeenye. Seera sirrii ogeessaatiin mirkaneessaa."
+      : "Barruu galmee galchuun seera rogummaa qabu adda baasuuf yaali.";
+    box.appendChild(note);
+  }
+
+  if (extraText) {
+    const extraHeading = document.createElement("strong");
+    extraHeading.textContent = "Seerota dabalataa ati galchite:";
+    const extraParagraph = document.createElement("p");
+    extraParagraph.textContent = extraText;
+    box.append(extraHeading, extraParagraph);
+  }
+
+  const warning = document.createElement("small");
+  warning.textContent = "Hubachiisa: tarreen kun murtii seeraa miti. Lakkoofsa seeraa, keewwata, fooyya'iinsa fi hojii irra oolmaa madda mootummaa irraa mirkaneessi.";
+  box.appendChild(warning);
+}
+
+
+2) switchForm(k) — faankishinii haaraa dabali (kan duraan hin jirre yoo ta'e).
+
+function switchForm(k) {
+  if (!AUDIT_FORMS || !Object.prototype.hasOwnProperty.call(AUDIT_FORMS, k)) {
+    console.error("Unka odiitii hin beekamne:", k);
+    return false;
+  }
+
+  currentForm = k;
+  const form = AUDIT_FORMS[k];
+  const criteria = Array.isArray(form.criteria) ? form.criteria : [];
+  scores = new Array(criteria.length).fill(0);
+  evals = {};
+
+  const select = document.getElementById("form-select");
+  if (select) select.value = k;
+
+  const title = document.getElementById("form-title");
+  if (title) title.textContent = form.title || k;
+
+  const strengths = document.getElementById("view-strengths");
+  const weaknesses = document.getElementById("view-weaknesses");
+  const status = document.getElementById("audit-status");
+  if (strengths) strengths.value = "";
+  if (weaknesses) weaknesses.value = "";
+  if (status) status.textContent = "";
+
+  if (typeof renderTable === "function") renderTable();
+  refreshDetectedLaws();
+  return true;
+}
+
+
+3) hasWork() — faankishinii haaraa dabali (kan duraan hin jirre yoo ta'e).
+
+function hasWork() {
+  const valueOf = (id) => (document.getElementById(id)?.value || "").trim();
+  const hasScores = Array.isArray(scores) && scores.some((value) => value !== 0 && value !== null && value !== undefined && value !== "");
+
+  return Boolean(
+    valueOf("case-text") ||
+    valueOf("text-editor") ||
+    valueOf("law-text") ||
+    valueOf("view-strengths") ||
+    valueOf("view-weaknesses") ||
+    hasScores
+  );
+}
+
+
+4) clearResults() — faankishinii haaraa dabali (kan duraan hin jirre yoo ta'e), ykn kan duraanii bakka buusi.
+
+function clearResults() {
+  const clearIds = [
+    "case-text",
+    "text-editor",
+    "law-text",
+    "view-strengths",
+    "view-weaknesses"
+  ];
+
+  clearIds.forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) element.value = "";
+  });
+
+  const status = document.getElementById("audit-status");
+  if (status) status.textContent = "";
+
+  const form = AUDIT_FORMS?.[currentForm];
+  const count = Array.isArray(form?.criteria) ? form.criteria.length : 0;
+  scores = new Array(count).fill(0);
+  evals = {};
+
+  if (typeof renderTable === "function") renderTable();
+  refreshDetectedLaws();
+}
+
+
+MURTEESSA WALITTI HIDHAA'INSAA
+-------------------------------
+- switchForm("Y-I") jalqaba appii keessatti waamamuun dura AUDIT_FORMS fi state variables (currentForm, scores, evals) qophaa'uu isaanii mirkaneessi.
+- Faankishinii refreshDetectedLaws() ofuma isaa hin waamu; refreshDetectedLaws() keessaa renderTable() waamuu hin qabu.
+- faankishiniin detectRelevantLaws() yoo hin jirre, koodiin amma kenne seera ofii isaatiin hin tilmaamu. Kun maddoota seeraa sobaa uumuu caalaa nageenya qaba.
+- Faankishiniiwwan maqaa wal fakkaataa lama lama hin dhiisin.
+
+HANQINAWWAN BIROO SAKATTA'INSAAN MUL'ATAN
+-----------------------------------------
+A. MADAALLII
+- 0 jechuun “hin madaalamne” ta'uu qaba; 1 jechuun qabxii gadi aanaa ta'uu qaba. Lama walitti hin makiin.
+- Ulaagaan tokko illee hin madaalamne yoo jiraate, appiin dhibbeentaa xumuraa akka guutuu fakkaatu hin agarsiisin.
+- N/A shallaggii keessatti keessaa baafamuu qaba; garuu baay'inni N/A fi sababni isaa gabaasa keessatti mul'achuu qaba.
+- Qabxii AI'n kenne akka qabxii ragaa malee fudhatamu hin godhin. Madaalliin dhumaa miseensa paanilii odiitii mirkaneessuu qaba.
+- Qabxii duwwaa gara 1tti jijjiiruu hin qabu.
+
+B. FILANNOO SAAMPIILAA 10%
+- Random number qofa filachuun saamiinsa galmee dhugaa hin uumu.
+- Galmee galmee qabatamaa irraa lakkoofsa galmee, bara, gosa dhimmaa fi lakkoofsa waliigalaa fudhachuu qaba.
+- Filannoon random bu'aa irra deebi'amee argamuuf seed/recording qabaachuu qaba; namni odiitii biraa bu'aa sana irra deebi'ee mirkaneessuu danda'uu qaba.
+
+C. KUUSAA DATAA
+- localStorage browser/meeshaa sana qofa irratti kuusa; kuusaa dhaabbataa, waloo ykn backup miti.
+- Odeeffannoo galmee murtii iccitii qabu keessatti browser cache/localStorage irratti kuusuu dura balaa iccitii fi access control madaali.
+- Kuusaa backend irratti jijjiirama gochuun dura hayyama abbaa sirnaa fi qajeelfama nageenyaa barbaachisa.
+
+D. AI ENDPOINT
+- fetch("/api/gemini/case-audit") koodii fuulduraa qofa irraa hojii isaa hin mirkaneessu.
+- Backend source barbaachisa: route, validation, auth, role check, model settings, timeout, error handling, logging, data retention fi API key management.
+- API key browser keessa kaa'uu hin qabu.
+- Barruu galmee murtii AI tti erguun dura odeeffannoo dhuunfaa/iccituu barbaachisaa hin taane haqi ykn haguugi; tajaajila alaa irratti erguuf hayyama fi imaammata data mirkaneessi.
+- AI deebii isaa ragaa galmee keessaa fuula/keewwata waliin walqabsiisuu qaba; hin argamne yoo ta'e “madda gahaa hin jiru” jechuu qaba.
+
+E. PDF, DOCX FI TXT
+- mammoth.js DOCX keessaa barruu baasuu danda'a; garuu bifa fuula, gabatee, mallattoo, fakkii fi maxxansa seeraa hunda akka PDFtti hin eegu.
+- PDF extraction/OCR irratti barruun fuula hunda sirriitti baafamuu isaa lakkaa'i; fuula duwwaa/scan ta'eef OCR barbaachisa.
+- Export PDF window.print() irratti hundaa'e browser fi printer irratti hirkata; PDF export sirrii ta'uu isaa browser adda addaatiin qoradhu.
+- TXT export irratti UTF-8 fi qubee Afaan Oromoo (dh, ny, ch, sh, qubee dachaa) mirkaneessi.
+
+F. SEEROTA
+- Seerota appii keessatti tarreeffaman hunda madda mootummaa irraa lakkoofsa, bara, keewwata, fooyya'iinsa fi hojii irra oolmaa isaanii mirkaneessi.
+- Auto-detection seera “yaada jalqabaa” qofa; seera dhugaa galmee irratti hojiirra oolu murteessuu hin danda'u.
+- Ulaagaalee Qajeelfama 14/2013 waliin walbira qabuu fi maqaa/baay'ina unkaa 12 ta'uu isaanii original qajeelfama irraa mirkaneessi.
+
+QORANNOO HOJII ERGA SIRREESSITEE BOODA
+--------------------------------------
+1. Browser console keessatti error hin jiraanne mirkaneessi.
+2. Unka 12n hundi filatamuu fi ulaagaaleen isaanii lakkaa'amuu isaanii qoradhu.
+3. Unka jijjiiruun qabxii unka duraanii gara unka haaraatti akka hin darbne mirkaneessi.
+4. Barruu galmee dheerina adda addaa (TXT, DOCX, PDF scan fi PDF barruu qabu) galchi; fuula/keeyyata keessaa hafan adda baasi.
+5. Ulaagaa tokko 1, 3, 5 fi N/A kaa'uun shallaggii harkaan shallagame waliin walbira qabi.
+6. Ulaagaa tokko duwwaa dhiisi; appiin dhibbeentaa sobaa akka hin kennine mirkaneessi.
+7. Gabaasa TXT/PDF baasii; Afaan Oromoo fi lakkoofsi sirriitti mul'achuu isaanii ilaali.
+8. API endpoint irratti request/response, error, timeout fi auth qoradhu; backend source malee qorannoo kana xumuruun hin danda'amu.
+9. Saamiinsa 10% galmee qabatamaa irraa filachuu fi bu'aa irra deebi'anii argachuu danda'uu qoradhu.
+
+DAANGAA HOJII KANA
+------------------
+Faayilli kun sakatta'iinsa fi hotfix faankishiniiwwan dogoggorri isaanii mirkanaa'e qofa qaba. Inni original HTML guutuu bakka hin bu'u. Koodii HTML guutuu fi backend source hin argamneef, wantoota hin mul'anne irratti “sirreeffameera” ykn “hojjata” jechuun soba ta'a. Sirreeffamni armaan olii browser keessatti qorannoo xumuraa hin arganne; production irratti galchuu dura testii armaan olii raawwadhu.
+
+Faayila guutuu sirreessuu keessatti barbaachisu: original .html (version dhumaa) fi, AI endpoint akka sirriitti hojjetu qorachuuf, source backend route /api/gemini/case-audit.

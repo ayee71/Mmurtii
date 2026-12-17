@@ -57,12 +57,14 @@ export interface UnifiedCassationCase {
 // Category mapping helper
 function normalizeCategoryKey(rawCat: string): UnifiedCassationCase['category'] {
   const lower = (rawCat || '').toLowerCase();
+  if (lower.includes('ከውል ውጭ') || lower.includes('waliigalteen alaa') || lower.includes('extra-contractual')) return 'civil';
   if (lower.includes('አሠሪ') || lower.includes('hojjetaa') || lower.includes('hojjataa') || lower.includes('labor') || lower.includes('labour')) return 'labor';
-  if (lower.includes('ቤተሰብ') || lower.includes('ውርስ') || lower.includes('maatii') || lower.includes('dhaala') || lower.includes('family')) return 'family';
+  if (lower.includes('ቤተሰብ') || lower.includes('ውርስ') || lower.includes('maatii') || lower.includes('dhaala') || lower.includes('family') || lower.includes('succession')) return 'family';
   if (lower.includes('መሬት') || lower.includes('ንብረት') || lower.includes('lafa') || lower.includes('qabeenya') || lower.includes('beenyaa') || lower.includes('jeequmsaa') || lower.includes('land') || lower.includes('property')) return 'land';
   if (lower.includes('ውል') || lower.includes('waliigaltee') || lower.includes('liqii') || lower.includes('contract')) return 'contract';
-  if (lower.includes('ሥነ ሥርዓት') || lower.includes('sdfhh') || lower.includes('deemsa') || lower.includes('adeemsaa') || lower.includes('raawwii') || lower.includes('procedure')) return 'procedure';
-  if (lower.includes('ንግድ') || lower.includes('ባንክ') || lower.includes('daldala') || lower.includes('baankii') || lower.includes('qarshii') || lower.includes('commercial')) return 'commercial';
+  if (lower.includes('ሥነ ሥርዓት') && (lower.includes('ወንጀል') || lower.includes('yakka') || lower.includes('criminal'))) return 'criminal';
+  if (lower.includes('ሥነ ሥርዓት') || lower.includes('sdfhh') || lower.includes('deemsa') || lower.includes('adeemsaa') || lower.includes('raawwii') || lower.includes('አፈጻጸም') || lower.includes('ዳኝነት') || lower.includes('aangoo') || lower.includes('jurisdiction') || lower.includes('execution') || lower.includes('procedure')) return 'procedure';
+  if (lower.includes('ንግድ') || lower.includes('ባንክ') || lower.includes('ኢንሹራንስ') || lower.includes('daldala') || lower.includes('baankii') || lower.includes('inshuraansii') || lower.includes('qarshii') || lower.includes('commercial')) return 'commercial';
   if (lower.includes('ወንጀል') || lower.includes('yakka') || lower.includes('criminal')) return 'criminal';
   if (lower.includes('አስተዳደር') || lower.includes('bulchiinsa') || lower.includes('hayyamsiisa') || lower.includes('administrative')) return 'administrative';
   if (lower.includes('ፍትሐ') || lower.includes('siiviilii') || lower.includes('civil')) return 'civil';
@@ -98,6 +100,8 @@ function parseVolumeNumber(val: unknown): number {
   if (typeof val === 'number') return val;
   if (!val) return 1;
   const str = String(val);
+  const explicitVol = str.match(/(?:ቅጽ|jildii|vol\.?)\s*(\d+)/i);
+  if (explicitVol) return parseInt(explicitVol[1], 10);
   const match = str.match(/\d+/);
   return match ? parseInt(match[0], 10) : 1;
 }
@@ -301,7 +305,7 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
     }
   }
 
-  // 3. Ingest 742 Cassation Decisions from CASSATION_MASTER_INDEX (Federal Volumes 1 - 25)
+  // 3. Ingest Federal Cassation Decisions from CASSATION_MASTER_INDEX (Volumes 1 - 26 + Complementary)
   for (const catGroup of CASSATION_MASTER_INDEX) {
     const rawCat = catGroup.category || '';
     const cat = normalizeCategoryKey(rawCat);
@@ -313,7 +317,8 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
 
       const fedKey = `fed_${fileNum}`;
       if (!casesMap.has(fedKey)) {
-        const volNum = parseVolumeNumber(c.fuula_jildii || c.guyyaa_murtii);
+        const explicitDateVol = (c.guyyaa_murtii || '').match(/(?:ቅጽ|jildii|vol\.?)\s*(\d+)/i);
+        const volNum = explicitDateVol ? parseInt(explicitDateVol[1], 10) : parseVolumeNumber(c.fuula_jildii || c.guyyaa_murtii);
         const { postUrl, postNum } = getVerifiedTelegramPostInfo((c as any).telegramPostUrl, (c as any).telegramPostNumber);
         const courtName = {
           om: 'Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa',
@@ -321,13 +326,28 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
           en: 'Federal Supreme Court Cassation Division',
         };
 
-        const omIssue = c.qabxii_ijoo_om || `Qabxii Seeraa Galmee Lakk. ${fileNum}: ${c.qabxii_ijoo}`;
-        const omHolding = `Bu'uura murtii Dhaddacha Ijibbaataa Galmee Lakk. ${fileNum} tiin: ${c.qabxii_ijoo_om || c.qabxii_ijoo}`;
+        const hasDistinctAmharic = Boolean(c.qabxii_ijoo && (!c.qabxii_ijoo_om || c.qabxii_ijoo !== c.qabxii_ijoo_om));
+        const primaryOmText = c.qabxii_ijoo_om || c.qabxii_ijoo;
+        const primaryAmText = hasDistinctAmharic ? c.qabxii_ijoo : primaryOmText;
+
+        const omIssue = primaryOmText;
+        const omHolding = `Bu'uura murtii Dhaddacha Ijibbaataa Galmee Lakk. ${fileNum} tiin: ${primaryOmText}`;
+        const amHolding = hasDistinctAmharic
+          ? `አስገዳጅ የሕግ ትርጉም (ውሳኔ)፡ ${primaryAmText}`
+          : omHolding;
 
         const provisions = (c.seera_caqasame || '')
           .split(/[,;]+/)
           .map(s => s.trim())
           .filter(Boolean);
+
+        const extraKeywords = [
+          catGroup.category,
+          catGroup.categoryOm,
+          catGroup.categoryEn,
+          c.seera_caqasame_am || '',
+          c.guyyaa_murtii_am || '',
+        ].filter(Boolean);
 
         casesMap.set(fedKey, {
           id: `vol_${fileNum}_${volNum}`,
@@ -347,20 +367,21 @@ export function getAllUnifiedCassationCases(): UnifiedCassationCase[] {
           },
           legalIssue: {
             om: omIssue,
-            am: c.qabxii_ijoo,
-            en: `Legal issue regarding ${catLabels.en} in File No. ${fileNum}: ${c.qabxii_ijoo}`,
+            am: primaryAmText,
+            en: `Legal issue regarding ${catLabels.en} in File No. ${fileNum}: ${primaryOmText}`,
           },
           bindingPrinciple: {
             om: omHolding,
-            am: `አስገዳጅ የሕግ ትርጉም (ውሳኔ)፡ ${c.qabxii_ijoo}`,
-            en: `Binding principle under File No. ${fileNum}: ${c.qabxii_ijoo}`,
+            am: amHolding,
+            en: `Binding principle under File No. ${fileNum}: ${primaryOmText}`,
           },
+          keywords: extraKeywords.length > 0 ? extraKeywords : undefined,
           statutoryProvisions: provisions.length > 0 ? provisions : ['Seera Hariiroo Hawaasaa'],
-          sourceOrigin: 'codified_precedents',
+          sourceOrigin: volNum === 26 ? 'federal_supreme_court' : 'codified_precedents',
           telegramChannel: postUrl ? 'seeraai_ethio' : '',
           telegramPostUrl: postUrl,
           telegramPostNumber: postNum,
-          fullCitation: `Galmee Lakk. ${fileNum} (Jildii ${volNum}, Fuula ${c.fuula || 'N/A'}) | ${c.falmitoota}${postUrl ? ` | Madda Telegram: @seeraai_ethio (${postUrl})` : ''}`,
+          fullCitation: `Galmee Lakk. ${fileNum} (Jildii ${volNum}, Fuula ${c.fuula || 'N/A'}) | ${c.falmitoota_om || c.falmitoota}${postUrl ? ` | Madda Telegram: @seeraai_ethio (${postUrl})` : ''}`,
         });
       }
     }

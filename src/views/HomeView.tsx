@@ -848,6 +848,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
         border: 'border-rose-500/50 bg-gradient-to-r from-rose-950/30 via-slate-900 to-slate-950',
       },
       {
+        id: 'odiitiiGalmee',
+        title: isAm
+          ? '📋 Odiitii Galmee (ከውሳኔ በኋላ ኦዲት 14/2013)'
+          : isEn
+            ? '📋 Odiitii Galmee (Post-Judgment Audit 14/2013)'
+            : '📋 Odiitii Galmee (Qajeelfama 14/2013 — Doobbaa)',
+        subtitle: isAm
+          ? '12 የኦዲት ቅጾች፣ በማስረጃ የተረጋገጠ AI ግምገማ፣ Batch ZIP እና A4 ህትመት'
+          : isEn
+            ? '12 Official Qajeelfama 14/2013 Forms, Evidence-Verified AI Audit, Batch ZIP & A4 Print'
+            : 'Uunkaawwan Odiitii 12 (HH-I hanga OF-I), Ragaa AI mirkanaa’e, Batch ZIP & Maxxansa A4',
+        icon: <Scale className="h-6 w-6 text-amber-400" aria-hidden="true" />,
+        action: () => onNavigate('odiitiiGalmee'),
+        border: 'border-amber-500/60 bg-gradient-to-r from-amber-950/30 via-slate-900 to-slate-950',
+      },
+      {
         id: 'templates',
         title: isAm
           ? 'የተዘጋጁ የሕግ ሰነዶችና ቅጾች'

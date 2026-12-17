@@ -29,6 +29,7 @@ import { AdvancedLegalSearch } from '../components/AdvancedLegalSearch';
 import { HighlightText } from '../components/HighlightText';
 import { LegalKnowledgeBaseManagement } from '../components/LegalKnowledgeBaseManagement';
 import { RecentSearches } from '../components/RecentSearches';
+import { FederalReferenceDatabasePanel } from '../components/FederalReferenceDatabasePanel';
 import { saveRecentSearch } from '../services/storage';
 
 interface LegislationRepositoryViewProps {
@@ -44,7 +45,7 @@ export const LegislationRepositoryView: React.FC<LegislationRepositoryViewProps>
   onNavigateToAnalysis,
   onNavigateToCassation,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'all_laws' | 'advanced_search' | 'telegram_harvester' | 'source_management'>('all_laws');
+  const [activeSubTab, setActiveSubTab] = useState<'reference_db' | 'all_laws' | 'advanced_search' | 'telegram_harvester' | 'source_management'>('reference_db');
   const [liveGroundingDefault, setLiveGroundingDefault] = useState<boolean>(false);
   const [stats, setStats] = useState<SyncStats>(getLegislationSyncStats());
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
@@ -296,18 +297,30 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
         </div>
 
         {/* Top Sub-Tab Switcher */}
-        <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 p-1 rounded-2xl shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-2xl shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('reference_db')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeSubTab === 'reference_db'
+                ? 'bg-amber-500 text-slate-950 shadow-md'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <span>🏛️</span>
+            <span>{currentLang === 'om' ? 'Kuusaa Federaalaa & Verifier' : currentLang === 'am' ? 'የፌዴራል ማጣቀሻ ማህደር' : 'Reference DB & Verifier'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveSubTab('all_laws')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeSubTab === 'all_laws'
                 ? 'bg-amber-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <span>📜</span>
-            <span>{currentLang === 'om' ? 'Labsiilee & Dambiilee' : currentLang === 'am' ? 'አዋጆችና ደንቦች' : 'Legislation Database'}</span>
+            <span>{currentLang === 'om' ? 'Labsiilee & Dambiilee' : currentLang === 'am' ? 'አዋጆችና ደንቦች' : 'All Enactments'}</span>
           </button>
           <button
             type="button"
@@ -471,6 +484,17 @@ Maddi: SAI Ethio Legal Intelligence (www.saiethio.com)
           </div>
         </div>
       </div>
+
+      {activeSubTab === 'reference_db' && (
+        <div className="animate-in fade-in duration-200">
+          <FederalReferenceDatabasePanel
+            currentLang={currentLang}
+            initialQuery={searchQuery}
+            onNavigateToAnalysis={onNavigateToAnalysis}
+            onNavigateToCassation={onNavigateToCassation}
+          />
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* SUBTAB 4: AUTHORITATIVE LEGAL KNOWLEDGE BASE & SOURCE UPLOAD PIPELINE     */}

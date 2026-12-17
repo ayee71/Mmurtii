@@ -11,24 +11,24 @@ import { safeLazy } from '../utils/lazy';
 const PlayStorePublishGuideModal = safeLazy(() => import('./PlayStorePublishGuideModal'), 'PlayStorePublishGuideModal');
 import { SeeraAILogo } from './SeeraAILogo';
 import { AuthIndicator } from './AuthIndicator';
-import { SyncStatusIndicator } from './SyncStatusIndicator';
-import { GitHubSyncHealthIndicator } from './admin/GitHubSyncHealthIndicator';
-import { GitHubSyncModal } from './admin/GitHubSyncModal';
-import { TtsConfigModal } from './TtsConfigModal';
+const SyncStatusIndicator = safeLazy(() => import('./SyncStatusIndicator'), 'SyncStatusIndicator');
+const GitHubSyncHealthIndicator = safeLazy(() => import('./admin/GitHubSyncHealthIndicator'), 'GitHubSyncHealthIndicator');
+const GitHubSyncModal = safeLazy(() => import('./admin/GitHubSyncModal'), 'GitHubSyncModal');
+const TtsConfigModal = safeLazy(() => import('./TtsConfigModal'), 'TtsConfigModal');
 import { useAuth } from '../context/AuthContext';
 import { getStoredOwnerKey } from '../services/referralTracking';
 import { isOwnerAccount, isOwnerEmail } from '../services/ownerAuth';
-import { RealTimeNotificationSystem } from './RealTimeNotificationSystem';
+const RealTimeNotificationSystem = safeLazy(() => import('./RealTimeNotificationSystem'), 'RealTimeNotificationSystem');
 import { ConnectionStatusIndicator } from './ConnectionStatusIndicator';
 import { EyeComfortQuickControl } from './EyeComfortQuickControl';
 import { ThemeToggle } from './ThemeToggle';
-import { VoiceCommandModal } from './VoiceCommandModal';
+const VoiceCommandModal = safeLazy(() => import('./VoiceCommandModal'), 'VoiceCommandModal');
 import { isCourtAccessAuthorized, getActiveCourtSession, getLocalInstitutions, ActiveCourtSession } from '../services/courtInstitutionService';
 import { isBiometricSessionUnlocked } from '../utils/biometric';
-import { AppInboxModal } from './AppInboxModal';
-import { KioskQuickAccessModal } from './KioskQuickAccessModal';
-import { QRScannerModal } from './QRScannerModal';
-import { ConfidentialityShieldModal } from './ConfidentialityShieldModal';
+const AppInboxModal = safeLazy(() => import('./AppInboxModal'), 'AppInboxModal');
+const KioskQuickAccessModal = safeLazy(() => import('./KioskQuickAccessModal'), 'KioskQuickAccessModal');
+const QRScannerModal = safeLazy(() => import('./QRScannerModal'), 'QRScannerModal');
+const ConfidentialityShieldModal = safeLazy(() => import('./ConfidentialityShieldModal'), 'ConfidentialityShieldModal');
 import { isPrivacyShieldActive } from '../services/confidentialityService';
 import { useOfflineMode } from '../hooks/useOfflineMode';
 import { useReadingMode } from '../context/ReadingModeContext';
@@ -261,6 +261,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     { id: 'create', label: t.nav.create, emoji: '✍️' },
     { id: 'glossary', label: t.nav.glossary, emoji: '📖' },
+    {
+      id: 'legislation',
+      label: currentLang === 'om' ? 'Kuusaa Seeraa (Reference DB)' : currentLang === 'am' ? 'የሕጎች ማጣቀሻ ማህደር' : 'Reference Database',
+      emoji: '📚',
+    },
     { 
       id: 'citation', 
       label: currentLang === 'om' ? 'Wabii Seeraa (Citation)' : currentLang === 'am' ? 'የሕግ ድንጋጌዎች' : 'Citation Finder', 
@@ -276,6 +281,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: 'uunkaaMurtii',
       label: currentLang === 'om' ? '📁 Uunkaa Murtii' : currentLang === 'am' ? '📁 Uunkaa Murtii (የፍርድ ቅጽ)' : '📁 Uunkaa Murtii',
       emoji: '⚖️',
+    },
+    {
+      id: 'odiitiiGalmee',
+      label: currentLang === 'om' ? '📋 Odiitii Galmee (14/2013)' : currentLang === 'am' ? '📋 የመዝገብ ኦዲት (14/2013)' : '📋 Odiitii Galmee (14/2013)',
+      emoji: '📋',
     },
     {
       id: 'inquiryAnalytics',
@@ -301,6 +311,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     ? [
         { id: 'courtPractice', label: currentLang === 'om' ? '📁 Shaakala Mana Murtii' : '📁 የፍርድ ቤት ልምምድ', emoji: '🏛️' },
         { id: 'uunkaaMurtii', label: currentLang === 'om' ? '📁 Uunkaa Murtii' : '📁 Uunkaa Murtii', emoji: '⚖️' },
+        { id: 'odiitiiGalmee', label: currentLang === 'om' ? '📋 Odiitii Galmee (14/2013)' : '📋 የመዝገብ ኦዲት', emoji: '📋' },
         { id: 'meeting', label: currentLang === 'om' ? '📹 Viidiyoo Konfiraansii' : currentLang === 'am' ? '📹 ቪዲዮ ኮንፈረንስ' : '📹 Video Conference', emoji: '📹' },
         { id: 'profile', label: currentLang === 'om' ? 'Profaayilii' : 'መገለጫ', emoji: '👤' },
         { id: 'settings', label: t.nav.settings, emoji: '⚙️' }
@@ -667,10 +678,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {/* Real-time In-App Legal Update Notification Bell */}
-              <RealTimeNotificationSystem
-                currentLang={currentLang}
-                onNavigateTab={onTabChange}
-              />
+              <Suspense fallback={null}>
+                <RealTimeNotificationSystem
+                  currentLang={currentLang}
+                  onNavigateTab={onTabChange}
+                />
+              </Suspense>
 
               {/* Court QR Code Scanner Button */}
               <button
@@ -698,17 +711,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </button>
 
-              <KioskQuickAccessModal
-                currentLang={currentLang}
-                isOpen={showKioskModal}
-                onClose={() => setShowKioskModal(false)}
-              />
+              {showKioskModal && (
+                <Suspense fallback={null}>
+                  <KioskQuickAccessModal
+                    currentLang={currentLang}
+                    isOpen={showKioskModal}
+                    onClose={() => setShowKioskModal(false)}
+                  />
+                </Suspense>
+              )}
 
               {showQrScanner && (
-                <QRScannerModal
-                  currentLang={currentLang}
-                  onClose={() => setShowQrScanner(false)}
-                />
+                <Suspense fallback={null}>
+                  <QRScannerModal
+                    currentLang={currentLang}
+                    onClose={() => setShowQrScanner(false)}
+                  />
+                </Suspense>
               )}
 
               {/* App Confirmation Code Inbox Button */}
@@ -722,18 +741,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden md:inline text-[11px]">Inbox</span>
               </button>
 
-              <AppInboxModal
-                currentLang={currentLang}
-                isOpen={showInboxModal}
-                onClose={() => setShowInboxModal(false)}
-                userEmail={user?.email || undefined}
-              />
+              {showInboxModal && (
+                <Suspense fallback={null}>
+                  <AppInboxModal
+                    currentLang={currentLang}
+                    isOpen={showInboxModal}
+                    onClose={() => setShowInboxModal(false)}
+                    userEmail={user?.email || undefined}
+                  />
+                </Suspense>
+              )}
 
-              <ConfidentialityShieldModal
-                isOpen={showConfidentialityModal}
-                onClose={() => setShowConfidentialityModal(false)}
-                currentLang={currentLang}
-              />
+              {showConfidentialityModal && (
+                <Suspense fallback={null}>
+                  <ConfidentialityShieldModal
+                    isOpen={showConfidentialityModal}
+                    onClose={() => setShowConfidentialityModal(false)}
+                    currentLang={currentLang}
+                  />
+                </Suspense>
+              )}
 
               {/* Check for App Updates Button */}
               <button
@@ -831,14 +858,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ConnectionStatusIndicator currentLang={currentLang} />
 
               {/* Legal Documents Offline Sync Status Indicator */}
-              <SyncStatusIndicator currentLang={currentLang} variant="compact" />
+              <Suspense fallback={null}>
+                <SyncStatusIndicator currentLang={currentLang} variant="compact" />
+              </Suspense>
 
               {/* Admin-Only GitHub Sync Health Header Indicator */}
               {(isOwner || isExplicitOwner) && (
-                <GitHubSyncHealthIndicator
-                  currentLang={currentLang}
-                  onOpenModal={() => setIsGitHubSyncModalOpen(true)}
-                />
+                <Suspense fallback={null}>
+                  <GitHubSyncHealthIndicator
+                    currentLang={currentLang}
+                    onOpenModal={() => setIsGitHubSyncModalOpen(true)}
+                  />
+                </Suspense>
               )}
 
               {/* PWA / Android Play Store Install Button */}
@@ -982,34 +1013,44 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Google Play Store / Android Packaging Guide Modal */}
-      <Suspense fallback={null}>
-        <PlayStorePublishGuideModal
-          currentLang={currentLang}
-          isOpen={showPlayStoreModal}
-          onClose={() => setShowPlayStoreModal(false)}
-        />
-      </Suspense>
+      {showPlayStoreModal && (
+        <Suspense fallback={null}>
+          <PlayStorePublishGuideModal
+            currentLang={currentLang}
+            isOpen={showPlayStoreModal}
+            onClose={() => setShowPlayStoreModal(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Voice Command Modal */}
-      <VoiceCommandModal
-        isOpen={isVoiceCommandOpen}
-        onClose={() => setIsVoiceCommandOpen(false)}
-        onNavigateTab={onTabChange}
-        currentLang={currentLang}
-      />
+      {isVoiceCommandOpen && (
+        <Suspense fallback={null}>
+          <VoiceCommandModal
+            isOpen={isVoiceCommandOpen}
+            onClose={() => setIsVoiceCommandOpen(false)}
+            onNavigateTab={onTabChange}
+            currentLang={currentLang}
+          />
+        </Suspense>
+      )}
 
       {/* TTS Voice Profile Configuration Modal */}
       {showTtsModal && (
-        <TtsConfigModal currentLang={currentLang} onClose={() => setShowTtsModal(false)} />
+        <Suspense fallback={null}>
+          <TtsConfigModal currentLang={currentLang} onClose={() => setShowTtsModal(false)} />
+        </Suspense>
       )}
 
       {/* Admin-Only GitHub Sync & Diagnostics Quick Modal */}
-      {(isOwner || isExplicitOwner) && (
-        <GitHubSyncModal
-          isOpen={isGitHubSyncModalOpen}
-          onClose={() => setIsGitHubSyncModalOpen(false)}
-          currentLang={currentLang}
-        />
+      {(isOwner || isExplicitOwner) && isGitHubSyncModalOpen && (
+        <Suspense fallback={null}>
+          <GitHubSyncModal
+            isOpen={isGitHubSyncModalOpen}
+            onClose={() => setIsGitHubSyncModalOpen(false)}
+            currentLang={currentLang}
+          />
+        </Suspense>
       )}
 
     </>

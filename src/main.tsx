@@ -1,7 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { registerPrecedentServiceWorker } from './services/precedentOfflineSync';
 
 import { AuthProvider } from './context/AuthContext.tsx';
 import { BookmarkProvider } from './context/BookmarkContext.tsx';
@@ -51,7 +50,16 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         }
       }).catch(() => {});
     } else {
-      registerPrecedentServiceWorker().catch(() => {});
+      const deferSw = () => {
+        import('./services/precedentOfflineSync')
+          .then(({ registerPrecedentServiceWorker }) => registerPrecedentServiceWorker().catch(() => {}))
+          .catch(() => {});
+      };
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(deferSw, { timeout: 2500 });
+      } else {
+        setTimeout(deferSw, 1500);
+      }
     }
   } catch {
     // Guard against restricted iframe sandbox contexts

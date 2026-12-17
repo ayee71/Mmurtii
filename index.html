@@ -84,7 +84,7 @@
     <meta name="apple-mobile-web-app-title" content="SeeraAI" />
     <meta name="author" content="Ayele Be Dha" />
 
-    <link rel="icon" type="image/jpeg" href="/src/assets/images/seeraai_gadaa_logo_1795512524893.jpg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -186,21 +186,25 @@
           "🌐 Initializing legal research workspace and offline session checks"
         ];
         var hlIdx = 0;
-        var subtextEl = document.getElementById('seera-loading-subtext');
-        if (subtextEl) {
-          setInterval(function() {
-            hlIdx = (hlIdx + 1) % groundingHeadlines.length;
-            subtextEl.style.opacity = '0';
-            setTimeout(function() {
-              subtextEl.textContent = groundingHeadlines[hlIdx];
-              subtextEl.style.opacity = '1';
-              subtextEl.style.transition = 'opacity 0.4s ease-in-out';
-            }, 200);
-          }, 3200);
-        }
+        var tickerId = setInterval(function() {
+          var subtextEl = document.getElementById('seera-loading-subtext');
+          if (!subtextEl) {
+            clearInterval(tickerId);
+            return;
+          }
+          hlIdx = (hlIdx + 1) % groundingHeadlines.length;
+          subtextEl.style.opacity = '0';
+          setTimeout(function() {
+            var currentEl = document.getElementById('seera-loading-subtext');
+            if (!currentEl) return;
+            currentEl.textContent = groundingHeadlines[hlIdx];
+            currentEl.style.opacity = '1';
+            currentEl.style.transition = 'opacity 0.4s ease-in-out';
+          }, 200);
+        }, 3200);
 
         // Fast launch timer: If React hasn't unmounted skeleton in 3.5s, reveal instant action
-        var fallbackTimer = setTimeout(function() {
+        setTimeout(function() {
           var fallbackDiv = document.getElementById('seera-fallback-actions');
           var subtext = document.getElementById('seera-loading-subtext');
           if (fallbackDiv && document.getElementById('root') && document.getElementById('seera-force-open-btn')) {

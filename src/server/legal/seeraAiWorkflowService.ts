@@ -3,6 +3,7 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { findRelevantTelegramPrecedents } from '../../data/telegramMasterArchive';
 import { CASSATION_PRECEDENTS_DATA } from '../../data/cassationPrecedents';
 import { CASSATION_VOL_1_TO_25_DATA } from '../../data/cassationVol1To25Data';
+import { CASSATION_VOL_26_DATA } from '../../data/cassationVol26Data';
 import { BINDING_STATUTORY_INTERPRETATIONS_DB } from '../../data/statutoryInterpretationsData';
 import { COMPACT_PRECEDENTS_DATA } from '../../data/compactPrecedents';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from '../../data/legislationDatabase';
@@ -547,16 +548,21 @@ async function getGroundedContextSnippet(query: string): Promise<GroundedContext
       }
     }
 
-    // Cassation Vol 1-25 (742 Cases)
-    if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
+    // Cassation Vol 1-26 (742 + 80 Cases)
+    const combinedVolCats = [
+      ...(Array.isArray(CASSATION_VOL_1_TO_25_DATA) ? CASSATION_VOL_1_TO_25_DATA : []),
+      ...(Array.isArray(CASSATION_VOL_26_DATA) ? CASSATION_VOL_26_DATA : []),
+    ];
+    if (combinedVolCats.length > 0) {
       const volHits: Array<{ m: (typeof CASSATION_VOL_1_TO_25_DATA)[number]['murtiilee'][number]; score: number; matched: string[] }> = [];
-      for (const cat of CASSATION_VOL_1_TO_25_DATA) {
+      for (const cat of combinedVolCats) {
         for (const m of cat.murtiilee || []) {
+          const statutesJoined = [m.seera_caqasame || '', m.seera_caqasame_am || ''].filter(Boolean).join(' | ');
           const evalRes = scoreTextAgainstQuery(
             queryInfo,
             [
               { label: 'file', text: m.lakk_galmee, weight: 10 },
-              { label: 'statutes', text: m.seera_caqasame || '', weight: 9 },
+              { label: 'statutes', text: statutesJoined, weight: 9 },
               { label: 'issue', text: `${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`, weight: 8 },
             ],
             { candidateDecisionNumber: m.lakk_galmee }
@@ -570,8 +576,9 @@ async function getGroundedContextSnippet(query: string): Promise<GroundedContext
       for (const hit of volHits.slice(0, 3)) {
         if (seenKeys.has(`fn_${hit.m.lakk_galmee}`)) continue;
         seenKeys.add(`fn_${hit.m.lakk_galmee}`);
+        const volTag = hit.m.fuula_jildii === '26' ? `Cassation Vol 26 (Fuula ${hit.m.fuula})` : 'Cassation Vol 1-25';
         snippets.push(
-          `[Cassation Vol 1-25 | Galmee Lakk. ${hit.m.lakk_galmee} | ${hit.m.guyyaa_murtii} | Matched: ${hit.matched.slice(0, 5).join(', ')}] ${hit.m.qabxii_ijoo_om || hit.m.qabxii_ijoo} | Law: ${hit.m.seera_caqasame || 'N/A'}`
+          `[${volTag} | Galmee Lakk. ${hit.m.lakk_galmee} | ${hit.m.guyyaa_murtii} | Matched: ${hit.matched.slice(0, 5).join(', ')}] ${hit.m.qabxii_ijoo_om || hit.m.qabxii_ijoo} | Law: ${hit.m.seera_caqasame || 'N/A'}`
         );
       }
     }

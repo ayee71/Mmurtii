@@ -188,10 +188,11 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
   const stats = useMemo(() => {
     const total = allCases.length;
     const federalCount = allCases.filter(c => c.courtJurisdiction === 'federal').length;
+    const vol26Count = allCases.filter(c => c.courtJurisdiction === 'federal' && c.volume === 26).length;
     const oromiaCount = allCases.filter(c => c.courtJurisdiction === 'oromia').length;
     const telegramCount = allCases.filter(c => c.sourceOrigin === 'telegram_master_archive').length;
     const volumes = Array.from(new Set(allCases.map(c => c.volume))).filter(v => v > 0).sort((a, b) => a - b);
-    return { total, federalCount, oromiaCount, telegramCount, volumes };
+    return { total, federalCount, vol26Count, oromiaCount, telegramCount, volumes };
   }, [allCases]);
 
   // Pagination slice
@@ -235,12 +236,14 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {currentLang === 'om'
-                ? 'Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1 hanga 25+), Dhaddacha Ijibbaataa Oromiyaa (MMWO Jildii 7–11 murtiilee 148 guutuu dabalatee), fi Faayilota Telegram Master Archive (@seeraai_ethio) content, qajeeltoo dirqisiisaa fi wabii seeraa waliin bakka tokkotti dhihaate.'
-                : 'የፌዴራል ጠቅላይ ፍርድ ቤት የሰበር ውሳኔዎች (ቅጽ 1-25+)፣ የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር (ቅጽ 7–11 ሙሉ ውሳኔዎች 148 ጨምሮ) እና የቴሌግራም መዝገብ (@seeraai_ethio) ሙሉ አስገዳጅ የሕግ ትርጉምና ድንጋጌዎች በአንድ ላይ።'}
+                ? 'Murtiilee Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1 hanga 26 guutuu), Dhaddacha Ijibbaataa Oromiyaa (MMWO Jildii 7–11 murtiilee 148 guutuu dabalatee), fi Faayilota Telegram Master Archive (@seeraai_ethio) content, qajeeltoo dirqisiisaa fi wabii seeraa waliin bakka tokkotti dhihaate.'
+                : currentLang === 'en'
+                ? 'Federal Supreme Court Cassation decisions (Volumes 1–26 complete), Oromia Supreme Court Cassation (MMWO Vol. 7–11 including all 148 full decisions), and Telegram Master Archive (@seeraai_ethio) in one searchable workspace.'
+                : 'የፌዴራል ጠቅላይ ፍርድ ቤት የሰበር ውሳኔዎች (ቅጽ 1–26 ሙሉ)፣ የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር (ቅጽ 7–11 ሙሉ ውሳኔዎች 148 ጨምሮ) እና የቴሌግራም መዝገብ (@seeraai_ethio) ሙሉ አስገዳጅ የሕግ ትርጉምና ድንጋጌዎች በአንድ ላይ።'}
             </p>
 
             {/* Quick Metrics Bar */}
-            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-mono tabular-nums">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-300">
                 <Gavel className="w-3.5 h-3.5 text-amber-400" />
                 <span className="font-bold">{stats.total}</span>
@@ -249,12 +252,30 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sky-300">
                 <Layers className="w-3.5 h-3.5 text-sky-400" />
                 <span className="font-bold">{stats.federalCount}</span>
-                <span className="text-slate-400 text-[11px]">Federaala (Jildii 1-25)</span>
+                <span className="text-slate-400 text-[11px]">Federaala (Jildii 1–26)</span>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCourtFilter('federal');
+                  setVolumeFilter(volumeFilter === '26' ? 'all' : '26');
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+                  volumeFilter === '26'
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                    : 'bg-slate-950/80 border-amber-500/30 text-amber-300 hover:border-amber-400'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span className="font-bold">{stats.vol26Count}</span>
+                <span className={`text-[11px] ${volumeFilter === '26' ? 'text-slate-900' : 'text-slate-400'}`}>
+                  Jildii 26ffaa (ቅጽ 26)
+                </span>
+              </button>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-emerald-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="font-bold">{stats.oromiaCount}</span>
-                <span className="text-slate-400 text-[11px]">Oromiyaa (MMWO Jildii 7-11+)</span>
+                <span className="text-slate-400 text-[11px]">Oromiyaa (MMWO Jildii 7–11+)</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-amber-300">
                 <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
@@ -460,13 +481,13 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                     </span>
 
                     {/* Volume Badge */}
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 border border-amber-500/30 text-amber-300">
-                      {item.volumeLabel}
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                      {item.volumeLabel}{item.pageNumber ? ` • Fuula ${item.pageNumber}` : ''}
                     </span>
 
                     {/* Category Badge */}
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
-                      {item.categoryLabel.om}
+                      {currentLang === 'am' ? item.categoryLabel.am : currentLang === 'en' ? item.categoryLabel.en : item.categoryLabel.om}
                     </span>
 
                     {/* Source / Full-Text / Dissent / Estimated Badges */}
@@ -556,7 +577,7 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                   </div>
 
                   <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-amber-300 transition-colors">
-                    {item.parties.om}
+                    {currentLang === 'am' ? (item.parties.am || item.parties.om) : currentLang === 'en' ? (item.parties.en || item.parties.om) : item.parties.om}
                   </h3>
                 </div>
 
@@ -568,7 +589,7 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                       Qabxii Seeraa (Legal Issue)
                     </div>
                     <div className="text-slate-300 line-clamp-2 leading-relaxed">
-                      {item.legalIssue.om}
+                      {currentLang === 'am' ? (item.legalIssue.am || item.legalIssue.om) : currentLang === 'en' ? (item.legalIssue.en || item.legalIssue.om) : item.legalIssue.om}
                     </div>
                   </div>
 
@@ -578,7 +599,7 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                       Qajeeltoo Dirqisiisaa (Ratio Decidendi)
                     </div>
                     <div className="text-slate-200 font-medium line-clamp-2 leading-relaxed">
-                      {item.bindingPrinciple.om}
+                      {currentLang === 'am' ? (item.bindingPrinciple.am || item.bindingPrinciple.om) : currentLang === 'en' ? (item.bindingPrinciple.en || item.bindingPrinciple.om) : item.bindingPrinciple.om}
                     </div>
                   </div>
                 </div>
@@ -661,18 +682,18 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     Galmee Lakk. {selectedCaseModal.fileNumber}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                    {selectedCaseModal.volumeLabel}
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                    {selectedCaseModal.volumeLabel}{selectedCaseModal.pageNumber ? ` • Fuula ${selectedCaseModal.pageNumber}` : ''}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-300">
-                    {selectedCaseModal.categoryLabel.om}
+                    {currentLang === 'am' ? selectedCaseModal.categoryLabel.am : currentLang === 'en' ? selectedCaseModal.categoryLabel.en : selectedCaseModal.categoryLabel.om}
                   </span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-bold text-white pt-1">
-                  {selectedCaseModal.parties.om}
+                  {currentLang === 'am' ? (selectedCaseModal.parties.am || selectedCaseModal.parties.om) : selectedCaseModal.parties.om}
                 </h2>
                 <div className="text-xs text-slate-400 font-mono">
-                  {selectedCaseModal.courtName.om} • {selectedCaseModal.decisionDate}
+                  {currentLang === 'am' ? selectedCaseModal.courtName.am : currentLang === 'en' ? selectedCaseModal.courtName.en : selectedCaseModal.courtName.om} • {selectedCaseModal.decisionDate}
                 </div>
               </div>
 

@@ -5,6 +5,7 @@ import {
   Calculator,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   Copy,
   Download,
   Edit3,
@@ -76,6 +77,7 @@ interface UunkaaMurtiiViewProps {
   currentLang: Language;
   defaultOutputLang?: AiOutputLanguage | string;
   onNavigateTab?: (tab: string) => void;
+  onSendToOdiitii?: (payload: { text: string; sourceLabel?: string; caseNo?: string }) => void;
 }
 
 type UunkaaTab = 'case' | 'judgment' | 'fine' | 'ocr' | 'samples' | 'criminal_form';
@@ -131,6 +133,7 @@ async function compressEvidenceImageToWhiteJpeg(file: File): Promise<string> {
 export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
   currentLang,
   defaultOutputLang = 'om',
+  onSendToOdiitii,
 }) => {
   const [activeTab, setActiveTab] = useState<UunkaaTab>('case');
   const [form, setForm] = useState<JudgmentFormData>(() => {
@@ -2496,6 +2499,22 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
                 >
                   + Akka Fakkeenya Bifa Murtii Haaraatti Dabali
                 </button>
+                {onSendToOdiitii && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSendToOdiitii({
+                        text: form.ocrText,
+                        sourceLabel: 'OCR Uunkaa Murtii',
+                        caseNo: form.caseNo.trim() || undefined,
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>Gara Odiitii Galmee Ergi</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -3428,6 +3447,22 @@ export const UunkaaMurtiiView: React.FC<UunkaaMurtiiViewProps> = ({
                 {savedToMyContent ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Save className="w-3.5 h-3.5" />}
                 <span>{savedToMyContent ? 'Kuufameera' : 'Sanadoota Kiyyatti Kuusi'}</span>
               </button>
+              {onSendToOdiitii && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSendToOdiitii({
+                      text: activePrintableText,
+                      sourceLabel: 'Waraqaa Murtii Qindaa’e',
+                      caseNo: form.caseNo.trim() || undefined,
+                    })
+                  }
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                  <span>Gara Odiitii Galmee Ergi</span>
+                </button>
+              )}
               {generatedOutput && (
                 <button
                   type="button"

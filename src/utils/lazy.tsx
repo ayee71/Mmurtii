@@ -92,24 +92,32 @@ async function reloadIfViteHashDrifted(exportName?: string): Promise<boolean> {
  * (chunk load errors, stale deployments, network drops) by attempting a clean reload
  * or providing a user-friendly retry interface.
  */
+let lastBackgroundHashCheckTs = 0;
+
+function triggerBackgroundHashCheck(exportName?: string) {
+  if (typeof window === 'undefined' || !import.meta.env.DEV) return;
+  const now = Date.now();
+  if (now - lastBackgroundHashCheckTs < 15000) return;
+  lastBackgroundHashCheckTs = now;
+  void reloadIfViteHashDrifted(exportName).catch(() => {});
+}
+
 export function safeLazy<T extends React.ComponentType<any>>(
   importFn: () => Promise<any>,
   exportName?: string
 ) {
   return lazy(async () => {
     try {
-      if (await reloadIfViteHashDrifted(exportName)) {
-        return new Promise(() => {});
-      }
+      triggerBackgroundHashCheck(exportName);
       const module = await importFn();
-      if (await reloadIfViteHashDrifted(exportName)) {
-        return new Promise(() => {});
-      }
       if (exportName && module[exportName]) {
         return { default: module[exportName] };
       }
       return module.default ? module : { default: module };
     } catch (error: any) {
+      if (await reloadIfViteHashDrifted(exportName)) {
+        return new Promise(() => {});
+      }
       console.warn(`[safeLazy] Dynamic import failed for ${exportName || 'module'}:`, error);
 
       // Check if this error is chunk load failure (stale deployment, network drop, MIME type mismatch)

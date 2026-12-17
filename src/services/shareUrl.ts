@@ -259,6 +259,8 @@ export function readShareableStateFromUrl(): ShareableAppState | null {
       tabParam = 'xiinxalaGalmee';
     } else if (tabParam === 'uunkaamurtii' || tabParam === 'uunkaa-murtii' || tabParam === 'doobbaa') {
       tabParam = 'uunkaaMurtii';
+    } else if (tabParam === 'odiitii' || tabParam === 'odiitiigalmee' || tabParam === 'odiitii-galmee' || tabParam === 'audit14') {
+      tabParam = 'odiitiiGalmee';
     } else if (tabParam === 'explain' || tabParam === 'law') {
       tabParam = 'explainLaw';
     } else if (tabParam === 'hordoffii' || tabParam === 'analytics' || tabParam === 'feedback' || tabParam === 'inbox' || tabParam === 'live') {

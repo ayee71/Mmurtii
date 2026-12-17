@@ -14,11 +14,13 @@ import type {
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB } from "../../data/legislationDatabase";
 import { CASSATION_PRECEDENTS_DATA } from "../../data/cassationPrecedents";
 import { CASSATION_VOL_1_TO_25_DATA } from "../../data/cassationVol1To25Data";
+import { CASSATION_VOL_26_DATA } from "../../data/cassationVol26Data";
 import { BINDING_STATUTORY_INTERPRETATIONS_DB } from "../../data/statutoryInterpretationsData";
 import { COMPACT_PRECEDENTS_DATA } from "../../data/compactPrecedents";
 import { MASTER_FILES } from "../../data/telegramMasterArchive";
 import { SDFHH_ARTICLES_DATABASE } from "../../data/sdfhhCodeDatabase";
 import { OROMIA_CASSATION_VOL_7_TO_11 } from "../../data/oromiaCassationVol7To11Index";
+import { FEDERAL_REFERENCE_INSTRUMENTS } from "../../shared/federalReferenceDatabase";
 import { loadOromiaVol7To11FullTextMap } from "./oromiaVol7To11FullTextService";
 import { getLocalCachedLegalSources } from "./legalSourceWorkflowService";
 import {
@@ -139,7 +141,10 @@ function isUsableSource(source: LegalSourceRecord, allowUnverified: boolean): bo
   if (allowUnverified) {
     return true;
   }
-  return (source.status === "VERIFIED" || source.status === "AMENDED") && source.sourceAuthenticityConfirmed === true;
+  return (
+    (source.status === "VERIFIED" || source.status === "AMENDED" || source.status === "REPEALED") &&
+    source.sourceAuthenticityConfirmed === true
+  );
 }
 
 function isTenantAccessible(source: LegalSourceRecord, callerInstitutionId?: string): boolean {
@@ -227,6 +232,16 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
       const authority = leg.authority.om || leg.authority.en || leg.authority.am || "FDRE Legislative Body";
       const articlesList = (leg.fullTextArticles || []).map((a) => `Kwt. ${a.articleNumber}`);
 
+      const fedMatch = FEDERAL_REFERENCE_INSTRUMENTS.find((f) => {
+        const legStem = (leg.number || "").split("/")[0].replace(/[^\d]/g, "");
+        const fedStem = f.canonicalNumber.split("/")[0].replace(/[^\d]/g, "");
+        return Boolean(legStem && fedStem && legStem === fedStem);
+      });
+      const isRepealed = leg.status === "repealed" || fedMatch?.status === "repealed" || fedMatch?.status === "superseded";
+      const procDisplay = fedMatch?.numberEC && !String(leg.number).includes(fedMatch.numberEC)
+        ? `${leg.number} / E.C. ${fedMatch.numberEC}`
+        : leg.number;
+
       staticCorpus.push({
         id: `local_leg_${leg.id}`,
         title,
@@ -240,16 +255,23 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
             : "Federal Laws and Proclamations",
         jurisdiction: leg.jurisdiction as "federal" | "oromia",
         issuingInstitution: authority,
-        proclamationNumber: leg.number,
+        proclamationNumber: procDisplay,
         articleNumbers: articlesList,
-        keywords: leg.tags || [],
+        keywords: [
+          ...(leg.tags || []),
+          ...(fedMatch ? [fedMatch.canonicalNumber, fedMatch.numberEC || "", ...fedMatch.aliases] : []),
+        ].filter(Boolean),
         effectiveDate: leg.yearGC ? `${leg.yearGC}-01-01` : undefined,
         issueDate: leg.yearGC ? String(leg.yearGC) : undefined,
-        repealDate: leg.status === "repealed" ? (leg.amendedBy || "Repealed") : undefined,
-        status: "VERIFIED",
+        repealDate: isRepealed ? (leg.amendedBy || fedMatch?.repealedBy || "Repealed") : undefined,
+        supersededBy: isRepealed ? (leg.amendedBy || fedMatch?.repealedBy) : undefined,
+        amendmentStatus: isRepealed ? "repealed" : "published",
+        status: isRepealed ? "REPEALED" : "VERIFIED",
         authorityTier: leg.type === "regulation" || leg.type === "directive" ? "statutory_secondary" : "statutory_primary",
         legalIssueSummary: summary,
-        holdingOrRule: summary,
+        holdingOrRule: isRepealed && (leg.amendedBy || fedMatch?.repealedBy)
+          ? `[REPEALED — Replaced by: ${leg.amendedBy || fedMatch?.repealedBy}] ${summary}`
+          : summary,
         relevantText: [
           leg.summary.om,
           leg.summary.am,
@@ -258,6 +280,7 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
           leg.keyPrinciples?.am,
           leg.keyPrinciples?.en,
           ...(leg.tags || []),
+          ...(fedMatch ? [fedMatch.canonicalNumber, fedMatch.numberEC || "", ...fedMatch.aliases] : []),
           ...(leg.fullTextArticles || []).map(
             (a) => `[Kwt. ${a.articleNumber}] ${a.title || ""} ${a.content.om || ""} ${a.content.am || ""} ${a.content.en || ""}`
           ),
@@ -267,7 +290,7 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
         searchTokens: [],
         isPublic: true,
         sourceAuthenticityConfirmed: true,
-        officialSourceName: `Official Ethiopian Gazette / Labsii ${leg.number}`,
+        officialSourceName: fedMatch?.officialSource || `Official Ethiopian Gazette / Labsii ${leg.number}`,
         verifiedBy: "SEERAAI Senior Legal Review Board",
       });
     }
@@ -511,6 +534,70 @@ function buildStaticLocalLegalCorpus(): LegalSourceRecord[] {
           sourceAuthenticityConfirmed: true,
           officialSourceName: `Federal Cassation Master Index Vol 1-25 (${m.guyyaa_murtii || ""})`,
           verifiedBy: "SEERAAI Vol 1-25 Cassation Index",
+        });
+      }
+    }
+  }
+
+  // 3c-bis. Federal Supreme Court Cassation Vol 26 (80 Binding Decisions — Adoolessa 2016)
+  if (Array.isArray(CASSATION_VOL_26_DATA)) {
+    for (const cat of CASSATION_VOL_26_DATA) {
+      if (!Array.isArray(cat.murtiilee)) continue;
+      for (const m of cat.murtiilee) {
+        const cleanFileNo = String(m.lakk_galmee || "").trim();
+        if (!cleanFileNo || !(m.qabxii_ijoo_om || m.qabxii_ijoo)) continue;
+        const issue = (m.qabxii_ijoo_om || m.qabxii_ijoo).trim();
+        const citedArts = [m.seera_caqasame || "", m.seera_caqasame_am || ""]
+          .join(", ")
+          .split(/[,፣;]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 14);
+
+        staticCorpus.push({
+          id: `vol26_${cleanFileNo.replace(/\s+/g, "_")}_${m.fuula || 0}`,
+          title: `Galmee Lakk. ${cleanFileNo} (Jildii 26ffaa — ${m.guyyaa_murtii}) - ${cat.categoryOm}`,
+          titleOm: `${cat.categoryOm} — Galmee ${cleanFileNo}`,
+          titleAm: `${cat.category} — መዝገብ ${cleanFileNo}`,
+          titleEn: `${cat.categoryEn} — File ${cleanFileNo}`,
+          sourceType: "cassation_decision",
+          category: "Federal Supreme Court Cassation Decisions",
+          jurisdiction: "federal",
+          issuingInstitution: m.court || "Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa",
+          courtName: m.court || "Mana Murtii Waliigalaa Federaalaa Dhaddacha Ijibbaataa",
+          decisionNumber: cleanFileNo,
+          volume: "Jildii 26ffaa (ቅጽ 26)",
+          page: String(m.fuula || ""),
+          articleNumbers: citedArts,
+          keywords: [
+            cat.category,
+            cat.categoryOm,
+            cat.categoryEn,
+            m.falmitoota || "",
+            m.falmitoota_om || "",
+            m.seera_caqasame || "",
+            m.seera_caqasame_am || "",
+          ].filter(Boolean),
+          status: "VERIFIED",
+          authorityTier: "binding_precedent",
+          legalIssueSummary: issue,
+          holdingOrRule: issue,
+          relevantText: [
+            `Galmee Lakk. ${cleanFileNo} (Jildii 26ffaa, Fuula ${m.fuula}, ${m.guyyaa_murtii})`,
+            m.falmitoota_om || m.falmitoota || "",
+            m.falmitoota && m.falmitoota !== m.falmitoota_om ? m.falmitoota : "",
+            m.qabxii_ijoo_om || "",
+            m.qabxii_ijoo && m.qabxii_ijoo !== m.qabxii_ijoo_om ? m.qabxii_ijoo : "",
+            m.seera_caqasame ? `Seera Caqasame: ${m.seera_caqasame}` : "",
+            m.seera_caqasame_am ? `የተጠቀሱ ሕጎች: ${m.seera_caqasame_am}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          searchTokens: [],
+          isPublic: true,
+          sourceAuthenticityConfirmed: true,
+          officialSourceName: `Federal Supreme Court Cassation Vol. 26 (Adoolessa 2016, p. ${m.fuula})`,
+          verifiedBy: "SEERAAI Vol 26 Cassation Index",
         });
       }
     }

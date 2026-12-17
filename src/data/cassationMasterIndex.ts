@@ -3,14 +3,16 @@ import {
   CASSATION_TOC_SECTIONS, 
   TocSection 
 } from './cassationVol1To25Data';
+import { CASSATION_VOL_26_DATA } from './cassationVol26Data';
 
 export type { TocSection };
-export { CASSATION_TOC_SECTIONS };
+export { CASSATION_TOC_SECTIONS, CASSATION_VOL_26_DATA };
 
 export interface MasterIndexCase {
   tartiiba?: string;
   lakk_galmee: string;
   guyyaa_murtii: string;
+  guyyaa_murtii_am?: string;
   falmitoota: string;
   falmitoota_om?: string;
   fuula: number;
@@ -18,6 +20,7 @@ export interface MasterIndexCase {
   qabxii_ijoo: string;
   qabxii_ijoo_om?: string;
   seera_caqasame: string;
+  seera_caqasame_am?: string;
   court?: string;
 }
 
@@ -213,8 +216,9 @@ const COMPLEMENTARY_CATEGORIES: MasterIndexCategory[] = [
   }
 ];
 
-// Combine comprehensive Vol 1-25 dataset (742 decisions) with complementary judicial branches
+// Combine Vol 1-25 dataset (742 decisions), Vol 26 dataset (80 decisions), and complementary judicial branches
 export const CASSATION_MASTER_INDEX: MasterIndexCategory[] = [
   ...CASSATION_VOL_1_TO_25_DATA,
+  ...CASSATION_VOL_26_DATA,
   ...COMPLEMENTARY_CATEGORIES
 ];

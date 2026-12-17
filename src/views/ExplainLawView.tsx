@@ -27,6 +27,7 @@ import { cleanLegalArtifacts } from '../utils/legalProseFormatter';
 import { requestNotificationPermission, showNotification } from '../utils/notification';
 import { LegalCitationFinder } from '../components/LegalCitationFinder';
 import { StreamingLegalResponse, StreamingStatus } from '../components/StreamingLegalResponse';
+import type { CitationVerificationSummary } from '../shared/federalReferenceDatabase';
 import {
   streamLegalAnalysis,
   StreamLegalSource,
@@ -114,6 +115,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
   const [streamSources, setStreamSources] = useState<StreamLegalSource[]>([]);
   const [streamModelUsed, setStreamModelUsed] = useState<string>('');
   const [streamFallbackUsed, setStreamFallbackUsed] = useState<boolean>(false);
+  const [streamCitationAudit, setStreamCitationAudit] = useState<CitationVerificationSummary | undefined>(undefined);
   const [streamElapsedMs, setStreamElapsedMs] = useState<number>(0);
   const [activeStreamQuery, setActiveStreamQuery] = useState<string>('');
   const [followUpInput, setFollowUpInput] = useState<string>('');
@@ -341,6 +343,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
     setStreamSources([]);
     setStreamModelUsed('');
     setStreamFallbackUsed(false);
+    setStreamCitationAudit(undefined);
     setStreamElapsedMs(0);
 
     streamTimerRef.current = window.setInterval(() => {
@@ -396,6 +399,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
             setStreamStatus('completed');
             setStreamModelUsed(payload.modelUsed || '');
             setStreamFallbackUsed(Boolean(payload.fallbackUsed));
+            setStreamCitationAudit(payload.citationAudit);
             setStreamElapsedMs(payload.durationMs || Date.now() - startedAt);
             setStreamedText(payload.fullText || latestAccumulated);
 
@@ -1667,6 +1671,7 @@ export const ExplainLawView: React.FC<ExplainLawViewProps> = ({
                 elapsedMs={streamElapsedMs}
                 errorMessage={error}
                 fallbackUsed={streamFallbackUsed}
+                citationAudit={streamCitationAudit}
                 onStop={stopActiveStream}
                 onRetry={() => runStreamingLegalChat(activeStreamQuery || inputQuery, chatHistory.length > 0)}
                 onOpenFullReader={result ? () => setOutputViewMode('reader') : undefined}

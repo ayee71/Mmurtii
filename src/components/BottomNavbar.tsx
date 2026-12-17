@@ -98,6 +98,12 @@ export const BottomNavbar: React.FC<BottomNavbarProps> = ({
       emoji: '⚖️',
       desc: 'Uunkaa Murtii, fakkeenya bifa murtii fi shallaggii adabbii',
     },
+    {
+      id: 'odiitiiGalmee',
+      label: currentLang === 'om' ? '📋 Odiitii Galmee (14/2013)' : currentLang === 'am' ? '📋 የመዝገብ ኦዲት (14/2013)' : '📋 Odiitii Galmee (Post-Judgment Audit)',
+      emoji: '📋',
+      desc: 'Odiitii galmee murtiin booda Qajeelfama Lakk. 14/2013 (12 uunkaa)',
+    },
     { id: 'translate', label: t.nav.translate, emoji: '🌐', desc: 'Legal translation' },
     { id: 'socialMedia', label: t.nav.social, emoji: '📱', desc: 'Social posts' },
     { id: 'glossary', label: t.nav.glossary, emoji: '📖', desc: 'Legal terminology' },

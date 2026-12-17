@@ -482,13 +482,15 @@ export const translations = new Proxy(internalTranslations, {
   }
 }) as Record<Language, TranslationDictionary>;
 
-const translationModules = import.meta.glob(['./om.ts', './am.ts', './en.ts']);
+const translationModules = import.meta.glob(['./am.ts', './en.ts']);
 
 export async function loadLanguage(lang: Language): Promise<void> {
   if (internalTranslations[lang]) return;
-  
+  const loader = translationModules[`./${lang}.ts`];
+  if (!loader) return;
+
   try {
-    const module = await translationModules[`./${lang}.ts`]();
+    const module = await loader();
     internalTranslations[lang] = (module as any).default;
     // Dispatch event to notify components that translations updated
     window.dispatchEvent(new CustomEvent('seera:translations_updated', { detail: lang }));

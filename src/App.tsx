@@ -27,9 +27,6 @@ import { resolveCourtLink } from './utils/courtLinkUtils';
 
 // Non-lazy essential layout components
 import { TopUpdateStickyBanner } from './components/TopUpdateStickyBanner';
-import { LandingView } from './views/LandingView';
-import { Navbar } from './components/Navbar';
-import { BottomNavbar } from './components/BottomNavbar';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { ReadingModeBar } from './components/ReadingModeBar';
 import {
@@ -38,11 +35,54 @@ import {
   getReadingThemeContainerClass,
 } from './context/ReadingModeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { SystemWarningModal } from './components/SystemWarningModal';
-import { LinkEnforcementOverlay } from './components/LinkEnforcementOverlay';
-import ladyJusticeBg from './assets/images/legal_lady_justice_1791027652497.jpg';
 import { ShieldAlert } from 'lucide-react';
-import { CitationLinkedInstancesPanel } from './components/CitationLinkedInstancesPanel';
+
+const LandingView = safeLazy(() => import('./views/LandingView'), 'LandingView');
+const Navbar = safeLazy(() => import('./components/Navbar'), 'Navbar');
+const BottomNavbar = safeLazy(() => import('./components/BottomNavbar'), 'BottomNavbar');
+const SystemWarningModal = safeLazy(() => import('./components/SystemWarningModal'), 'SystemWarningModal');
+const LinkEnforcementOverlay = safeLazy(() => import('./components/LinkEnforcementOverlay'), 'LinkEnforcementOverlay');
+const CitationLinkedInstancesPanel = safeLazy(
+  () => import('./components/CitationLinkedInstancesPanel'),
+  'CitationLinkedInstancesPanel'
+);
+
+interface CitationPanelHostProps {
+  currentLang: Language;
+}
+
+const CitationLinkedInstancesHost: React.FC<CitationPanelHostProps> = ({ currentLang }) => {
+  const [activated, setActivated] = useState(false);
+  const [initialRequest, setInitialRequest] = useState<{
+    citationKey: string;
+    info: any;
+    reqId: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const handleOpen = (e: any) => {
+      if (!e?.detail?.citationKey) return;
+      if (!activated) {
+        setInitialRequest({
+          citationKey: e.detail.citationKey,
+          info: e.detail.info ?? null,
+          reqId: Date.now(),
+        });
+        setActivated(true);
+      }
+    };
+    window.addEventListener('seera:open_citation_panel' as any, handleOpen);
+    return () => window.removeEventListener('seera:open_citation_panel' as any, handleOpen);
+  }, [activated]);
+
+  if (!activated) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <CitationLinkedInstancesPanel currentLang={currentLang} initialRequest={initialRequest} />
+    </Suspense>
+  );
+};
 
 // Safe Lazy-loaded Views (auto-recovers on dynamic import / stale chunk failures)
 const HomeView = safeLazy(() => import('./views/HomeView'), 'HomeView');
@@ -85,6 +125,7 @@ const GurbichaCourtPractice = safeLazy(() => import('./views/GurbichaCourtPracti
 const CasePublicStatusView = safeLazy(() => import('./views/CasePublicStatusView'), 'CasePublicStatusView');
 const XiinxalaGalmeeView = safeLazy(() => import('./views/XiinxalaGalmeeView'), 'XiinxalaGalmeeView');
 const UunkaaMurtiiView = safeLazy(() => import('./views/UunkaaMurtiiView'), 'UunkaaMurtiiView');
+const OdiitiiGalmeeView = safeLazy(() => import('./views/OdiitiiGalmeeView'), 'OdiitiiGalmeeView');
 const AdminLogsView = safeLazy(() => import('./views/AdminLogsView'), 'AdminLogsView');
 const PermanentDocumentManagementView = safeLazy(() => import('./views/PermanentDocumentManagementView'), 'PermanentDocumentManagementView');
 
@@ -180,7 +221,32 @@ export default function App() {
   );
   const [glossaryQuery, setGlossaryQuery] = useState<string>('');
   const [legislationQuery, setLegislationQuery] = useState<string>('');
+  const [odiitiiIncomingPayload, setOdiitiiIncomingPayload] = useState<{
+    text: string;
+    sourceLabel?: string;
+    caseNo?: string;
+    division?: string;
+    nonce: number;
+  } | null>(null);
   const [_creatorName, setCreatorNameState] = useState<string | null>(initialUrlState?.creator || null);
+
+  const handleSendToOdiitiiGalmee = (payload: {
+    text: string;
+    sourceLabel?: string;
+    caseNo?: string;
+    division?: string;
+  }) => {
+    if (!payload?.text?.trim()) return;
+    setOdiitiiIncomingPayload({
+      text: payload.text,
+      sourceLabel: payload.sourceLabel,
+      caseNo: payload.caseNo,
+      division: payload.division,
+      nonce: Date.now(),
+    });
+    setActiveTab('odiitiiGalmee');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Draft Token
   const [_draftToken, _setDraftToken] = useState<string | null>(() => {
@@ -202,6 +268,28 @@ export default function App() {
   const [meetingRoomId, setMeetingRoomId] = useState<string>('seera-collab-room-01');
   const [meetingTopic, setMeetingTopic] = useState<string>('Marii Falmii Seeraa & Qophii Sanadaa');
   const [showWarningModal, setShowWarningModal] = useState<boolean>(!localStorage.getItem('seera_warning_shown'));
+  const [ladyJusticeBgSrc, setLadyJusticeBgSrc] = useState<string | null>(null);
+
+  // Defer subtle 620KB background watermark image until authenticated & post-mount idle
+  useEffect(() => {
+    if (!user || isReadingMode || ladyJusticeBgSrc) return;
+    let active = true;
+    const loadBg = () => {
+      import('./assets/images/legal_lady_justice_1791027652497.jpg')
+        .then((mod) => {
+          if (active && mod?.default) setLadyJusticeBgSrc(mod.default);
+        })
+        .catch(() => {});
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(loadBg, { timeout: 2500 });
+    } else {
+      setTimeout(loadBg, 800);
+    }
+    return () => {
+      active = false;
+    };
+  }, [user, isReadingMode, ladyJusticeBgSrc]);
 
   // Initialize App Update Engine & 30-minute active-user Telegram live feed background sync
   useEffect(() => {
@@ -603,17 +691,19 @@ export default function App() {
           updateInfo={appUpdateInfo}
           onOpenDetails={() => setShowUpdateModal(true)}
         />
-        <LandingView
-          currentLang={currentLang}
-          onJoinMeetingDirectly={(room, topic) => {
-            setMeetingRoomId(room || 'seera-collab-room-01');
-            if (topic) setMeetingTopic(topic);
-            setActiveTab('meeting');
-            signInAsGuest('Legal Guest Jurist (Guest)', 'meeting').catch(() => {});
-          }}
-          onForceUpdate={() => setShowUpdateModal(true)}
-          appUpdateInfo={appUpdateInfo}
-        />
+        <Suspense fallback={<LoadingFallback currentLang={currentLang} />}>
+          <LandingView
+            currentLang={currentLang}
+            onJoinMeetingDirectly={(room?: string, topic?: string) => {
+              setMeetingRoomId(room || 'seera-collab-room-01');
+              if (topic) setMeetingTopic(topic);
+              setActiveTab('meeting');
+              signInAsGuest('Legal Guest Jurist (Guest)', 'meeting').catch(() => {});
+            }}
+            onForceUpdate={() => setShowUpdateModal(true)}
+            appUpdateInfo={appUpdateInfo}
+          />
+        </Suspense>
         {showUpdateModal && (
           <Suspense fallback={null}>
             <AppUpdateNotificationModal
@@ -639,10 +729,12 @@ export default function App() {
 
   if (!isAllowedOrigin && currentOrigin) {
     return (
-      <LinkEnforcementOverlay
-        currentLang={currentLang}
-        targetUrl={currentOrigin || OFFICIAL_BASE_URL}
-      />
+      <Suspense fallback={<LoadingFallback currentLang={currentLang} />}>
+        <LinkEnforcementOverlay
+          currentLang={currentLang}
+          targetUrl={currentOrigin || OFFICIAL_BASE_URL}
+        />
+      </Suspense>
     );
   }
 
@@ -655,24 +747,26 @@ export default function App() {
       }`}
     >
       {/* Background Watermark */}
-      {!isReadingMode && (
+      {!isReadingMode && ladyJusticeBgSrc && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.035] filter grayscale contrast-125"
-            style={{ backgroundImage: `url(${ladyJusticeBg})` }}
+            style={{ backgroundImage: `url(${ladyJusticeBgSrc})` }}
           />
         </div>
       )}
 
       {/* System Warning Modal on First Launch */}
       {showWarningModal && (
-        <SystemWarningModal
-          currentLang={currentLang}
-          onClose={() => {
-            localStorage.setItem('seera_warning_shown', 'true');
-            setShowWarningModal(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <SystemWarningModal
+            currentLang={currentLang}
+            onClose={() => {
+              localStorage.setItem('seera_warning_shown', 'true');
+              setShowWarningModal(false);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Biometric App Lock Modal */}
@@ -702,25 +796,27 @@ export default function App() {
 
       {/* Navigation Header (Hidden in Reading Mode) */}
       {!hideHeader && !isReadingMode && activeTab !== 'caseStatus' && activeTab !== 'kiosk' && (
-        <Navbar
-          currentLang={currentLang}
-          onLanguageChange={handleLanguageChange}
-          activeTab={activeTab}
-          currentState={{
-            tab: activeTab,
-            lang: currentLang,
-            query: searchQuery || undefined,
-            caseId: caseId || undefined,
-          }}
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            setSearchQuery('');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onOpenShortcutsHelp={() => setIsShortcutsOpen(true)}
-          onOpenFilingReminder={() => setIsFilingReminderOpen(true)}
-        />
+        <Suspense fallback={<div className="h-16 bg-slate-950 border-b border-slate-800/80" />}>
+          <Navbar
+            currentLang={currentLang}
+            onLanguageChange={handleLanguageChange}
+            activeTab={activeTab}
+            currentState={{
+              tab: activeTab,
+              lang: currentLang,
+              query: searchQuery || undefined,
+              caseId: caseId || undefined,
+            }}
+            onTabChange={(tab: string) => {
+              setActiveTab(tab);
+              setSearchQuery('');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            onOpenShortcutsHelp={() => setIsShortcutsOpen(true)}
+            onOpenFilingReminder={() => setIsFilingReminderOpen(true)}
+          />
+        </Suspense>
       )}
 
       {/* Minimal Floating Distraction-Free Reading Mode Bar */}
@@ -920,7 +1016,9 @@ export default function App() {
               )
             )}
             {activeTab === 'settings' && <SettingsView currentLang={currentLang} onLanguageChange={handleLanguageChange} settings={settings} onSettingsUpdate={setSettings} onNavigateTab={setActiveTab} />}
-            {activeTab === 'translate' && <TranslateView currentLang={currentLang} />}
+            {activeTab === 'translate' && (
+              <TranslateView currentLang={currentLang} onSendToOdiitii={handleSendToOdiitiiGalmee} />
+            )}
             {activeTab === 'socialMedia' && <SocialMediaView currentLang={currentLang} />}
             {activeTab === 'glossary' && <GlossaryView currentLang={currentLang} initialQuery={glossaryQuery} />}
             {activeTab === 'myContent' && <MyContentView currentLang={currentLang} onOpenDoc={(doc: SavedLegalDocument) => { setActiveDoc(doc); setActiveTab('myContent'); }} />}
@@ -931,6 +1029,16 @@ export default function App() {
                 currentLang={currentLang}
                 defaultOutputLang={settings.defaultOutputLanguage}
                 onNavigateTab={setActiveTab}
+                onSendToOdiitii={handleSendToOdiitiiGalmee}
+              />
+            )}
+            {activeTab === 'odiitiiGalmee' && (
+              <OdiitiiGalmeeView
+                currentLang={currentLang}
+                defaultOutputLang={settings.defaultOutputLanguage}
+                onNavigateTab={setActiveTab}
+                incomingCasePayload={odiitiiIncomingPayload}
+                onConsumeIncomingCase={() => setOdiitiiIncomingPayload(null)}
               />
             )}
             {activeTab === 'appGuide' && <AppGuideView currentLang={currentLang} onNavigate={setActiveTab} />}
@@ -953,7 +1061,22 @@ export default function App() {
             )}
             {activeTab === 'meeting' && <LegalMeetingRoomView currentLang={currentLang} initialRoomId={meetingRoomId} initialTopic={meetingTopic} />}
             {activeTab === 'kiosk' && <KioskView currentLang={currentLang} />}
-            {activeTab === 'voice' && <VoiceAndDocumentConverterView currentLang={currentLang} />}
+            {activeTab === 'voice' && (
+              <VoiceAndDocumentConverterView
+                currentLang={currentLang}
+                onNavigateToTab={(tab: string, query?: string) => {
+                  if (tab === 'docAnalysis' && query) {
+                    setDocAnalysisQuery(query);
+                    setActiveTab('documentAnalysis');
+                  } else if (tab === 'odiitiiGalmee' && query) {
+                    handleSendToOdiitiiGalmee({ text: query, sourceLabel: 'Sagalee / OCR' });
+                  } else {
+                    setActiveTab(tab);
+                  }
+                }}
+                onSendToOdiitii={handleSendToOdiitiiGalmee}
+              />
+            )}
 
             {(!profile?.legalRole || !['judge', 'prosecutor', 'advocate', 'court_admin'].includes(profile.legalRole)) && (
               <Fragment>
@@ -1029,32 +1152,36 @@ export default function App() {
 
       {/* Global Modals */}
       <Suspense fallback={null}>
-        <GlobalCommandPalette
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          currentLang={currentLang}
-          onNavigateTab={setActiveTab}
-          onTriggerSave={handleTriggerSave}
-          onTriggerPrint={handleTriggerPrint}
-          onSwitchLanguage={handleLanguageChange}
-          onToggleReadingMode={toggleReadingMode}
-        />
-        <KeyboardShortcutsModal
-          isOpen={isShortcutsOpen}
-          onClose={() => setIsShortcutsOpen(false)}
-          currentLang={currentLang}
-          activeTab={activeTab}
-          onNavigateTab={(tab: string) => {
-            setActiveTab(tab);
-            setSearchQuery('');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenSearch={() => setIsCommandPaletteOpen(true)}
-          onNewDocument={handleNewDocument}
-          onTriggerSave={handleTriggerSave}
-          onTriggerPrint={handleTriggerPrint}
-          onToggleReadingMode={toggleReadingMode}
-        />
+        {isCommandPaletteOpen && (
+          <GlobalCommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            currentLang={currentLang}
+            onNavigateTab={setActiveTab}
+            onTriggerSave={handleTriggerSave}
+            onTriggerPrint={handleTriggerPrint}
+            onSwitchLanguage={handleLanguageChange}
+            onToggleReadingMode={toggleReadingMode}
+          />
+        )}
+        {isShortcutsOpen && (
+          <KeyboardShortcutsModal
+            isOpen={isShortcutsOpen}
+            onClose={() => setIsShortcutsOpen(false)}
+            currentLang={currentLang}
+            activeTab={activeTab}
+            onNavigateTab={(tab: string) => {
+              setActiveTab(tab);
+              setSearchQuery('');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenSearch={() => setIsCommandPaletteOpen(true)}
+            onNewDocument={handleNewDocument}
+            onTriggerSave={handleTriggerSave}
+            onTriggerPrint={handleTriggerPrint}
+            onToggleReadingMode={toggleReadingMode}
+          />
+        )}
         {!isReadingMode && <AlwaysAvailableGlossaryPopover currentLang={currentLang} />}
         {!isReadingMode && <AIFeedbackFloatingButton currentLang={currentLang} />}
         {showUpdateModal && (
@@ -1068,15 +1195,17 @@ export default function App() {
 
       {/* Bottom Navigation (Hidden in Reading Mode) */}
       {!hideHeader && !isReadingMode && activeTab !== 'caseStatus' && activeTab !== 'kiosk' && (
-        <BottomNavbar
-          currentLang={currentLang}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-        />
+        <Suspense fallback={null}>
+          <BottomNavbar
+            currentLang={currentLang}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+        </Suspense>
       )}
 
       {/* Global Citation Side Panel (Hidden in Reading Mode) */}
-      {!isReadingMode && <CitationLinkedInstancesPanel currentLang={currentLang} />}
+      {!isReadingMode && <CitationLinkedInstancesHost currentLang={currentLang} />}
     </div>
   );
 }

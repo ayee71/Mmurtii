@@ -18,6 +18,7 @@ import {
   sanitizeStreamTextPreservingWhitespace,
 } from '../services/legalStreamClient';
 import { extractTrilingualSeparatedVersions } from '../shared/trilingualParser';
+import type { CitationVerificationSummary } from '../shared/federalReferenceDatabase';
 
 export type StreamingStatus = 'idle' | 'grounding' | 'streaming' | 'completed' | 'stopped' | 'error';
 
@@ -33,6 +34,7 @@ export interface StreamingLegalResponseProps {
   elapsedMs: number;
   errorMessage?: string | null;
   fallbackUsed?: boolean;
+  citationAudit?: CitationVerificationSummary;
   onStop?: () => void;
   onRetry?: () => void;
   onOpenFullReader?: () => void;
@@ -75,6 +77,7 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
   elapsedMs,
   errorMessage,
   fallbackUsed = false,
+  citationAudit,
   onStop,
   onRetry,
   onOpenFullReader,
@@ -280,6 +283,29 @@ export const StreamingLegalResponse: React.FC<StreamingLegalResponseProps> = ({
                   <span aria-hidden="true">·</span>
                   <span className="text-amber-400/90">
                     {fallbackUsed ? 'SEERAAI Grounded Archive' : modelUsed}
+                  </span>
+                </>
+              )}
+              {!isActive && citationAudit && citationAudit.totalDetected > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className={
+                      citationAudit.repealedWarningCount > 0 || citationAudit.unverifiedCount > 0
+                        ? 'text-amber-300'
+                        : 'text-emerald-400'
+                    }
+                  >
+                    {currentLang === 'am'
+                      ? `ማጣቀሻ: ${citationAudit.verifiedActiveCount + citationAudit.verifiedCassationCount}/${citationAudit.totalDetected} የተረጋገጠ`
+                      : currentLang === 'en'
+                        ? `Citations: ${citationAudit.verifiedActiveCount + citationAudit.verifiedCassationCount}/${citationAudit.totalDetected} verified`
+                        : `Wabii: ${citationAudit.verifiedActiveCount + citationAudit.verifiedCassationCount}/${citationAudit.totalDetected} mirkanaa'e`}
+                    {citationAudit.repealedWarningCount > 0
+                      ? ` (${citationAudit.repealedWarningCount} repealed)`
+                      : citationAudit.unverifiedCount > 0
+                        ? ` (${citationAudit.unverifiedCount} review)`
+                        : ''}
                   </span>
                 </>
               )}

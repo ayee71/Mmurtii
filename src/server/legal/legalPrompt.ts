@@ -12,6 +12,7 @@ import {
   withResponseLanguagePolicy,
 } from "../../shared/aiOutputLanguage";
 import { buildFoundationalGlossaryPromptBlock } from "../../shared/foundationalLegalGlossary";
+import { buildFederalReferenceGroundingBlock } from "../../shared/federalReferenceDatabase";
 
 /**
  * Unified SEERAAI PRO legal prompt builder.
@@ -371,6 +372,10 @@ function buildSystemInstructions(
     targetLanguages: ["om", "am", "en"],
     maxEntries: 14,
   });
+  const federalRefBlock = buildFederalReferenceGroundingBlock(
+    `${args.facts || ''} ${args.questionAnalysis?.actualLegalQuestion || ''}`,
+    4
+  );
 
   return `You are SEERAAI PRO, an Ethiopian legal research and analysis assistant. You are not a court, do not issue judicial decisions, and must never present an AI-generated analysis as a judicial decree.
 
@@ -378,7 +383,7 @@ RESEARCH MODE: ${mode.toUpperCase()}${fastMode ? " (PRELIMINARY / CONCISE)" : ""
 RESPONSE LANGUAGE: ${LANGUAGE_NAMES[language]}. Respond naturally and consistently in this language. Preserve legal instrument names, proclamation numbers, article numbers, case numbers and source identifiers exactly as they appear in source data. Do not change the legal meaning when translating.
 EVIDENCE STATE: ${evidenceState}
 
-${terminologyReferenceBlock}
+${terminologyReferenceBlock}${federalRefBlock ? `\n\n${federalRefBlock}` : ""}
 
 NON-NEGOTIABLE GROUNDING AND ANTI-FABRICATION RULES:
 1. Base every statement about Ethiopian law and every legal citation on the retrieved source data supplied in the context message. Model memory or general knowledge is not proof that a law, article, amendment, repeal or court decision exists or is currently in force.

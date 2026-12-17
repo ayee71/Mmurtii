@@ -24,6 +24,8 @@ import {
   withResponseLanguagePolicy,
 } from "../../shared/aiOutputLanguage";
 import { extractGeminiErrorDetail } from "./seeraAiWorkflowService";
+import { verifyLegalTextCitations } from "../../shared/federalReferenceDatabase";
+import { getKnownCassationFileNumbersSet } from "../../shared/knownCassationFiles";
 
 const DEFAULT_MODEL = "gemini-4-hydrogen";
 const FAST_MODEL = "gemini-3.5-flash-lite";
@@ -766,6 +768,26 @@ export async function answerLegalQuestion(
       answerText = `${unverifiedWarning}\n\n${answerText}`;
     }
 
+    const citationAudit = verifyLegalTextCitations(answerText, {
+      knownCassationFiles: getKnownCassationFileNumbersSet(),
+    });
+
+    if (citationAudit.repealedWarningCount > 0) {
+      const repealedItems = citationAudit.findings
+        .filter((f) => f.verificationStatus === "REPEALED_SUPERSEDED")
+        .map((f) => f.replacementRecommendation?.[language] || f.message[language])
+        .filter(Boolean);
+      if (repealedItems.length > 0 && !answerText.includes("HAQAMEERA") && !answerText.includes("ተሽሯል") && !answerText.includes("repealed")) {
+        const prefix =
+          language === "am"
+            ? `⚠️ ማስጠንቀቂያ (የተሻረ ሕግ)፡ ${repealedItems.join(" ")}`
+            : language === "en"
+              ? `⚠️ STATUTORY STATUS NOTICE: ${repealedItems.join(" ")}`
+              : `⚠️ AKEKKACHIISA HAQAMA SEERAA: ${repealedItems.join(" ")}`;
+        answerText = `${prefix}\n\n${answerText}`;
+      }
+    }
+
     const qualityChecklist = evaluateAnswerQuality({
       analysis,
       sources: retrievedSources,
@@ -793,6 +815,7 @@ export async function answerLegalQuestion(
       cassationComparisons,
       contraryAuthorities,
       qualityChecklist,
+      citationAudit,
       latencyMs: Date.now() - startedAt,
       disclaimer,
     };

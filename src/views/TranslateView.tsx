@@ -17,6 +17,7 @@ import {
   FileUp, 
   X, 
   Camera, 
+  ClipboardCheck,
   FileType 
 } from 'lucide-react';
 import mammoth from 'mammoth';
@@ -33,9 +34,10 @@ import { detectDocumentLanguage } from '../utils/languageDetect';
 
 interface TranslateViewProps {
   currentLang: Language;
+  onSendToOdiitii?: (payload: { text: string; sourceLabel?: string }) => void;
 }
 
-export const TranslateView: React.FC<TranslateViewProps> = ({ currentLang }) => {
+export const TranslateView: React.FC<TranslateViewProps> = ({ currentLang, onSendToOdiitii }) => {
   const t = translations[currentLang];
 
   const [sourceText, setSourceText] = useState('');
@@ -662,7 +664,7 @@ export const TranslateView: React.FC<TranslateViewProps> = ({ currentLang }) => 
 
         {/* Target Output Pane */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               {effectiveProofreadMode
                 ? currentLang === 'om'
@@ -677,7 +679,23 @@ export const TranslateView: React.FC<TranslateViewProps> = ({ currentLang }) => 
                 : `Translation (${targetLang.toUpperCase()})`}
             </span>
             {result?.translatedText && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {onSendToOdiitii && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSendToOdiitii({
+                        text: result.translatedText,
+                        sourceLabel: effectiveProofreadMode ? 'Barruu Gulaalame' : 'Hiikkaa Seeraa',
+                      })
+                    }
+                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                    title="Barruu jijjiirame gara Odiitii Galmee Ergi"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>Gara Odiitii Galmee Ergi</span>
+                  </button>
+                )}
                 <button
                   onClick={() => exportToWord(result.translatedText, `hiikkaa_${new Date().toISOString().slice(0,10)}.docx`)}
                   className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-blue-600/90 hover:bg-blue-500 text-white font-bold transition-all shadow-sm"

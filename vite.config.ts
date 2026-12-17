@@ -16,12 +16,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: [
         'favicon.ico',
-        'favicon.png',
         'apple-touch-icon.png',
         'pwa-192x192.png',
-        'pwa-512x512.png',
-        'pwa-maskable-512x512.png',
-        'statutes/*.pdf',
       ],
       manifest: {
         id: basePath,
@@ -59,11 +55,20 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api\//, /^\/version\.json/],
-        // Allow precaching the ~4 MB Telegram archive master JSON once during SW install
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Precache ONLY the lightweight app shell & primary views (< 2 MB instead of 21 MB)
         globPatterns: [
-          '**/*.{js,css,html,ico,png,svg,woff,woff2}',
-          'telegram-archive-master.json',
+          'index.html',
+          'manifest.webmanifest',
+          'favicon.ico',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'assets/index-*.{js,css}',
+          'assets/vendor-react-*.js',
+          'assets/vendor-firebase-*.js',
+          'assets/LandingView-*.js',
+          'assets/HomeView-*.js',
+          'assets/Navbar-*.js',
         ],
         globIgnores: [
           '**/assets/aistudio/**',
@@ -76,6 +81,36 @@ export default defineConfig({
             // Never cache version.json so every client always detects new releases immediately
             urlPattern: /\/version\.json(\?.*)?$/i,
             handler: 'NetworkOnly',
+          },
+          {
+            // Cache lazy route chunks & assets on demand so first visit is instant
+            urlPattern: /\/assets\/.*\.(js|css|woff2?|png|jpg|jpeg|svg|webp)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'seera-lazy-assets-cache',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Cache the 3.9MB Telegram master archive on demand when user opens archive tools
+            urlPattern: /\/telegram-archive-master\.json(\?.*)?$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'telegram-archive-master-cache',
+              expiration: {
+                maxEntries: 2,
+                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
           },
           {
             // Stale-While-Revalidate for the live Telegram legal feed endpoints
@@ -93,7 +128,7 @@ export default defineConfig({
             },
           },
           {
-            // Cache-First for paginated archive API queries (master JSON itself is precached once above)
+            // Cache-First for paginated archive API queries
             urlPattern: /\/api\/telegram\/archive-1500(\?.*)?$/i,
             handler: 'CacheFirst',
             options: {
@@ -145,7 +180,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     entries: ['index.html'],
-    holdUntilCrawlEnd: true,
+    holdUntilCrawlEnd: false,
     include: [
       'react',
       'react-dom',
@@ -154,29 +189,10 @@ export default defineConfig({
       'react/jsx-dev-runtime',
       'react-is',
       'lucide-react',
-      'framer-motion',
-      'recharts',
-      'qrcode.react',
-      'react-signature-canvas',
-      '@simplewebauthn/browser',
-      '@google/genai',
-      'axios',
-      'crypto-js',
-      'd3',
-      'date-fns',
-      'docx',
-      'html2canvas',
-      'jspdf',
-      'jspdf-autotable',
-      'jszip',
-      'mammoth',
-      'workbox-window',
       'firebase/app',
       'firebase/auth',
       'firebase/firestore',
       'firebase/storage',
-      'firebase/analytics',
-      'firebase/functions',
     ],
     exclude: [
       'express',
@@ -192,6 +208,30 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler|react-is)[\\/]/,
+            },
+            {
+              name: 'vendor-firebase',
+              test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+            },
+            {
+              name: 'vendor-exports',
+              test: /node_modules[\\/](jspdf|jspdf-autotable|html2canvas|docx|jszip|mammoth)[\\/]/,
+            },
+            {
+              name: 'vendor-charts',
+              test: /node_modules[\\/](recharts|d3|d3-.*|framer-motion|motion)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
   server: {
     host: '0.0.0.0',

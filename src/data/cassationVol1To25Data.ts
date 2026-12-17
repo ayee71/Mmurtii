@@ -12,6 +12,7 @@ export interface CassationCaseData {
   tartiiba?: string;
   lakk_galmee: string;
   guyyaa_murtii: string;
+  guyyaa_murtii_am?: string;
   falmitoota: string;
   falmitoota_om?: string;
   fuula: number;
@@ -19,6 +20,7 @@ export interface CassationCaseData {
   qabxii_ijoo: string;
   qabxii_ijoo_om?: string;
   seera_caqasame: string;
+  seera_caqasame_am?: string;
   court?: string;
 }
 

@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odiitii Galmee Murtiin Booda — Mana Murtii Aanaa Doobbaa (Qajeelfama 14/2013)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    .sheet { font-family: Georgia, "Times New Roman", serif; }
+    .toast-enter { animation: slideUp 0.22s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      .print-wrap { max-width: none !important; margin: 0 !important; display: block !important; }
+      #printable-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        border-top: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0.4cm !important;
+        width: 100% !important;
+        max-width: none !important;
+      }
+      textarea { resize: none !important; overflow: visible !important; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-3 sm:p-5">
+  <div class="print-wrap max-w-7xl mx-auto space-y-4">
+    <!-- Top Header -->
+    <header class="no-print bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-sm font-bold shrink-0">MM</span>
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Odiitii Galmee Murtiin Booda — Mana Murtii Aanaa Doobbaa</h1>
+        </div>
+        <p class="text-xs text-blue-200 mt-1">Qajeelfama Manneen Murtii Oromiyaa Lakk. 14/2013 · Unkaalee 12 (HH-I – OF-I) · Qabxii 1–5 + N/A · Fooyya'aa</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" id="btn-sample" class="px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold transition">Fakkeenya Galchi</button>
+        <button type="button" id="btn-reset" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold transition">Haaraa Jalqabi</button>
+        <button type="button" id="btn-export-txt" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">Bu'aa (.txt)</button>
+        <button type="button" id="btn-print" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">Maxxansi / PDF</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="print-wrap grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left Control Panel -->
+      <section class="no-print lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 shadow-sm">
+        <!-- Form Selector -->
+        <div>
+          <label for="form-select" class="block text-xs font-bold text-slate-700 mb-1">1. Gosa Uunkaa Odiitii (Qajeelfama 14/2013)</label>
+          <select id="form-select" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+
+        <!-- Case Metadata -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label for="meta-dhaddacha" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Dhaddacha</label>
+            <input id="meta-dhaddacha" placeholder="Fkn: Yakkaa 1ffaa" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="meta-lakk" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Lakk. Galmee</label>
+            <input id="meta-lakk" placeholder="Fkn: 04521/2018" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="meta-gosa" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Gosa Dhimmaa</label>
+            <input id="meta-gosa" placeholder="Fkn: Hannaa / Hiikkaa" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="meta-koodii" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Koodii Addaa</label>
+            <input id="meta-koodii" placeholder="Koodii galmee" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2">
+            <label for="meta-guyyaa" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Guyyaa Odiitii</label>
+            <input id="meta-guyyaa" type="date" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- Step 2A: Editor & File Import -->
+        <div class="rounded-xl border-2 border-amber-300 bg-amber-50/70 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="text-editor" class="text-xs font-extrabold text-amber-950">2A. Barruu galmee gulaali / sirreessi</label>
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 transition">
+              <span>TXT / DOCX Fe'i</span>
+              <input type="file" id="file-input" accept=".txt,.docx" class="hidden" />
+            </label>
+          </div>
+          <p class="text-[11px] text-amber-950 bg-amber-100 rounded p-2 leading-snug">
+            <strong>Hubachiisa Seeraa fi Naamusaa:</strong> Dogoggora qubee fi bakka duwwaa qofa sirreessi; qabiyyee ragaa mana murtii hin jijjiirin.
+          </p>
+          <textarea id="text-editor" rows="5" placeholder="Barruu galmee asitti maxxansaa ykn faayila TXT/DOCX fe'aa..." class="w-full rounded-lg border border-amber-300 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="btn-clean-ws" class="py-2 px-2 rounded-lg bg-white hover:bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-bold transition">Bakka Duwwaa Sirreessi</button>
+            <button type="button" id="btn-send-audit" class="py-2 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition">➜ Gara Odiitii Ergi</button>
+          </div>
+          <p id="file-status" class="text-[11px] text-amber-900 font-medium hidden"></p>
+        </div>
+
+        <!-- Step 2B: Audit Text & Engine -->
+        <div class="rounded-xl border-2 border-blue-200 bg-blue-50/50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="case-text" class="block text-xs font-extrabold text-blue-950">2B. Barruu odiitii irratti fayyadamu</label>
+            <span id="word-count" class="text-[11px] text-blue-800 font-semibold">Jecha 0</span>
+          </div>
+          <textarea id="case-text" rows="5" placeholder="Barruun odiitiif qophaa'e asitti mul'ata..." class="w-full rounded-lg border border-blue-300 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div id="detected-laws-box" class="text-[11px] bg-white border border-blue-200 rounded-lg p-2 text-blue-900 leading-relaxed"></div>
+          <textarea id="law-text" rows="2" placeholder="Seerota/keewwata dabalataa (filannoo — ciminaalee fi yaada keessatti hammatama)..." class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-run-offline" class="py-2.5 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">🔎 Ragaa Barbaadi (Offline)</button>
+          </div>
+          <p class="text-[10px] text-slate-600 leading-snug">
+            Hubachiisa: Xiinxalli kun 100% birawuzara keessatti (server AI ala) hojjata. Qabxii hunda paanaaliin galmee guutuu ilaalee haa mirkaneessu.
+          </p>
+          <p id="audit-status" class="text-[11px] font-semibold text-slate-800 min-h-[1rem]"></p>
+        </div>
+
+        <!-- Registry & 10% Sampling -->
+        <div class="border-t border-slate-200 pt-3 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">Galmeewwan Kuufaman &amp; Saamuda %10 (Keew. 7–8)</span>
+            <div class="flex gap-1.5">
+              <button type="button" id="btn-save-rec" class="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold transition">Kuusi</button>
+              <button type="button" id="btn-export-csv" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold transition">CSV</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="sample-n" class="text-[11px] text-slate-600 font-medium">Baay'ina galmee:</label>
+            <input id="sample-n" type="number" min="1" max="10000" value="45" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+            <button type="button" id="btn-sample-pick" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold transition">Carraa %10 Filadhu</button>
+            <button type="button" id="btn-copy-sample" class="px-2 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-semibold transition hidden">Kopii</button>
+          </div>
+          <p id="sample-out" class="text-[11px] text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-lg p-2 hidden break-words"></p>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span id="registry-count">Galmee 0 kuufameera</span>
+            <button type="button" id="btn-clear-reg" class="text-rose-600 hover:underline font-semibold hidden">Hunda Haqi</button>
+          </div>
+          <div id="registry-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-0.5"></div>
+        </div>
+      </section>
+
+      <!-- Right Printable Audit Sheet -->
+      <section id="printable-sheet" class="lg:col-span-7 bg-white p-5 sm:p-8 rounded-2xl shadow-xl border border-slate-300 border-t-4 border-t-blue-900 sheet text-black">
+        <div class="text-center border-b-2 border-black pb-2.5 mb-3">
+          <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider">Mootummaa Naannoo Oromiyaa · Manneen Murtii Oromiyaa</div>
+          <div class="text-sm sm:text-base font-extrabold mt-0.5">MANA MURTII AANAA DOOBBAA — DOBA DISTRICT COURT</div>
+          <div class="text-[11px] text-slate-700 mt-0.5">Uunkaa Odiitii Qulqullina Galmee Murtiin Booda (Qajeelfama Lakk. 14/2013)</div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-xs font-bold mb-3">
+          <div>Dhaddacha: <span id="v-dhaddacha" class="underline font-normal">_______</span></div>
+          <div>Lakk. Galmee: <span id="v-lakk" class="underline font-normal">_______</span></div>
+          <div>Guyyaa: <span id="v-guyyaa" class="underline font-normal">_______</span></div>
+          <div>Gosa Dhimmaa: <span id="v-gosa" class="underline font-normal">_______</span></div>
+          <div>Koodii Addaa: <span id="v-koodii" class="underline font-normal">_______</span></div>
+          <div class="no-print text-right">
+            <span id="v-badge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-slate-100 text-slate-700">Hin madaalamne</span>
+          </div>
+        </div>
+
+        <h2 id="form-title" class="text-center font-bold text-sm underline my-3"></h2>
+
+        <!-- Visual Score Summary Bar (screen only) -->
+        <div class="no-print font-sans mb-3 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+            <span class="font-bold text-slate-700">Haala Qabxii:</span>
+            <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="score-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-600">
+            <span class="font-bold text-slate-900" id="bar-summary">0 / 0 (0.0%)</span>
+            · N/A: <span id="bar-na">0</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse border border-black text-xs mb-4">
+            <thead>
+              <tr class="bg-blue-50">
+                <th rowspan="2" class="border border-black p-2 text-left">Ulaagaa Odiitii Galmee (Safartuu)</th>
+                <th colspan="5" class="border border-black p-1 text-center whitespace-nowrap">Qabxii Kenname (1–5)</th>
+              </tr>
+              <tr class="bg-blue-50">
+                <th class="border border-black w-7 p-1">1</th>
+                <th class="border border-black w-7 p-1">2</th>
+                <th class="border border-black w-7 p-1">3</th>
+                <th class="border border-black w-7 p-1">4</th>
+                <th class="border border-black w-7 p-1">5</th>
+              </tr>
+            </thead>
+            <tbody id="criteria-body"></tbody>
+            <tfoot>
+              <tr class="font-bold bg-slate-50">
+                <td class="border border-black p-2 text-right">Ida'ama Qabxii</td>
+                <td id="t-sum" colspan="5" class="border border-black p-2 text-center">0 / 0</td>
+              </tr>
+              <tr class="font-bold bg-slate-50">
+                <td class="border border-black p-2 text-right">Dhibbeentaa (%)</td>
+                <td id="t-pct" colspan="5" class="border border-black p-2 text-center">0.0%</td>
+              </tr>
+              <tr class="font-bold bg-slate-50">
+                <td class="border border-black p-2 text-right">Sadarkaa Qulqullinaa (Keew. 10(7))</td>
+                <td id="t-level" colspan="5" class="border border-black p-2 text-center">—</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Quality Scale Legend -->
+        <div class="font-sans text-[10px] text-slate-600 flex flex-wrap gap-x-3 gap-y-1 mb-4 px-1">
+          <span><b>90–100%:</b> Daran ol’aanaa</span>
+          <span><b>80–89.9%:</b> Ol’aanaa</span>
+          <span><b>60–79.9%:</b> Giddu-galeessa</span>
+          <span><b>50–59.9%:</b> Gad-aanaa</span>
+          <span><b>&lt;50%:</b> Daran Gad-aanaa</span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label for="view-strengths" class="block font-bold">Ciminaalee gurguddoo galmichaa:</label>
+            <textarea id="view-strengths" rows="2" class="w-full border border-slate-300 sm:border-0 sm:border-b sm:border-black p-1.5 bg-transparent outline-none focus:bg-blue-50/30"></textarea>
+          </div>
+          <div>
+            <label for="view-weaknesses" class="block font-bold">Hanqinaalee gurguddoo galmichaa:</label>
+            <textarea id="view-weaknesses" rows="2" class="w-full border border-slate-300 sm:border-0 sm:border-b sm:border-black p-1.5 bg-transparent outline-none focus:bg-blue-50/30"></textarea>
+          </div>
+          <div>
+            <label for="view-recs" class="block font-bold">Yaada Sirreeffamaa / Tarkaanfii Fudhatamu:</label>
+            <textarea id="view-recs" rows="2" class="w-full border border-slate-300 sm:border-0 sm:border-b sm:border-black p-1.5 bg-transparent outline-none focus:bg-blue-50/30"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 text-xs text-center">
+          <div>
+            <input id="sig-1" placeholder="Maqaa miseensa 1ffaa" class="no-print w-full text-center text-[11px] border-b border-dashed border-slate-300 mb-1 py-0.5 outline-none font-sans" />
+            <div class="border-t border-black pt-1 font-bold">1. Miseensa Paanaalii 1ffaa</div><div class="text-[10px] text-slate-600 mt-2 leading-5">Maqaa: ______________<br>Guyyaa: ______________</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Mallattoo: ______________</div>
+          </div>
+          <div>
+            <input id="sig-2" placeholder="Maqaa miseensa 2ffaa" class="no-print w-full text-center text-[11px] border-b border-dashed border-slate-300 mb-1 py-0.5 outline-none font-sans" />
+            <div class="border-t border-black pt-1 font-bold">2. Miseensa Paanaalii 2ffaa</div><div class="text-[10px] text-slate-600 mt-2 leading-5">Maqaa: ______________<br>Guyyaa: ______________</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Mallattoo: ______________</div>
+          </div>
+          <div>
+            <input id="sig-3" placeholder="Maqaa miseensa 3ffaa" class="no-print w-full text-center text-[11px] border-b border-dashed border-slate-300 mb-1 py-0.5 outline-none font-sans" />
+            <div class="border-t border-black pt-1 font-bold">3. Miseensa Paanaalii 3ffaa</div><div class="text-[10px] text-slate-600 mt-2 leading-5">Maqaa: ______________<br>Guyyaa: ______________</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Mallattoo: ______________</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- In-page Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-3 border border-slate-200">
+      <h3 id="confirm-title" class="text-sm font-extrabold text-slate-900">Mirkaneessi</h3>
+      <p id="confirm-msg" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="confirm-cancel" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Dhiisi</button>
+        <button type="button" id="confirm-ok" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Eeyyee</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const BE = "Beellamni kennamu sababa gahaan kan deggarame fi daangaa yeroo jiru keessatti ta’uu (sababa gahaan daangaa yeroo jiru ala kan bahe ta’uu),";
+const SL = "Seer-lugni afaanii fi sirni barreeffamaa kan eegame ta’uu;";
+const SO = "Seer-luga afaan Oromoo fi sirna barreeffamaa kan eegame ta’uu,";
+const AJ = "Ajajni ijoo dubbii walin rogummaa qabu hundi bakka tokkotti dugugamee kennamuu isaa,";
+const AR = "Bu’aan araaraa akkaataa seerri Deemsa Falmii Hariiroo Hawaasaa ajajuun galmeeffamuu,";
+const CM = "Murtiin (ajajni) kenname murtii jalaa waliin yeroo ilaalamu cimuun isaa sababni gahaan akka fooya’u yookiin diigamu kan hin jirre ta’uu fi seera rogummaa qabuun kan deggarame fi sirnaan kan xiinxalame ta’uu,";
+
+const AUDIT_FORMS = {
+  "HH-I": { title: "1. Uunkaa Odiitii Galmee Dhimmoota Hariiroo Hawaasaa (Uunkaa HH-I)", criteria: ["Waamichi fi falmiin afaanii adeemsa seeraa hordofuu,", "Mormii Sadarkaa Duraa irratti yeroon jal-murtiin bu’uura seeraa qabu kennamuu,", "Ijoon dubbii yookiin seeraa addaan baatee wal falmitootaa bu’uraffatee qabamuu fi ajajni ijoo dubbii walin rogummaa qabu hundi bakka tokkotti dugugamee kennamuu isaa,", "Ragaan ijoo dubbii irratti fuulleffate fuudhamuu;", BE + " " + SL, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu yookiin galmeen sababa biroon kan cufame yoo ta’e sababa gahaa seeraan deggarame ta’uu yookiin " + AR, "Murtiin Kenname haqa kan mirkaneesse ta’uu;"], laws: ["SDFHH Kwt 94-110 & 241-243", "SDFHH Kwt 244-245; Keew. 10(6)", "SDFHH Kwt 246-248", "SDFHH Kwt 249-271", "SDFHH Kwt 197-199; Heera MNO Kwt 5", "SDFHH Kwt 180-183 & 277-278", "Heera RDFI Kwt 37 & 79; Seera Hariiroo Hawaasaa"] },
+  "M-I": { title: "2. Uunkaa Odiitii Galmee Dhimma Maatii - Falmii Dhirsaa fi Niitii (Uunkaa M-I)", criteria: ["Waamichi fi falmiin afaanii adeemsa seeraa hordofuu,", "Gaaffii hiikkaa gaa’eelaa irratti gorsaa fi yaaliin araaraa taasifamuu; haala jireenya Abbaa warraa fi haadha warraa tilmaama keessa galcheen haala jireenya ijoollee akkasumas bulchiinsa qabeenya isaanii irratti ajajni malu yeroon kennamuu;", "Mormii Sadarkaa Duraa irratti yeroon jal-murtiin bu’uura seeraa qabu kennamuu,", "Ijoon dubbii yookiin seeraa addaan baatee wal falmitootaa bu’uraffatee ajajni ijoo dubbii walin rogummaa qabu hundi bakka tokkotti dugugamee kennamuu isaa,", "Ragaan ijoo dubbii irratti fuulleffate fuudhamuu;", BE + " " + SL, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu yookiin galmeen sababa biroon kan cufame yoo ta’e sababa gahaa seeraan deggarame ta’uu yookiin " + AR, "Murtiin Kenname haqa kan mirkaneesse ta’uu;"], laws: ["SDFHH Kwt 94-110 & 241", "Seera Maatii MNO (69/1995 & 83/1996) Kwt 77-83, 102, 198; Heera Kwt 36", "SDFHH Kwt 244-245", "SDFHH Kwt 246-248", "SDFHH Kwt 249-271", "SDFHH Kwt 197-199; Heera MNO Kwt 5", "SDFHH Kwt 180-183 & 277; Seera Maatii Kwt 82-83", "Seera Maatii MNO Kwt 62 & 90-113; Heera Kwt 35(7), 36(2)"] },
+  "HH-II": { title: "3. Uunkaa Hariiroo Hawaasaa - Falmii Ol’iyyannoo dhiyeessisu (Uunkaa HH-II)", criteria: ["Waamichi himatamaa/deebii kennaaf taasifamu adeemsa seeraan taa’e hordofuu,", "Ijoon dubbii yookiin seera sirnaan qabamuu;", AJ, BE, AR, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu, hir’ina murtiin Mana Murtii jalaa qabu sirreessuu isaa", "Dhimmi Qajeelfamaan bu’uura SDFHH Kwt 341(1) ykn 343(1)tiin mana murtii jalaatti gadi debii’e bu’uura tumamee kanaatiin ta’uu isaa,", SL], laws: ["SDFHH Kwt 94-110 & 338", "SDFHH Kwt 327 & 339-340", "SDFHH Kwt 340-344", "SDFHH Kwt 197-199", "SDFHH Kwt 277-278", "SDFHH Kwt 182 & 344-348", "SDFHH Kwt 341(1) & 343(1)", "Heera MNO Kwt 5"] },
+  "HH-III": { title: "4. Uunkaa Hariiroo Hawaasaa - Falmii Ol’iyyannoo hin dhiyeessifne (Uunkaa HH-III)", criteria: [BE, CM, SO], laws: ["SDFHH Kwt 197-199 & 337", "SDFHH Kwt 337 & 182", "Heera MNO Kwt 5"] },
+  "HH-IV": { title: "5. Uunkaa Hariiroo Hawaasaa — Dhimma Raawwii (Uunkaa HH-IV)", criteria: ["Waamichi adeemsa seeraa eege taasifamuu, dandeettii fi fedhii raawwachuu adda baasuu,", "Mormiiwwan raawwii irratti dhiyaatan,", "Adeemsi caalbaasii akkaataa seeraan tumameen furmaata itti kennuu,", BE + " " + SL, "Ajajni raawwii dugugamee kennamuu fi cufamuun dura guutummaatti raawwatamuu isaa adda baafachuu,"], laws: ["SDFHH Kwt 386-391", "SDFHH Kwt 407, 418-421", "SDFHH Kwt 422-439", "SDFHH Kwt 197-199; Heera MNO Kwt 5", "SDFHH Kwt 378, 392-394 & 440-449"] },
+  "Y-I": { title: "6. Uunkaa Yakka Falmii Duraa (Uunkaa Y-I)", criteria: ["Waamichi adeemsa seeraa eege taasifamuu; eenyummaan himatamaa, jechi amantaa fi waakkii isaa sirnaan galmaa’uu, himatamaan dandeettii abukaattoo dhuunfaan falmachuu qabaachuu fi dhiisuun addaan baafamuu;", "Mormii sadarkaa duraa sirnaan galmaa’ee jal-murtiin seera irratti hundaa’e haala ifa ta’een kennamuu,", "Mirgi wabii sababa gahaan hayyamamuu yookiin dhorkamuu;", "Jechi ragaa A/Alangaa fi ragaa ittisaa sirnaan galmaa’uu; ajajni ijoo dubbii walin rogummaa qabu hundi bakka tokkotti dugugamee kennamuu isaa,", BE + " " + SL, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu; murtiin adabbii kenname akkaataa Seera yakkaa fi qajeelfama adabbii kan hordofe ta’uu,", "Murtiin Kenname haqa kan mirkaneesse ta’uu"], laws: ["SDFY Kwt 123-127 & 132-134; Heera Kwt 20(5)", "SDFY Kwt 130-131", "Heera Kwt 19(6); SDFY Kwt 63-79", "SDFY Kwt 136-147", "SDFY Kwt 94; Heera MNO Kwt 5", "SDFY Kwt 149; Seera Yakkaa Kwt 82-90; Qajeelfama Adabbii 03/2017", "Heera Kwt 20 & 37; Seera Yakkaa 414/1996"] },
+  "Y-II": { title: "7. Uunkaa Yakka (Falmii Ol’iyyannoo dhiyeessisu) (Uunkaa Y-II)", criteria: ["Ijoon dubbii sirnaan qabamuu;", "Waamichi taasifamu adeemsa seeraan taa’e hordofuu,", AJ, BE, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu fi hir’ina Mana Murtii jalaa sirreessuu isaa", "Dhimmi Qajeelfamaan bu’uura SDFY tiin mana murtii jalaatti gadi debi’e bu’uura seeraatiin ta’uu isaa,", SL], laws: ["SDFY Kwt 185-192", "SDFY Kwt 192-193", "SDFY Kwt 193-195", "SDFY Kwt 94", "SDFY Kwt 149 & 195; Qajeelfama Adabbii 03/2017", "SDFY Kwt 195(2)", "Heera MNO Kwt 5"] },
+  "Y-III": { title: "8. Uunkaa Yakka - Falmii Ol’iyyannoo hin dhiyeessifne (Uunkaa Y-III)", criteria: [BE, CM, SO], laws: ["SDFY Kwt 94 & 195", "SDFY Kwt 195(2)(a) & Seera Yakkaa", "Heera MNO Kwt 5"] },
+  "IJ-I": { title: "9. Uunkaa Dhimma Ijibbaataa - Qorannoo Boodaa (Uunkaa IJ-I)", criteria: ["Waamichi taasifamu adeemsa seeraan taa’e hordofuu,", BE, "Murtiin kenname ulaagaa barreessa murtii kan eege ta’uu,", "Dogoggorri bu’uura seeraa sirnaan xiinxalamuun sirreessuu keessatti gahumsi qabu,", SL], laws: ["SDFHH / SDFY", "SDFHH Kwt 197-199 / SDFY Kwt 94", "SDFHH Kwt 182 / SDFY Kwt 149", "Heera Kwt 80(3); Labsii 216/2011; Labsii 1234/2013 Kwt 10", "Heera MNO Kwt 5"] },
+  "IJ-II": { title: "10. Uunkaa Ijibbaata – Qorannoo Duraa (kan ni dhiheessisa jedhame) (Uunkaa IJ-II)", criteria: [BE, "Ijoon dubbii dogoggora bu’uura seeraa jiraachuu sirnaan kan ibse ta’uu", SO], laws: ["SDFHH Kwt 197-199 / SDFY Kwt 94", "Heera Kwt 80(3); Labsii 216/2011 & 1234/2013", "Heera MNO Kwt 5"] },
+  "IJ-III": { title: "11. Uunkaa Ijibbaata – Qorannoo Duraa (kan cime) (Uunkaa IJ-III)", criteria: [BE, "Murtichi dogoggora bu’uura seeraa qaba jechisiisu kan hin qabne ta’uu fi seera rogummaa qabuun xiinxalamuu,", SO], laws: ["SDFHH Kwt 197-199 / SDFY Kwt 94", "Heera Kwt 80(3); Labsii 216/2011 & 1234/2013", "Heera MNO Kwt 5"] },
+  "OF-I": { title: "12. Uunkaa Ofisaraa (Uunkaa OF-I)", criteria: ["Galmeen ulaagaa guutee banamuu (kaffaltii Abbaa Seerummaa fi nagahee);", "Galmeen sirnaan bulfamuu (ciraa, qarshii imaanaa, mallattoo, fuula);", "Galmeen sirnaan daataa beezii galuu isaa;", "Ol’iyyannoo sirnaan qophaa’ee kennamuu isaa;", "Ajajni hojii dhaddachaa barreeffamuu isaa,", BE, SO], laws: ["SDFHH Kwt 215-221 & Taarifa Kaffaltii", "Qajeelfama Bulchiinsa Galmee MNO", "Qajeelfama Daataa Beezii MNO", "SDFHH Kwt 323-330 / SDFY Kwt 187", "Qajeelfama Hojii Dhaddachaa", "SDFHH Kwt 197-199 / SDFY Kwt 94", "Heera MNO Kwt 5"] }
+};
+
+const STORAGE_KEY = "odiitii_doobbaa_reg_v2";
+let currentForm = "Y-I";
+let scores = [];
+let evals = {};
+let registry = [];
+let lastSampleText = "";
+let confirmCallback = null;
+
+try {
+  const savedV2 = localStorage.getItem(STORAGE_KEY);
+  const savedV1 = localStorage.getItem("odiitii_standalone_reg_v1");
+  registry = JSON.parse(savedV2 || savedV1 || "[]");
+  if (!Array.isArray(registry)) registry = [];
+} catch {
+  registry = [];
+}
+
+function showToast(msg, type = "info") {
+  const box = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  const styles = {
+    success: "bg-emerald-800 text-white border-emerald-600",
+    error: "bg-rose-700 text-white border-rose-500",
+    warn: "bg-amber-600 text-white border-amber-400",
+    info: "bg-slate-900 text-white border-slate-700"
+  };
+  el.className = `toast-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${styles[type] || styles.info}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3200);
+}
+
+function askConfirm(title, msg, onConfirm) {
+  confirmCallback = onConfirm;
+  document.getElementById("confirm-title").textContent = title;
+  document.getElementById("confirm-msg").textContent = msg;
+  const modal = document.getElementById("confirm-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeConfirm() {
+  const modal = document.getElementById("confirm-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  confirmCallback = null;
+}
+
+function todayISO() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function qualityLevel(pct) {
+  if (pct >= 90) return { label: "Daran ol’aanaa", cls: "bg-emerald-100 text-emerald-900", bar: "bg-emerald-600" };
+  if (pct >= 80) return { label: "Ol’aanaa", cls: "bg-blue-100 text-blue-900", bar: "bg-blue-600" };
+  if (pct >= 60) return { label: "Giddu-galeessa", cls: "bg-amber-100 text-amber-900", bar: "bg-amber-500" };
+  if (pct >= 50) return { label: "Gad-aanaa", cls: "bg-orange-100 text-orange-900", bar: "bg-orange-500" };
+  return { label: "Daran Gad-aanaa", cls: "bg-rose-100 text-rose-900", bar: "bg-rose-600" };
+}
+
+function detectRelevantLaws(formKey, text) {
+  const lower = (text || "").toLowerCase();
+  const list = ["Qajeelfama Odiitii Galmee Murtiin Booda Lakk. 14/2013 (Keew. 7–8, 10(3), 10(6), 10(7))"];
+  if (/^Y-/.test(formKey)) {
+    list.push("Seera Yakkaa RDFI (414/1996)", "SDFY (1961)", "Qajeelfama Adabbii MMWF 03/2017", "Heera RDFI Kwt 19–20");
+  } else {
+    list.push("Seera Deemsa Falmii Hariiroo Hawaasaa (SDFHH 1965)");
+  }
+  if (/\blafa\b|baadiyyaa|qonnaa|130\/1999|151\/2005|248\/2015/.test(lower)) {
+    list.push("Labsii Lafa Baadiyyaa Oromiyaa 248/2015 (130/1999 haqe; dhimma duraaf yeroo gochaa mirkaneessi)", "Labsii Federaalaa 1324/2016");
+  }
+  if (formKey === "M-I" || /hiikkaa|gaa'?ela|qallaba|ijoollee|qabeenya waliinii/.test(lower)) {
+    list.push("Seera Maatii MNO (69/1995 & 83/1996 Kwt 62, 77–83, 90)");
+  }
+  if (/dhaala|dhaaltota/.test(lower)) list.push("Seera Dhaalaa SHH Kwt 826–1125");
+  if (/waliigaltee|liqii|\bidaa\b|kiraa|beenyaa/.test(lower)) list.push("Seera Hariiroo Hawaasaa Kwt 1675–2161");
+  if (/mana murtii aadaa|jaarsummaa|araara/.test(lower)) list.push("Labsii Mana Murtii Aadaa 240/2013 & SDFHH Kwt 277");
+  // Fixed: check formKey for IJ-* in addition to case text
+  if (/^IJ-/.test(formKey) || /ijibbaata|dogoggora bu'uura seeraa|dogoggora bu’uura seeraa/.test(lower)) {
+    list.push("Heera Kwt 80(3), Labsii 216/2011 & 1234/2013 Kwt 10");
+  }
+  return list;
+}
+
+function updateWordCount() {
+  const txt = document.getElementById("case-text").value.trim();
+  const count = txt ? txt.split(/\s+/).length : 0;
+  document.getElementById("word-count").textContent = `Jecha ${count}`;
+}
+
+function refreshDetectedLaws() {
+  const txt = document.getElementById("case-text").value || document.getElementById("text-editor").value;
+  const laws = detectRelevantLaws(currentForm, txt);
+  document.getElementById("detected-laws-box").innerHTML =
+    "<strong>Seerota Rogummaa Qaban:</strong> " + laws.map(esc).join(" · ");
+  updateWordCount();
+}
+
+function switchForm(k, force = false) {
+  const hasProgress = scores.some(x => x !== 0);
+  const doSwitch = () => {
+    currentForm = AUDIT_FORMS[k] ? k : "Y-I";
+    document.getElementById("form-select").value = currentForm;
+    scores = new Array(AUDIT_FORMS[currentForm].criteria.length).fill(0);
+    evals = {};
+    ["view-strengths","view-weaknesses","view-recs"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("audit-status").textContent = "";
+    document.getElementById("form-title").textContent = AUDIT_FORMS[currentForm].title;
+    renderTable();
+    refreshDetectedLaws();
+  };
+  if (hasProgress && !force && k !== currentForm) {
+    askConfirm(
+      "Uunkaa Jijjiiri",
+      "Qabxiileen amma guutaman ni haqamu. Uunkaa haaraatti jijjiiruu barbaaddaa?",
+      doSwitch
+    );
+    document.getElementById("form-select").value = currentForm;
+    return;
+  }
+  doSwitch();
+}
+
+function toggleScore(row, val) {
+  scores[row] = scores[row] === val ? 0 : val;
+  renderTable();
+}
+
+function toggleNA(row) {
+  scores[row] = scores[row] === -1 ? 0 : -1;
+  renderTable();
+}
+
+function renderTable() {
+  const f = AUDIT_FORMS[currentForm];
+  const tbody = document.getElementById("criteria-body");
+  tbody.innerHTML = f.criteria.map((c, r) => {
+    const v = scores[r] || 0;
+    const isNA = v === -1;
+    const ev = evals[r];
+    const scoreCells = isNA
+      ? `<td colspan="5" data-action="na" data-row="${r}" class="border border-black text-center cursor-pointer bg-amber-50 text-amber-900 font-bold text-[11px] hover:bg-amber-100" title="N/A kaasuuf cuqaasi">N/A (Hin ilaallatu)</td>`
+      : [1, 2, 3, 4, 5].map(n =>
+          `<td data-action="score" data-row="${r}" data-val="${n}" class="border border-black text-center cursor-pointer font-bold select-none transition ${v === n ? "bg-blue-100 text-blue-950 text-sm" : "hover:bg-slate-100"}">${v === n ? "✓" : ""}</td>`
+        ).join("");
+    return `<tr>
+      <td class="border border-black p-1.5 sm:p-2 ${isNA ? "bg-slate-50/70" : ""}">
+        <div class="${isNA ? "opacity-60 line-through" : ""}">${r + 1}) ${esc(c)}</div>
+        <div class="no-print font-sans text-[10px] text-sky-800 mt-0.5">Seera: ${esc((ev && ev.law) || f.laws[r])}</div>
+        ${ev ? `<div class="no-print font-sans text-[10px] text-slate-600 mt-0.5 leading-snug">${esc(ev.reason)} ${ev.evidence ? `<i class="text-slate-800">«${esc(ev.evidence)}»</i>` : ""}</div>` : ""}
+        <button type="button" data-action="na" data-row="${r}" class="no-print font-sans text-[10px] px-1.5 py-0.5 mt-1 rounded border transition ${isNA ? "bg-amber-200 border-amber-600 text-amber-950 font-bold" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"}">${isNA ? "N/A Kaasi" : "N/A"}</button>
+      </td>
+      ${scoreCells}
+    </tr>`;
+  }).join("");
+
+  const naCount = scores.filter(x => x === -1).length;
+  const appCount = scores.length - naCount;
+  const maxP = appCount * 5;
+  const sum = scores.reduce((a, b) => a + (b > 0 ? b : 0), 0);
+  const scoredCount = scores.filter(x => x > 0).length;
+  const pct = maxP > 0 ? (sum / maxP) * 100 : 0;
+
+  document.getElementById("t-sum").textContent = `${sum} / ${maxP}`;
+  document.getElementById("t-pct").textContent = `${pct.toFixed(1)}%`;
+  document.getElementById("bar-summary").textContent = `${sum} / ${maxP} (${pct.toFixed(1)}%)`;
+  document.getElementById("bar-na").textContent = `${naCount}`;
+
+  const levelEl = document.getElementById("t-level");
+  const badgeEl = document.getElementById("v-badge");
+  const barEl = document.getElementById("score-bar");
+
+  const left = scores.filter(x => x === 0).length;
+  if (left) { document.getElementById("t-pct").textContent = "—"; document.getElementById("bar-summary").textContent = `${sum} / ${maxP} (${left} hafe)`; }
+  if (maxP > 0 && !left) {
+    const q = qualityLevel(pct);
+    levelEl.textContent = q.label;
+    badgeEl.textContent = q.label;
+    badgeEl.className = `inline-block px-2 py-0.5 rounded-full text-[10px] font-sans font-bold ${q.cls}`;
+    barEl.className = `h-full rounded-full transition-all duration-300 ${q.bar}`;
+    barEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  } else {
+    levelEl.textContent = "—";
+    badgeEl.textContent = "Hin madaalamne";
+    badgeEl.className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-slate-100 text-slate-700";
+    barEl.className = "h-full bg-blue-600 rounded-full transition-all duration-300";
+    barEl.style.width = "0%";
+  }
+}
+
+function syncMeta() {
+  document.getElementById("v-dhaddacha").textContent = document.getElementById("meta-dhaddacha").value.trim() || "_______";
+  document.getElementById("v-lakk").textContent = document.getElementById("meta-lakk").value.trim() || "_______";
+  document.getElementById("v-gosa").textContent = document.getElementById("meta-gosa").value.trim() || "_______";
+  document.getElementById("v-koodii").textContent = document.getElementById("meta-koodii").value.trim() || "_______";
+  document.getElementById("v-guyyaa").textContent = document.getElementById("meta-guyyaa").value.trim() || "_______";
+}
+
+async function handleFileUpload(ev) {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById("file-status");
+  statusEl.classList.remove("hidden");
+  statusEl.textContent = `Faayila «${file.name}» dubbisaa jira...`;
+  try {
+    let txt = "";
+    if (/\.docx$/i.test(file.name)) {
+      if (!window.mammoth) throw new Error("Meeshaan DOCX dubbisu (Mammoth) hin fe'amne — interneetii ilaalaa ykn barruu maxxansaa.");
+      const ab = await file.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: ab });
+      txt = (res && res.value) ? res.value : "";
+    } else if (/\.txt$/i.test(file.name)) {
+      txt = await file.text();
+    } else {
+      throw new Error("Faayila .txt ykn .docx qofa filadhaa.");
+    }
+    if (!txt.trim()) throw new Error("Faayila keessatti barruun hin argamne.");
+    const ed = document.getElementById("text-editor");
+    ed.value = ed.value.trim() ? ed.value.trimEnd() + "\n\n" + txt.trim() : txt.trim();
+    statusEl.textContent = `Faayila «${file.name}» milkaa'inaan galeera.`;
+    showToast(`Faayila «${file.name}» fe'ameera.`, "success");
+  } catch (err) {
+    statusEl.textContent = `Dogoggora: ${err.message}`;
+    showToast(err.message, "error");
+  } finally {
+    input.value = "";
+  }
+}
+
+function cleanWhitespace() {
+  const ed = document.getElementById("text-editor");
+  if (!ed.value.trim()) return showToast("Gulaalaan barruu duwwaa dha.", "warn");
+  ed.value = ed.value
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  showToast("Bakki duwwaan sirraa'eera (qabiyyeen hin jijjiiramne).", "success");
+}
+
+function sendEditedTextToAudit() {
+  const v = document.getElementById("text-editor").value;
+  if (!v.trim()) {
+    showToast("Gulaalaan barruu duwwaa dha!", "warn");
+    return;
+  }
+  document.getElementById("case-text").value = v;
+  refreshDetectedLaws();
+  showToast("Barruun gara odiitiitti ergameera.", "success");
+}
+
+function runRuleAudit(strictMode = false) {
+  const txt = document.getElementById("case-text").value.trim();
+  const statusEl = document.getElementById("audit-status");
+  if (!txt) {
+    statusEl.textContent = "Dura barruu galmee kutaa 2B keessa galchaa!";
+    showToast("Dura barruu galmee galchaa!", "warn");
+    return;
+  }
+  const lower = txt.toLowerCase();
+  const extraLaw = document.getElementById("law-text").value.trim();
+  const sents = txt.split(/\n+|(?<=[.!?])\s+(?=[A-Z])/).map(s => s.trim()).filter(s => s.length > 8);
+  const f = AUDIT_FORMS[currentForm];
+  const hasStatute = /\b(?:kwt|keewwata|labsii|dambii|qajeelfama|heera|s\/d\/f\/|sdfhh|sdfy|shh)\b/i.test(lower);
+  const hasPage = /(?:f\.|fuula|page|p\.)\s*[-:]?\s*\d+/i.test(txt);
+  const hasDate = /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(txt);
+
+  const kwGroups = [
+    [/mormii.*sadarkaa duraa|mormiiwwan raawwii/i, ["mormii", "sadarkaa duraa", "jal-murtii", "dandeettii"]],
+    [/wabii/i, ["wabii", "mirgi wabii", "qarshii", "wabiin"]],
+    [/araara|gorsaa|hiikkaa/i, ["araara", "araarri", "gorsa", "jaarsummaa", "hiikkaa", "ijoollee", "qabeenya"]],
+    [/caalbaasii/i, ["caalbaasii", "gurgurtaa"]],
+    [/341|343|gadi debi/i, ["341", "343", "gadi deeb", "gadi debi"]],
+    [/waamich|eenyummaa|amantaa|waakkii|abukaattoo|falmii afaanii|banamuu/i, ["waamich", "nagahee", "poolis", "eenyummaa", "amantaa", "waakkii", "abukaattoo", "kaffaltii", "banam"]],
+    [/daataa beezii|bulfamuu|ciraa|imaanaa|ol’iyyannoo sirnaan|ajajni hojii dhaddachaa/i, ["daataa", "ciraa", "imaanaa", "mallattoo", "ol'iyyannoo", "ol’iyyannoo", "dhaddacha"]],
+    [/ijoo dubbii|ragaa|jecha ragaa/i, ["ijoo", "ragaa", "abbaa alangaa", "ittisaa", "ajaja", "fuudham"]],
+    [/beellam|yeroo/i, ["beellam", "guyyaa", "yeroo", "daangaa"]],
+    [/dogoggor|cimuun/i, ["dogoggor", "cime", "cimuun", "diigam", "fooya"]],
+    [/murtii|adabbii|barreessa|cufame|raawwii/i, ["murtii", "murtaa", "adabbii", "qajeelfama", "hidhaa", "keewwata", "seera", "cufam", "raawwat"]],
+    [/seer-lug|afaan|haqa/i, ["seer-lug", "afaan oromoo", "barreeffam", "haqa", "xiinxal"]]
+  ];
+
+  let found = 0;
+  f.criteria.forEach((c, i) => {
+    const grp = kwGroups.find(([rx]) => rx.test(c)) || kwGroups[kwGroups.length - 1];
+    const hit = sents.find(s => grp[1].some(k => s.toLowerCase().includes(k))) || "";
+    if (hit) found++;
+    evals[i] = { law: f.laws[i], reason: hit ? "Hima wal qabatu (paanaaliin haa mirkaneessu):" : "Jechi wal qabatu hin argamne; galmee ilaalaa.", evidence: hit.slice(0, 160) };
+  });
+  renderTable();
+  statusEl.textContent = `Ulaagaa ${f.criteria.length} keessaa ${found}f himni argameera. Qabxii paanaaliin haa kennu.`;
+  showToast("Barbaachi ragaa xumurameera.", "success");
+}
+
+function saveRegistryStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(registry)); } catch {}
+}
+
+function saveRecord() {
+  if (scores.some(x => x === 0)) return showToast("Dura ulaagaa hunda guuti (ykn N/A filadhu).", "warn");
+  const lakk = document.getElementById("meta-lakk").value.trim() || "—";
+  const rec = {
+    id: Date.now() + "_" + Math.floor(Math.random() * 1000),
+    lakk,
+    dhaddacha: document.getElementById("meta-dhaddacha").value.trim() || "",
+    gosa: document.getElementById("meta-gosa").value.trim() || "",
+    koodii: document.getElementById("meta-koodii").value.trim() || "",
+    guyyaa: document.getElementById("meta-guyyaa").value.trim() || todayISO(),
+    form: currentForm,
+    scores: [...scores],
+    sum: document.getElementById("t-sum").textContent,
+    pct: document.getElementById("t-pct").textContent,
+    level: document.getElementById("t-level").textContent,
+    strengths: document.getElementById("view-strengths").value,
+    weaknesses: document.getElementById("view-weaknesses").value,
+    recs: document.getElementById("view-recs").value
+  };
+  registry = [rec, ...registry.filter(r => !(rec.lakk !== "—" && r.lakk === rec.lakk && r.form === rec.form))];
+  saveRegistryStorage();
+  renderRegistry();
+  showToast(`Galmeen «${lakk}» (${currentForm}) kuufameera.`, "success");
+}
+
+function loadRecord(idx) {
+  const r = registry[idx];
+  if (!r) return;
+  currentForm = AUDIT_FORMS[r.form] ? r.form : "Y-I";
+  document.getElementById("form-select").value = currentForm;
+  document.getElementById("form-title").textContent = AUDIT_FORMS[currentForm].title;
+  document.getElementById("meta-dhaddacha").value = r.dhaddacha || "";
+  document.getElementById("meta-lakk").value = r.lakk === "—" ? "" : (r.lakk || "");
+  document.getElementById("meta-gosa").value = r.gosa || "";
+  document.getElementById("meta-koodii").value = r.koodii || "";
+  document.getElementById("meta-guyyaa").value = r.guyyaa || todayISO();
+  syncMeta();
+  const len = AUDIT_FORMS[currentForm].criteria.length;
+  scores = Array.isArray(r.scores) && r.scores.length === len ? [...r.scores] : new Array(len).fill(0);
+  evals = {};
+  document.getElementById("view-strengths").value = r.strengths || "";
+  document.getElementById("view-weaknesses").value = r.weaknesses || "";
+  document.getElementById("view-recs").value = r.recs || "";
+  renderTable();
+  refreshDetectedLaws();
+  showToast(`Galmeen «${r.lakk}» deebi'ee banameera.`, "info");
+}
+
+function deleteRecord(idx) {
+  const r = registry[idx];
+  if (!r) return;
+  askConfirm("Galmee Haqi", `Galmee «${r.lakk}» (${r.form}) kuusa keessaa haquu barbaaddaa?`, () => {
+    registry.splice(idx, 1);
+    saveRegistryStorage();
+    renderRegistry();
+    showToast("Galmeen haqameera.", "info");
+  });
+}
+
+function renderRegistry() {
+  const listEl = document.getElementById("registry-list");
+  document.getElementById("registry-count").textContent = `Galmee ${registry.length} kuufameera`;
+  document.getElementById("btn-clear-reg").classList.toggle("hidden", registry.length === 0);
+  if (registry.length === 0) {
+    listEl.innerHTML = `<div class="text-[11px] text-slate-400 italic py-2 text-center border border-dashed border-slate-200 rounded-lg">Galmeen kuufame ammaaf hin jiru.</div>`;
+    return;
+  }
+  listEl.innerHTML = registry.map((r, i) => `
+    <div class="p-2 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="truncate"><b>${i + 1}. ${esc(r.lakk)}</b> <span class="text-slate-500">(${esc(r.form)})</span></div>
+        <div class="text-[10px] text-slate-600">${esc(r.sum)} · <b>${esc(r.pct)}</b> ${r.level && r.level !== "—" ? "· " + esc(r.level) : ""} ${r.guyyaa ? "· " + esc(r.guyyaa) : ""}</div>
+      </div>
+      <div class="flex gap-1 shrink-0">
+        <button type="button" data-action="load-rec" data-idx="${i}" class="px-2 py-1 rounded bg-blue-100 hover:bg-blue-200 text-blue-900 text-[10px] font-bold">Bani</button>
+        <button type="button" data-action="del-rec" data-idx="${i}" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold">×</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function pickRandomSample() {
+  const n = parseInt(document.getElementById("sample-n").value, 10);
+  if (!Number.isFinite(n) || n < 1 || n > 10000) {
+    return showToast("Baay'ina galmee 1 hanga 10,000 gidduutti galchaa.", "warn");
+  }
+  const k = Math.max(1, Math.ceil(n * 0.1));
+  const set = new Set();
+  while (set.size < k) set.add(1 + Math.floor(Math.random() * n));
+  const nums = Array.from(set).sort((a, b) => a - b).join(", ");
+  lastSampleText = `Saamuda %10 (${k}/${n}): ${nums}`;
+  const out = document.getElementById("sample-out");
+  out.textContent = lastSampleText;
+  out.classList.remove("hidden");
+  document.getElementById("btn-copy-sample").classList.remove("hidden");
+  showToast(`Saamudni ${k}/${n} filatameera.`, "success");
+}
+
+function copySample() {
+  if (!lastSampleText) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastSampleText).then(
+      () => showToast("Saamudni kopii ta'eera.", "success"),
+      () => fallbackCopy(lastSampleText)
+    );
+  } else {
+    fallbackCopy(lastSampleText);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); showToast("Saamudni kopii ta'eera.", "success"); } catch { showToast("Kopii hin danda'amne.", "error"); }
+  ta.remove();
+}
+
+function exportAuditTxt() {
+  const f = AUDIT_FORMS[currentForm];
+  const lines = [
+    "MANA MURTII AANAA DOOBBAA — ODIITII GALMEE MURTIIN BOODA (QAJEELFAMA 14/2013)",
+    f.title,
+    `Dhaddacha: ${document.getElementById("meta-dhaddacha").value || "-"} | Lakk. Galmee: ${document.getElementById("meta-lakk").value || "-"} | Guyyaa: ${document.getElementById("meta-guyyaa").value || "-"}`,
+    `Gosa Dhimmaa: ${document.getElementById("meta-gosa").value || "-"} | Koodii Addaa: ${document.getElementById("meta-koodii").value || "-"}`,
+    "---------------------------------------------------------------",
+    ...f.criteria.map((c, i) => `${i + 1}) ${c}\n   Qabxii: ${scores[i] === -1 ? "N/A" : (scores[i] || 0) + "/5"} | Seera: ${(evals[i] && evals[i].law) || f.laws[i]}\n   Sababa: ${(evals[i] && evals[i].reason) || "-"}${evals[i] && evals[i].evidence ? `\n   Ragaa: «${evals[i].evidence}»` : ""}`),
+    "---------------------------------------------------------------",
+    `Ida'ama: ${document.getElementById("t-sum").textContent} | ${document.getElementById("t-pct").textContent} (${document.getElementById("t-level").textContent})`,
+    `Ciminaalee: ${document.getElementById("view-strengths").value}`,
+    `Hanqinaalee: ${document.getElementById("view-weaknesses").value}`,
+    `Yaada Sirreeffamaa: ${document.getElementById("view-recs").value}`
+  ].join("\n");
+  downloadFile(lines, `odiitii_${currentForm}_${(document.getElementById("meta-lakk").value || "galmee").replace(/[^\w-]/g, "_")}.txt`, "text/plain;charset=utf-8");
+  showToast("Faayilli .txt buufameera.", "success");
+}
+
+function exportRegistryCsv() {
+  if (registry.length === 0) return showToast("Galmeen kuufame hin jiru.", "warn");
+  const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    ["Lakk. Galmee", "Uunkaa", "Dhaddacha", "Gosa Dhimmaa", "Guyyaa", "Ida'ama", "Dhibbeentaa", "Sadarkaa"],
+    ...registry.map(r => [r.lakk, r.form, r.dhaddacha || "", r.gosa || "", r.guyyaa || "", r.sum, r.pct, r.level || ""])
+  ].map(row => row.map(csvCell).join(",")).join("\n");
+  downloadFile("\uFEFF" + rows, `kuusaa_odiitii_doobbaa_${todayISO()}.csv`, "text/csv;charset=utf-8");
+  showToast("Kuusaan CSV buufameera.", "success");
+}
+
+function downloadFile(content, filename, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+}
+
+function resetCurrentForm() {
+  askConfirm("Haaraa Jalqabi", "Odeeffannoon fi qabxiileen uunkaa ammaa ni qulqullaa'u. Itti fufuu barbaaddaa?", () => {
+    ["meta-dhaddacha", "meta-lakk", "meta-gosa", "meta-koodii", "text-editor", "case-text", "law-text", "view-strengths", "view-weaknesses", "view-recs"].forEach(id => {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("meta-guyyaa").value = todayISO();
+    document.getElementById("audit-status").textContent = "";
+    document.getElementById("file-status").classList.add("hidden");
+    syncMeta();
+    switchForm(currentForm, true);
+    showToast("Uunkaan haaraatti qulqullaa'eera.", "info");
+  });
+}
+
+function loadSampleCase() {
+  switchForm("Y-I", true);
+  document.getElementById("meta-dhaddacha").value = "Yakkaa 1ffaa";
+  document.getElementById("meta-lakk").value = "04521/2018";
+  document.getElementById("meta-gosa").value = "Hannaa";
+  document.getElementById("meta-koodii").value = "YK-04521";
+  document.getElementById("meta-guyyaa").value = todayISO();
+  syncMeta();
+  const s = "GALMEE YAKKAA - MANA MURTII AANAA DOOBBAA. Lakk. Galmee: 04521/2018.\n1. Waamichi himatamaa irratti karaa poolisii nagaheen mallattaa'eera (f. 3).\n2. Eenyummaan himatamaa, mirgi abukaattoo fi jechi waakkii galmaa'eera (f. 5).\n3. Mormiin sadarkaa duraa hin dhiyaanne. Mirgi wabii qarshii 5,000 tiin hayyamameera (f. 7).\n4. Jechi ragaa A/Alangaa fi ittisaa dhaddacha guyyaa 05/03/2018 fi 18/03/2018 galmaa'eera (f. 9-14).\n5. Murtii guyyaa 28/03/2018: Seera Yakkaa Kwt 665 fi Qajeelfama Adabbii 03/2017 tiin hidhaa salphaa ji'a 8 murtaa'e. Seer-lugni Afaan Oromoo eegameera (f. 15-18).";
+  document.getElementById("text-editor").value = s;
+  document.getElementById("case-text").value = s;
+  refreshDetectedLaws();
+  runRuleAudit(false);
+}
+
+// Event Listeners
+document.getElementById("form-select").innerHTML = Object.entries(AUDIT_FORMS)
+  .map(([k, f]) => `<option value="${esc(k)}">${esc(f.title)}</option>`).join("");
+
+document.getElementById("form-select").addEventListener("change", e => switchForm(e.target.value));
+["meta-dhaddacha", "meta-lakk", "meta-gosa", "meta-koodii", "meta-guyyaa"].forEach(id => {
+  document.getElementById(id).addEventListener("input", syncMeta);
+});
+document.getElementById("file-input").addEventListener("change", handleFileUpload);
+document.getElementById("btn-clean-ws").addEventListener("click", cleanWhitespace);
+document.getElementById("btn-send-audit").addEventListener("click", sendEditedTextToAudit);
+document.getElementById("case-text").addEventListener("input", refreshDetectedLaws);
+document.getElementById("text-editor").addEventListener("input", refreshDetectedLaws);
+document.getElementById("btn-run-offline").addEventListener("click", () => runRuleAudit(false));
+document.getElementById("btn-save-rec").addEventListener("click", saveRecord);
+document.getElementById("btn-export-csv").addEventListener("click", exportRegistryCsv);
+document.getElementById("btn-sample-pick").addEventListener("click", pickRandomSample);
+document.getElementById("btn-copy-sample").addEventListener("click", copySample);
+document.getElementById("btn-clear-reg").addEventListener("click", () => {
+  askConfirm("Kuusaa Hunda Haqi", "Galmeewwan kuufaman hunda haquu barbaaddaa?", () => {
+    registry = [];
+    saveRegistryStorage();
+    renderRegistry();
+    showToast("Kuusaan hundi haqameera.", "info");
+  });
+});
+document.getElementById("btn-sample").addEventListener("click", () => {
+  const busy = scores.some(x => x !== 0) || document.getElementById("text-editor").value.trim();
+  if (busy) askConfirm("Fakkeenya Galchi", "Barruu fi qabxii jiru bakka buusuu?", loadSampleCase);
+  else loadSampleCase();
+});
+document.getElementById("btn-reset").addEventListener("click", resetCurrentForm);
+document.getElementById("btn-export-txt").addEventListener("click", exportAuditTxt);
+document.getElementById("btn-print").addEventListener("click", () => window.print());
+
+document.getElementById("confirm-cancel").addEventListener("click", closeConfirm);
+document.getElementById("confirm-ok").addEventListener("click", () => {
+  const cb = confirmCallback;
+  closeConfirm();
+  if (cb) cb();
+});
+
+// Event delegation for dynamically rendered table & registry
+document.getElementById("criteria-body").addEventListener("click", e => {
+  const target = e.target.closest("[data-action]");
+  if (!target) return;
+  const row = Number(target.dataset.row);
+  if (target.dataset.action === "score") toggleScore(row, Number(target.dataset.val));
+  else if (target.dataset.action === "na") toggleNA(row);
+});
+
+document.getElementById("registry-list").addEventListener("click", e => {
+  const target = e.target.closest("[data-action]");
+  if (!target) return;
+  const idx = Number(target.dataset.idx);
+  if (target.dataset.action === "load-rec") loadRecord(idx);
+  else if (target.dataset.action === "del-rec") deleteRecord(idx);
+});
+
+// Initialize
+document.getElementById("meta-guyyaa").value = todayISO();
+syncMeta();
+switchForm("Y-I", true);
+renderRegistry();
+</script>
+</body>
+</html>

@@ -138,7 +138,7 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
       const match = (c.case.guyyaa_murtii || '').match(/ቅጽ\s*(\d+)/);
       if (match) {
         vols.add(Number(match[1]));
-      } else if (c.case.fuula_jildii && !isNaN(Number(c.case.fuula_jildii)) && Number(c.case.fuula_jildii) <= 25) {
+      } else if (c.case.fuula_jildii && !isNaN(Number(c.case.fuula_jildii)) && Number(c.case.fuula_jildii) > 0 && Number(c.case.fuula_jildii) <= 40) {
         vols.add(Number(c.case.fuula_jildii));
       }
     });
@@ -232,7 +232,7 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filteredCases, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `seeraai_cassation_vol1_25_${Date.now()}.json`);
+      downloadAnchor.setAttribute("download", `seeraai_cassation_vol1_26_${Date.now()}.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
@@ -318,16 +318,27 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
   };
 
   const getCategoryIcon = (catName: string) => {
-    switch (catName) {
-      case 'አሠሪና ሠራተኛ': return <Briefcase className="w-4 h-4 text-amber-400" />;
-      case 'ውል': return <FileText className="w-4 h-4 text-indigo-400" />;
-      case 'ፍትሐ ብሄር ሥነ ሥርዓት': return <Scale className="w-4 h-4 text-emerald-400" />;
-      case 'ንብረትና መሬት': return <Home className="w-4 h-4 text-orange-400" />;
-      case 'ንግድና ባንክ': return <Landmark className="w-4 h-4 text-blue-400" />;
-      case 'ቤተሰብና ውርስ': return <Users className="w-4 h-4 text-pink-400" />;
-      case 'ወንጀል': return <Gavel className="w-4 h-4 text-rose-400" />;
-      default: return <BookOpen className="w-4 h-4 text-indigo-400" />;
+    if (catName.includes('አሠሪና ሠራተኛ')) return <Briefcase className="w-4 h-4 text-amber-400" />;
+    if (catName.includes('ውል')) return <FileText className="w-4 h-4 text-indigo-400" />;
+    if (catName.includes('ፍትሐ ብሄር') || catName.includes('ፍትሐ ብሔር') || catName.includes('ዳኝነት')) return <Scale className="w-4 h-4 text-emerald-400" />;
+    if (catName.includes('ንብረት') || catName.includes('መሬት')) return <Home className="w-4 h-4 text-orange-400" />;
+    if (catName.includes('ንግድ') || catName.includes('ባንክ') || catName.includes('ኢንሹራንስ')) return <Landmark className="w-4 h-4 text-blue-400" />;
+    if (catName.includes('ቤተሰብ') || catName.includes('ውርስ')) return <Users className="w-4 h-4 text-pink-400" />;
+    if (catName.includes('ወንጀል') || catName.includes('አፈጻጸም')) return <Gavel className="w-4 h-4 text-rose-400" />;
+    return <BookOpen className="w-4 h-4 text-indigo-400" />;
+  };
+
+  const formatCategoryDisplay = (cat: { category: string; categoryOm: string; categoryEn: string }) => {
+    if (currentLang === 'en') return cat.categoryEn;
+    if (currentLang === 'am') return cat.category;
+    // For Oromo: if categoryOm starts with Ethiopic e.g. "አሠሪና ሠራተኛ (Hojjetaa fi Hojjechiisaa)", extract the Latin part
+    if (/^[\u1200-\u137F]/.test(cat.categoryOm)) {
+      const idx = cat.categoryOm.indexOf('(');
+      if (idx !== -1 && cat.categoryOm.endsWith(')')) {
+        return cat.categoryOm.slice(idx + 1, -1).trim();
+      }
     }
+    return cat.categoryOm || cat.category;
   };
 
   return (
@@ -467,15 +478,17 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                 SEERAAI PRO — MASTER ARCHIVE (X20)
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-                <span>የሰበር ውሳኔዎች ማስተር ማውጫ</span>
-                <span className="text-xs font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full">
-                  Vol 1 - 25
+                <span>{currentLang === 'om' ? 'Baafata Murtiilee Dhaddacha Ijibbaataa' : currentLang === 'en' ? 'Cassation Decisions Master Index' : 'የሰበር ውሳኔዎች ማስተር ማውጫ'}</span>
+                <span className="text-xs font-mono font-bold tabular-nums bg-amber-500/15 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full">
+                  Vol 1 - 26
                 </span>
               </h1>
               <p className="text-xs text-slate-400 mt-1 max-w-xl">
                 {currentLang === 'om' 
-                  ? 'Baafata murtiiwwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1-25) guutuu fi hiikkoo seeraa dirqisiisoo.' 
-                  : 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት አስገዳጅ ውሳኔዎች ማውጫ እና የሕግ ትርጉሞች (ቅጽ 1 እስከ 25)።'}
+                  ? 'Baafata murtiiwwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa (Jildii 1–26) guutuu fi hiikkoo seeraa dirqisiisoo.' 
+                  : currentLang === 'en'
+                  ? 'Comprehensive Federal Supreme Court Cassation Bench Master Index (Volumes 1–26) and binding legal principles.'
+                  : 'የፌዴራል ጠቅላይ ፍርድ ቤት ሰበር ሰሚ ችሎት አስገዳጅ ውሳኔዎች ማውጫ እና የሕግ ትርጉሞች (ቅጽ 1 እስከ 26)።'}
               </p>
             </div>
           </div>
@@ -745,9 +758,11 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                   onChange={(e) => { setSelectedVolume(e.target.value); setCurrentPage(1); }}
                   className="w-full px-5 py-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-bold text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none shadow-inner cursor-pointer"
                 >
-                  <option value="">{currentLang === 'om' ? 'Jildii Hunda (Vol 1-25)' : 'ሁሉም ቅጾች (1-25)'}</option>
+                  <option value="">{currentLang === 'om' ? 'Jildii Hunda (Vol 1–26+)' : 'ሁሉም ቅጾች (1–26+)'}</option>
                   {availableVolumes.map(vol => (
-                    <option key={vol} value={vol}>ቅጽ / Vol {vol}</option>
+                    <option key={vol} value={vol}>
+                      {currentLang === 'om' ? `Jildii ${vol}ffaa (ቅጽ ${vol})` : `ቅጽ / Vol ${vol}`}
+                    </option>
                   ))}
                 </select>
                 <ChevronRight className="absolute right-4 top-3.5 text-slate-500 rotate-90 w-4 h-4 pointer-events-none" />
@@ -765,9 +780,9 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                 }`}
               >
                 <span className="uppercase tracking-wider">
-                  {currentLang === 'om' ? 'Murtiilee Hunda' : 'ሁሉም ማውጫዎች'}
+                  {currentLang === 'om' ? 'Murtiilee Hunda' : currentLang === 'en' ? 'All Categories' : 'ሁሉም ማውጫዎች'}
                 </span>
-                <span className="text-[10px] font-mono opacity-50">{flatCases.length}</span>
+                <span className="text-[10px] font-mono tabular-nums opacity-60">{flatCases.length}</span>
               </button>
 
               {CASSATION_MASTER_INDEX.map(cat => (
@@ -783,10 +798,10 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                   <div className="flex items-center gap-2 truncate pr-2">
                     {getCategoryIcon(cat.category)}
                     <span className="truncate">
-                      {currentLang === 'om' ? (cat.categoryOm.split('(')[1]?.replace(')', '') || cat.category) : cat.category}
+                      {formatCategoryDisplay(cat)}
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono opacity-50 shrink-0">{cat.murtiilee.length}</span>
+                  <span className="text-[10px] font-mono tabular-nums opacity-60 shrink-0">{cat.murtiilee.length}</span>
                 </button>
               ))}
             </nav>
@@ -795,16 +810,19 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
             <div className="p-4 rounded-2xl bg-indigo-950/30 border border-indigo-500/20 space-y-1.5 text-xs">
               <div className="flex items-center gap-1.5 font-black text-amber-400 text-[10px] uppercase tracking-wider">
                 <span>📚</span>
-                <span>የሰነዱ መረጃ (Archival Source)</span>
+                <span>{currentLang === 'om' ? 'Madda Kitaabichaa (Archival Source)' : 'የሰነዱ መረጃ (Archival Source)'}</span>
               </div>
               <p className="text-slate-300 text-[11px] leading-relaxed">
-                <strong>ምንጭ፦</strong> የሰበር ውሳኔዎች ማውጫ (ቅጽ 1–25)
+                <strong>{currentLang === 'om' ? 'Madda:' : 'ምንጭ፦'}</strong>{' '}
+                {currentLang === 'om'
+                  ? 'Baafata Murtiilee Ijibbaataa (Jildii 1–25) fi Kitaaba Jildii 26ffaa (Adoolessa 2016)'
+                  : 'የሰበር ውሳኔዎች ማውጫ (ቅጽ 1–25) እና ቅጽ 26 (ሐምሌ 2016)'}
               </p>
               <p className="text-slate-400 text-[10px]">
-                <strong>አዘጋጆች፦</strong> ዋስይሁን ኃ/ማርያም እና የኋላሸት ታምሩ (2015)
+                <strong>{currentLang === 'om' ? 'Qopheessitoota:' : 'አዘጋጆች፦'}</strong> ዋስይሁን ኃ/ማርያም እና የኋላሸት ታምሩ (2015) • Jildii 26
               </p>
-              <div className="pt-1.5 border-t border-indigo-500/20 text-[10px] text-emerald-400 font-mono">
-                ✓ 742+ ውሳኔዎች በሙሉ ተካተዋል
+              <div className="pt-1.5 border-t border-indigo-500/20 text-[10px] text-emerald-400 font-mono tabular-nums">
+                ✓ {flatCases.length} {currentLang === 'om' ? 'murtiilee mirkanaa\'oo dabalameera' : 'ውሳኔዎች በሙሉ ተካተዋል'}
               </div>
             </div>
 
@@ -942,10 +960,11 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                               መዝገብ ቁጥር {highlightText(item.case.lakk_galmee)}
                             </button>
                             <span className="bg-slate-800 text-slate-300 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                              {item.category}
+                              {formatCategoryDisplay(item)}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400 font-bold tracking-wider">
-                              ገጽ {item.case.fuula} (በሰነዱ) {item.case.fuula_jildii ? `· በጥራዙ ገጽ ${item.case.fuula_jildii}` : ''}
+                            <span className="text-[10px] font-mono tabular-nums text-slate-400 font-bold tracking-wider">
+                              {currentLang === 'om' ? `Fuula ${item.case.fuula}` : `ገጽ ${item.case.fuula}`}{' '}
+                              {item.case.fuula_jildii ? `· ${currentLang === 'om' ? `Jildii ${item.case.fuula_jildii}` : `ቅጽ ${item.case.fuula_jildii}`}` : ''}
                             </span>
                           </div>
                           <h3 className="font-black text-white text-lg sm:text-xl leading-snug">
@@ -1004,6 +1023,11 @@ export const CassationMasterPortal: React.FC<CassationMasterPortalProps> = ({
                           <p className={`text-slate-200 text-sm sm:text-base leading-relaxed font-serif italic ${!isExpanded ? 'line-clamp-3' : ''}`}>
                             "{highlightText(ratioDisplay)}"
                           </p>
+                          {isExpanded && item.case.qabxii_ijoo_om && item.case.qabxii_ijoo && item.case.qabxii_ijoo !== item.case.qabxii_ijoo_om && (
+                            <p className="text-xs text-slate-400 pt-2 border-t border-slate-800/70 leading-relaxed">
+                              {currentLang === 'om' ? item.case.qabxii_ijoo : item.case.qabxii_ijoo_om}
+                            </p>
+                          )}
                         </div>
 
                         {/* Statutory References (always clickable pill + detailed box when expanded) */}

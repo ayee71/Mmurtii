@@ -1,11 +1,22 @@
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../data/cassationPrecedents';
+import { CASSATION_VOL_1_TO_25_DATA } from '../data/cassationVol1To25Data';
+import { CASSATION_VOL_26_DATA } from '../data/cassationVol26Data';
+import { BINDING_STATUTORY_INTERPRETATIONS_DB } from '../data/statutoryInterpretationsData';
+import { OROMIA_CASSATION_VOL_7_TO_11 } from '../data/oromiaCassationVol7To11Index';
+import { findSDFHHArticle } from '../data/sdfhhCodeDatabase';
+import {
+  FEDERAL_REFERENCE_INSTRUMENTS,
+  findFederalInstrumentByNumber,
+  findVerifiedArticleAcrossRegistry,
+} from '../shared/federalReferenceDatabase';
 import { Language } from '../i18n/translations';
 
 export type CitationValidationStatus =
   | 'valid_active'
   | 'repealed_superseded'
   | 'active_precedent'
-  | 'unverified_article';
+  | 'unverified_article'
+  | 'unverified_statute';
 
 export interface ValidatedCitation {
   id: string;
@@ -317,55 +328,233 @@ export const PROCLAMATION_DATABASE: ProclamationDatabaseRecord[] = [
   },
 ];
 
+// Enrich PROCLAMATION_DATABASE from authoritative FEDERAL_REFERENCE_INSTRUMENTS without duplicating existing records
+for (const inst of FEDERAL_REFERENCE_INSTRUMENTS) {
+  const alreadyPresent = PROCLAMATION_DATABASE.some(
+    (p) => p.procNum === inst.canonicalNumber || (inst.numberEC && p.procNum === inst.numberEC)
+  );
+  if (alreadyPresent) continue;
+
+  const isRepealed = inst.status === 'repealed' || inst.status === 'superseded';
+  PROCLAMATION_DATABASE.push({
+    procNum: inst.canonicalNumber,
+    status: isRepealed ? 'repealed' : 'active',
+    title: inst.title,
+    activeReplacement: inst.repealedBy,
+    explanation: inst.summary,
+    dateOfEnactment: {
+      ethiopian: `Bara ${inst.yearEC} B.A.`,
+      gregorian: `${inst.yearGC} G.C.`,
+    },
+    enactingAuthority: inst.issuingBody,
+    keywords: Array.from(
+      new Set([
+        inst.canonicalNumber,
+        ...(inst.numberEC ? [inst.numberEC] : []),
+        ...inst.aliases.filter((a) => a.includes('/')),
+      ])
+    ),
+  });
+}
+
+function lookupAdditionalCassationRecord(fileNum: string): {
+  title: { om: string; am: string; en: string };
+  explanation: { om: string; am: string; en: string };
+  volumeLabel: string;
+} | null {
+  const clean = fileNum.trim();
+
+  const interp = BINDING_STATUTORY_INTERPRETATIONS_DB.find(
+    (i) => String(i.fileNumber).replace(/^Galmee\s*Lakk\.?\s*/i, '').trim() === clean
+  );
+  if (interp) {
+    return {
+      title: {
+        om: `Hiikkoo Seeraa Dirqisiisaa — Galmee Lakk. ${clean} (Jildii ${interp.volume})`,
+        am: `አስገዳጅ የሕግ ትርጉም — መዝገብ ቁጥር ${clean} (ቅጽ ${interp.volume})`,
+        en: `Binding Cassation Interpretation — File No. ${clean} (Vol. ${interp.volume})`,
+      },
+      explanation: interp.bindingInterpretationGiven,
+      volumeLabel: `Jildii ${interp.volume}`,
+    };
+  }
+
+  for (const cat of [...CASSATION_VOL_1_TO_25_DATA, ...CASSATION_VOL_26_DATA]) {
+    const m = (cat.murtiilee || []).find((row) => String(row.lakk_galmee).trim() === clean);
+    if (m) {
+      const vol = m.fuula_jildii || m.guyyaa_murtii || 'Vol 1-26';
+      return {
+        title: {
+          om: `Murtii Dhaddacha Ijibbaataa Federaalaa — Galmee Lakk. ${clean} (Jildii ${vol})`,
+          am: `የፌዴራል ሰበር ውሳኔ — መዝገብ ቁጥር ${clean} (ቅጽ ${vol})`,
+          en: `Federal Supreme Court Cassation File No. ${clean} (Vol. ${vol})`,
+        },
+        explanation: {
+          om: m.qabxii_ijoo_om || m.qabxii_ijoo,
+          am: m.qabxii_ijoo || m.qabxii_ijoo_om || '',
+          en: m.qabxii_ijoo_om || m.qabxii_ijoo,
+        },
+        volumeLabel: String(vol),
+      };
+    }
+  }
+
+  const mmwo = OROMIA_CASSATION_VOL_7_TO_11.find((r) => String(r.fileNumber).trim() === clean);
+  if (mmwo) {
+    return {
+      title: {
+        om: `Murtii Dhaddacha Ijibbaataa Oromiyaa (MMWO) — Galmee Lakk. ${clean} (Jildii ${mmwo.volume})`,
+        am: `የኦሮሚያ ጠቅላይ ፍርድ ቤት ሰበር — መዝገብ ቁጥር ${clean} (ቅጽ ${mmwo.volume})`,
+        en: `Oromia Supreme Court Cassation File No. ${clean} (Vol. ${mmwo.volume})`,
+      },
+      explanation: {
+        om: mmwo.holdingOrRule,
+        am: mmwo.holdingOrRule,
+        en: mmwo.holdingOrRule,
+      },
+      volumeLabel: `MMWO Jildii ${mmwo.volume}`,
+    };
+  }
+
+  return null;
+}
+
 export function validateLegalCitationText(text: string): ValidatedCitation[] {
   if (!text || typeof text !== 'string') return [];
 
   const results: ValidatedCitation[] = [];
   const addedIds = new Set<string>();
 
-  // 1. Cross-reference against Proclamation Database (Active vs Repealed)
-  for (const procRecord of PROCLAMATION_DATABASE) {
-    const isMatched = procRecord.keywords.some((kw) => {
-      const regex = new RegExp(`\\b${kw.replace('/', '\\/')}\\b`, 'i');
-      return regex.test(text);
-    });
+  // 1. Cross-reference explicit Proclamation / Code numbers first (supports E.C. & G.C. calendar equivalents)
+  const explicitProcRegex =
+    /(?:Proclamation\s+No\.?|Proc\.?\s*(?:No\.?)?|Decree\s+No\.?|Labsii\s+(?:Lakk\.?)?|Koodii\s+[A-Za-zÀ-ÿ]+\s*(?:Lakk\.?)?|አዋጅ\s*(?:ቁጥር)?|ድንጋጌ\s*(?:ቁጥር)?)\s*(\d{1,5}\/\d{4})/gi;
+  let procExec: RegExpExecArray | null;
+  while ((procExec = explicitProcRegex.exec(text)) !== null) {
+    const rawNum = procExec[1];
+    const fedInst = findFederalInstrumentByNumber(rawNum);
+    const procRecord = PROCLAMATION_DATABASE.find(
+      (p) =>
+        p.procNum === rawNum ||
+        (fedInst && (p.procNum === fedInst.canonicalNumber || p.procNum === fedInst.numberEC)) ||
+        p.keywords.some((kw) => kw.toLowerCase() === rawNum.toLowerCase())
+    );
 
-    if (isMatched) {
-      const id = `val-proc-${procRecord.procNum}`;
+    if (fedInst || procRecord) {
+      const canonical = fedInst?.canonicalNumber || procRecord?.procNum || rawNum;
+      const id = `val-proc-${canonical}`;
       if (!addedIds.has(id)) {
         addedIds.add(id);
+        const isRepealed = fedInst
+          ? fedInst.status === 'repealed' || fedInst.status === 'superseded'
+          : procRecord?.status === 'repealed';
+        const replacement = fedInst?.repealedBy || procRecord?.activeReplacement;
 
-        const isRepealed = procRecord.status === 'repealed';
         results.push({
           id,
-          rawCitation: `Labsii Lakk. ${procRecord.procNum}`,
+          rawCitation: procExec[0].trim(),
           status: isRepealed ? 'repealed_superseded' : 'valid_active',
           statusLabel: isRepealed
             ? { om: '⚠️ HAQAMEERA (REPEALED)', am: '⚠️ የተሻረ አዋጅ (REPEALED)', en: '⚠️ REPEALED LAW' }
             : { om: '✅ HOJIIRRA JIRA (ACTIVE)', am: '✅ በስራ ላይ ያለ (ACTIVE)', en: '✅ ACTIVE IN-FORCE' },
           badgeEmoji: isRepealed ? '⚠️' : '✅',
-          citationTitle: procRecord.title,
-          procNumber: procRecord.procNum,
-          explanation: procRecord.explanation,
-          preamble: procRecord.preamble,
-          relevantSection: procRecord.relevantSection,
-          dateOfEnactment: procRecord.dateOfEnactment,
-          enactingAuthority: procRecord.enactingAuthority,
-          replacementRecommendation: isRepealed && procRecord.activeReplacement
-            ? {
-                om: `Bakka bu’iinsa: Maaloo ${procRecord.activeReplacement} fayyadamaa.`,
-                am: `ምትክ ሕግ፦ እባክዎ ${procRecord.activeReplacement}ን ይጠቀሙ።`,
-                en: `Active replacement: Please cite ${procRecord.activeReplacement} instead.`,
-              }
-            : undefined,
-          fullTextQuery: procRecord.procNum,
+          citationTitle: fedInst?.title || procRecord!.title,
+          procNumber: canonical,
+          explanation: fedInst?.summary || procRecord!.explanation,
+          preamble: procRecord?.preamble,
+          relevantSection: procRecord?.relevantSection,
+          dateOfEnactment: fedInst
+            ? { ethiopian: `Bara ${fedInst.yearEC} B.A.`, gregorian: `${fedInst.yearGC} G.C.` }
+            : procRecord?.dateOfEnactment,
+          enactingAuthority: fedInst?.issuingBody || procRecord?.enactingAuthority,
+          replacementRecommendation:
+            isRepealed && replacement
+              ? {
+                  om: `Bakka bu’iinsa: Maaloo ${replacement} fayyadamaa.`,
+                  am: `ምትክ ሕግ፦ እባክዎ ${replacement}ን ይጠቀሙ።`,
+                  en: `Active replacement: Please cite ${replacement} instead.`,
+                }
+              : undefined,
+          fullTextQuery: canonical,
+          matchedPrecedents: [],
+        });
+      }
+    } else {
+      const id = `val-unverified-proc-${rawNum}`;
+      if (!addedIds.has(id)) {
+        addedIds.add(id);
+        results.push({
+          id,
+          rawCitation: procExec[0].trim(),
+          status: 'unverified_statute',
+          statusLabel: {
+            om: '⚠️ LABSII HIN MIRKANOOFNE',
+            am: '⚠️ ያልተረጋገጠ አዋጅ',
+            en: '⚠️ UNVERIFIED PROCLAMATION',
+          },
+          badgeEmoji: '⚠️',
+          citationTitle: {
+            om: `Labsii / Seera Lakk. ${rawNum} (Kuusaa keessatti hin mirkanoofne)`,
+            am: `አዋጅ ቁጥር ${rawNum} (በማህደር አልተረጋገጠም)`,
+            en: `Proclamation No. ${rawNum} (Not in Verified Reference DB)`,
+          },
+          procNumber: rawNum,
+          explanation: {
+            om: `⚠️ Labsiin Lakk. ${rawNum} kuusaa seeraa mirkanaa'e keessatti hin argamne. Lakkoofsa labsichaa Gaazeexaa Negaariitaa irraa mirkaneessaa.`,
+            am: `⚠️ አዋጅ ቁጥር ${rawNum} በተረጋገጠው የፌዴራል ማህደር ውስጥ አልተገኘም። እባክዎ ከነጋሪት ጋዜጣ ያረጋግጡ።`,
+            en: `⚠️ Proclamation No. ${rawNum} could not be verified in the Federal Reference Registry. Verify directly against the official Negarit Gazeta.`,
+          },
+          fullTextQuery: rawNum,
           matchedPrecedents: [],
         });
       }
     }
   }
 
-  // 2. Cross-reference against Binding Supreme Court Cassation Precedents
+  // 1b. Also check keyword-based Proclamation references (e.g. bare 1156/2019, "Civil Code", "Heera")
+  for (const procRecord of PROCLAMATION_DATABASE) {
+    const id = `val-proc-${procRecord.procNum}`;
+    if (addedIds.has(id)) continue;
+
+    const isMatched = procRecord.keywords.some((kw) => {
+      if (/^\d{1,4}$/.test(kw)) return false; // avoid accidental matching on standalone 3-digit numbers
+      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escaped}(?:$|[^\\p{L}\\p{N}_])`, 'iu');
+      return regex.test(text);
+    });
+
+    if (isMatched) {
+      addedIds.add(id);
+      const isRepealed = procRecord.status === 'repealed';
+      results.push({
+        id,
+        rawCitation: `Labsii Lakk. ${procRecord.procNum}`,
+        status: isRepealed ? 'repealed_superseded' : 'valid_active',
+        statusLabel: isRepealed
+          ? { om: '⚠️ HAQAMEERA (REPEALED)', am: '⚠️ የተሻረ አዋጅ (REPEALED)', en: '⚠️ REPEALED LAW' }
+          : { om: '✅ HOJIIRRA JIRA (ACTIVE)', am: '✅ በስራ ላይ ያለ (ACTIVE)', en: '✅ ACTIVE IN-FORCE' },
+        badgeEmoji: isRepealed ? '⚠️' : '✅',
+        citationTitle: procRecord.title,
+        procNumber: procRecord.procNum,
+        explanation: procRecord.explanation,
+        preamble: procRecord.preamble,
+        relevantSection: procRecord.relevantSection,
+        dateOfEnactment: procRecord.dateOfEnactment,
+        enactingAuthority: procRecord.enactingAuthority,
+        replacementRecommendation:
+          isRepealed && procRecord.activeReplacement
+            ? {
+                om: `Bakka bu’iinsa: Maaloo ${procRecord.activeReplacement} fayyadamaa.`,
+                am: `ምትክ ሕግ፦ እባክዎ ${procRecord.activeReplacement}ን ይጠቀሙ።`,
+                en: `Active replacement: Please cite ${procRecord.activeReplacement} instead.`,
+              }
+            : undefined,
+        fullTextQuery: procRecord.procNum,
+        matchedPrecedents: [],
+      });
+    }
+  }
+
+  // 2. Cross-reference Binding Supreme Court Cassation Precedents (Curated + Vol 1-26 + Oromia Vol 7-11)
   for (const precedent of CASSATION_PRECEDENTS_DATA) {
     const fileNum = precedent.fileNumber;
     const fileRegex = new RegExp(`\\b${fileNum}\\b`, 'g');
@@ -377,7 +566,11 @@ export function validateLegalCitationText(text: string): ValidatedCitation[] {
           id,
           rawCitation: `Murtii Dhaddacha Ijoo Lakk. Galmee ${fileNum}`,
           status: 'active_precedent',
-          statusLabel: { om: '🏛️ QAJEELTOO DIRQISIISAA (PRECEDENT)', am: '🏛️ አስገዳጅ የሰበር ውሳኔ (PRECEDENT)', en: '🏛️ BINDING CASSATION PRECEDENT' },
+          statusLabel: {
+            om: '🏛️ QAJEELTOO DIRQISIISAA (PRECEDENT)',
+            am: '🏛️ አስገዳጅ የሰበር ውሳኔ (PRECEDENT)',
+            en: '🏛️ BINDING CASSATION PRECEDENT',
+          },
           badgeEmoji: '🏛️',
           citationTitle: {
             om: `Murtii Dhaddacha Ijoo Lakk. Galmee ${fileNum} (Jildii ${precedent.volume || 1})`,
@@ -397,64 +590,156 @@ export function validateLegalCitationText(text: string): ValidatedCitation[] {
     }
   }
 
-  // 3. Scan for specific Code Articles (e.g. Keeyyata 1723, Keeyyata 27, Keeyyata 40)
-  const articleRegex = /(?:Keeyyata|አንቀጽ|Articles?)\s*(\d{1,4})/gi;
+  const explicitCaseRegex =
+    /(?:Galmee\s*(?:Lakk\.?)?|Lakk\.?\s*Galmee|File\s*(?:No\.?)?|Cassation\s*(?:File)?\s*(?:No\.?)?|መዝገብ\s*ቁጥር|መ\/ቁ)\s*[:#]?\s*(\d{4,6})\b/gi;
+  let caseMatch: RegExpExecArray | null;
+  while ((caseMatch = explicitCaseRegex.exec(text)) !== null) {
+    const fn = caseMatch[1];
+    const id = `val-cass-${fn}`;
+    if (addedIds.has(id)) continue;
+
+    const extra = lookupAdditionalCassationRecord(fn);
+    if (extra) {
+      addedIds.add(id);
+      results.push({
+        id,
+        rawCitation: caseMatch[0].trim(),
+        status: 'active_precedent',
+        statusLabel: {
+          om: '🏛️ QAJEELTOO DIRQISIISAA (PRECEDENT)',
+          am: '🏛️ አስገዳጅ የሰበር ውሳኔ (PRECEDENT)',
+          en: '🏛️ BINDING CASSATION PRECEDENT',
+        },
+        badgeEmoji: '🏛️',
+        citationTitle: extra.title,
+        articleOrSection: extra.volumeLabel,
+        explanation: extra.explanation,
+        fullTextQuery: fn,
+        matchedPrecedents: [],
+      });
+    } else {
+      addedIds.add(id);
+      results.push({
+        id,
+        rawCitation: caseMatch[0].trim(),
+        status: 'unverified_article',
+        statusLabel: {
+          om: '⚠️ GALMEE HIN MIRKANOOFNE',
+          am: '⚠️ ያልተረጋገጠ መዝገብ',
+          en: '⚠️ UNVERIFIED CASE FILE',
+        },
+        badgeEmoji: '⚠️',
+        citationTitle: {
+          om: `Galmee Lakk. ${fn} (Kuusaa Ijibbaataa keessatti hin argamne)`,
+          am: `መዝገብ ቁጥር ${fn} (በሰበር ማህደር አልተገኘም)`,
+          en: `Case File No. ${fn} (Not Verified in Indexed Cassation Volumes)`,
+        },
+        articleOrSection: fn,
+        explanation: {
+          om: `⚠️ Galmeen Lakk. ${fn} kuusaa murtiilee ijibbaataa mirkanaa'e keessatti hin argamne. Madda orijinaalaa waliin mirkaneessaa.`,
+          am: `⚠️ መዝገብ ቁጥር ${fn} በተረጋገጠው የሰበር ውሳኔ ማህደር ውስጥ አልተገኘም። ከዋናው ቅጽ ጋር ያረጋግጡ።`,
+          en: `⚠️ Case File No. ${fn} was not matched in the verified Federal/Oromia Cassation records. Verify directly against the printed volume.`,
+        },
+        fullTextQuery: fn,
+        matchedPrecedents: [],
+      });
+    }
+  }
+
+  // 3. Strictly verify Code & Proclamation Articles against verified registry (NEVER auto-approve unverified numbers)
+  const articleRegex = /(?:Keewwata|Keeyyata|Kwt\.?|አንቀጽ|አንቀፅ|Articles?|Arts?\.?)\s*(\d{1,6})\b/gi;
   let match: RegExpExecArray | null;
   while ((match = articleRegex.exec(text)) !== null) {
     const artNum = match[1];
-    const id = `val-art-${artNum}`;
-    if (!addedIds.has(id)) {
-      addedIds.add(id);
+    const startIdx = Math.max(0, match.index - 90);
+    const surrounding = text.slice(startIdx, Math.min(text.length, match.index + match[0].length + 45));
+    const resolved = findVerifiedArticleAcrossRegistry(artNum, surrounding);
+    const sdfhhMatch = /(?:sdfhh|civil\s*proc|deemsa\s*falmii|hariiroo|52\/19|ፍ\/ሥ\/ሥ\/ሕግ|ሥነ-?ሥርዓት)/i.test(surrounding)
+      ? findSDFHHArticle(parseInt(artNum, 10))
+      : null;
 
-      let title = {
-        om: `Keeyyata ${artNum} (Seera Itoophiyaa)`,
-        am: `አንቀጽ ${artNum} (የኢትዮጵያ ሕግ)`,
-        en: `Article ${artNum} (Ethiopian Law)`,
-      };
-      let explanation = {
-        om: `Keeyyanni ${artNum} sanada keessan keessatti caqasameera. Keeyyata kana wabiilee fi murteewwan dhaddacha ijoo kanaan walqabatan waliin madaalaa.`,
-        am: `አንቀጽ ${artNum} በጽሑፉ ውስጥ ተጠቅሷል። ከዚህ ጋር የተያያዙ የሰበር ውሳኔዎችን ይመልከቱ።`,
-        en: `Article ${artNum} detected. Verify statutory context and binding cassation precedents.`,
-      };
+    const id = resolved
+      ? `val-art-${resolved.instrument.id}-${artNum}`
+      : `val-art-${artNum}`;
+    if (addedIds.has(id)) continue;
+    addedIds.add(id);
 
-      if (artNum === '1723') {
-        title = {
-          om: 'Koodii Siivilii Keeyyata 1723 (Mirkaneessa Sanada Qabeenyaa)',
-          am: 'የፍትሐብሔር ሕግ አንቀጽ 1723 (የማይንቀሳቀስ ንብረት ውል ምዝገባ)',
-          en: 'Civil Code Article 1723 (Notarization of Immovable Property)',
-        };
-        explanation = {
-          om: '✅ SEERA HOJIIRRA JIRU: Waliigalteen manaa fi lafaa DARA duratti galmaa’uu dirqama.',
-          am: '✅ በስራ ላይ ያለ ሕግ፦ የቤትና መሬት ውል በሰነዶች ማረጋገጫ (DARA) ፊት መመዝገብ አለበት።',
-          en: '✅ ACTIVE IN-FORCE LAW: Immovable property contracts must be notarized at DARA.',
-        };
-      } else if (artNum === '27') {
-        title = {
-          om: 'Labsii 1156/2019 Keeyyata 27 (Akeekkachiisa Malee Ari’uu)',
-          am: 'አዋጅ 1156/2011 አንቀጽ 27 (ያለማስጠንቀቂያ ስራ ማቋረጥ)',
-          en: 'Labor Proclamation 1156/2019 Art. 27 (Summary Dismissal)',
-        };
-        explanation = {
-          om: '✅ SEERA HOJIIRRA JIRU: Badii cimaa hojjetaan raawwateen akeekkachiisa malee hojiirraa gaggeessuu.',
-          am: '✅ በስራ ላይ ያለ ሕግ፦ ሰራተኛው በሚፈፅመው ከባድ ጥፋት ምክንያት ያለማስጠንቀቂያ ስራ ማቋረጥ።',
-          en: '✅ ACTIVE IN-FORCE LAW: Lawful summary termination grounds for severe misconduct.',
-        };
-      }
+    const matched = CASSATION_PRECEDENTS_DATA.filter((p) => {
+      const fullTxt = `${p.bindingPrinciple.en} ${(p.statutoryProvisions || []).join(' ')}`;
+      return new RegExp(`\\b${artNum}\\b`).test(fullTxt);
+    });
 
-      const matched = CASSATION_PRECEDENTS_DATA.filter((p) => {
-        const fullTxt = (p.bindingPrinciple.en + ' ' + (p.statutoryProvisions || []).join(' '));
-        return fullTxt.includes(artNum);
-      });
-
+    if (resolved) {
       results.push({
         id,
-        rawCitation: `Keeyyata ${artNum}`,
+        rawCitation: match[0].trim(),
         status: 'valid_active',
-        statusLabel: { om: '✅ KEEYYATA MIRKANAA’AA', am: '✅ የተረጋገጠ አንቀጽ', en: '✅ VERIFIED STATUTORY ARTICLE' },
+        statusLabel: {
+          om: '✅ KEEYYATA MIRKANAA’AA',
+          am: '✅ የተረጋገጠ አንቀጽ',
+          en: '✅ VERIFIED STATUTORY ARTICLE',
+        },
         badgeEmoji: '📜',
-        citationTitle: title,
+        citationTitle: {
+          om: `${resolved.instrument.title.om} — ${resolved.article.label.om} (${resolved.article.title.om})`,
+          am: `${resolved.instrument.title.am} — ${resolved.article.label.am} (${resolved.article.title.am})`,
+          en: `${resolved.instrument.title.en} — ${resolved.article.label.en} (${resolved.article.title.en})`,
+        },
+        procNumber: resolved.instrument.canonicalNumber,
         articleOrSection: artNum,
-        explanation,
+        explanation: resolved.article.ruleSummary,
+        enactingAuthority: resolved.instrument.issuingBody,
+        fullTextQuery: `${resolved.instrument.canonicalNumber} ${resolved.article.label.en}`,
+        matchedPrecedents: matched,
+      });
+    } else if (sdfhhMatch) {
+      results.push({
+        id,
+        rawCitation: match[0].trim(),
+        status: 'valid_active',
+        statusLabel: {
+          om: '✅ KEEYYATA MIRKANAA’AA',
+          am: '✅ የተረጋገጠ አንቀጽ',
+          en: '✅ VERIFIED STATUTORY ARTICLE',
+        },
+        badgeEmoji: '📜',
+        citationTitle: {
+          om: `SDFHH ${sdfhhMatch.articleLabel}: ${sdfhhMatch.titleOm}`,
+          am: `የፍትሐብሔር ሥነ-ሥርዓት ሕግ አንቀጽ ${sdfhhMatch.number}፡ ${sdfhhMatch.titleAm}`,
+          en: `Civil Procedure Code Art. ${sdfhhMatch.number}: ${sdfhhMatch.titleEn}`,
+        },
+        procNumber: '52/1965',
+        articleOrSection: artNum,
+        explanation: {
+          om: sdfhhMatch.summaryOm,
+          am: sdfhhMatch.summaryAm,
+          en: sdfhhMatch.summaryEn,
+        },
+        fullTextQuery: `SDFHH ${sdfhhMatch.articleLabel}`,
+        matchedPrecedents: matched,
+      });
+    } else {
+      results.push({
+        id,
+        rawCitation: match[0].trim(),
+        status: 'unverified_article',
+        statusLabel: {
+          om: '⚠️ KEEYYATA MIRKANEESSA BARBAADA',
+          am: '⚠️ ማረጋገጫ የሚፈልግ አንቀጽ',
+          en: '⚠️ UNVERIFIED ARTICLE',
+        },
+        badgeEmoji: '⚠️',
+        citationTitle: {
+          om: `Keewwata ${artNum} (Kuusaa keewwattoota mirkanaa'an keessatti hin argamne)`,
+          am: `አንቀጽ ${artNum} (በተረጋገጡ አንቀጾች ማህደር ውስጥ አልተገኘም)`,
+          en: `Article ${artNum} (Requires Statutory Verification)`,
+        },
+        articleOrSection: artNum,
+        explanation: {
+          om: `⚠️ Keewwanni ${artNum} kuusaa keewwattootaa mirkanaa'e keessatti kallattiin hin mirkanoofne; Gaazeexaa Negaariitaa ykn kitaaba seeraa orijinaalaa irraa mirkaneessaa.`,
+          am: `⚠️ አንቀጽ ${artNum} በተረጋገጡ ድንጋጌዎች ማህደር ውስጥ በቀጥታ አልተረጋገጠም፤ ከዋናው ሕግ ጋር ያረጋግጡ።`,
+          en: `⚠️ Article ${artNum} is not in the verified structured article catalog and must be checked directly against the official statutory text.`,
+        },
         fullTextQuery: `Keeyyata ${artNum}`,
         matchedPrecedents: matched,
       });

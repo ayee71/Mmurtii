@@ -3,13 +3,20 @@ import { X, Search, Scale, FileText, ChevronRight, ExternalLink, BookOpen, Hash,
 import { findGlobalCitationReferences, CitationReferenceMatch } from '../services/unifiedLegalDatabaseService';
 import { OfficialLegalSourceInfo } from '../services/legalCitationTooltipScanner';
 
+interface CitationLinkedInstancesRequest {
+  citationKey: string;
+  info: OfficialLegalSourceInfo | null;
+  reqId: number;
+}
+
 interface CitationLinkedInstancesPanelProps {
   currentLang: 'om' | 'am' | 'en';
+  initialRequest?: CitationLinkedInstancesRequest | null;
 }
 
 type DocTypeFilter = 'all' | 'precedent' | 'master_index' | 'statute';
 
-export const CitationLinkedInstancesPanel: React.FC<CitationLinkedInstancesPanelProps> = ({ currentLang }) => {
+export const CitationLinkedInstancesPanel: React.FC<CitationLinkedInstancesPanelProps> = ({ currentLang, initialRequest }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [citationKey, setCitationKey] = useState<string | null>(null);
   const [citationInfo, setCitationInfo] = useState<OfficialLegalSourceInfo | null>(null);
@@ -19,6 +26,17 @@ export const CitationLinkedInstancesPanel: React.FC<CitationLinkedInstancesPanel
   // Search input & document type filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDocType, setSelectedDocType] = useState<DocTypeFilter>('all');
+
+  useEffect(() => {
+    if (initialRequest?.citationKey) {
+      setCitationKey(initialRequest.citationKey);
+      setCitationInfo(initialRequest.info);
+      setIsOpen(true);
+      setSearchQuery('');
+      setSelectedDocType('all');
+      fetchInstances(initialRequest.citationKey);
+    }
+  }, [initialRequest?.reqId]);
 
   useEffect(() => {
     const handleOpen = (e: any) => {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, Suspense } from 'react';
 import { 
   User as FirebaseUser, 
   onAuthStateChanged, 
@@ -71,8 +71,13 @@ import {
   checkAccountSwitchAllowed,
   createSignOutCoordinator,
 } from '../services/signOutSafetyService';
-import { LogoutConfirmationModal } from '../components/LogoutConfirmationModal';
+import { safeLazy } from '../utils/lazy';
 import { getDeviceInfo } from '../utils/device';
+
+const LogoutConfirmationModal = safeLazy(
+  () => import('../components/LogoutConfirmationModal'),
+  'LogoutConfirmationModal'
+);
 import { 
   authenticateBiometricPasskey, 
   registerBiometricPasskey, 
@@ -292,6 +297,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const authMountTimeRef = useRef<number>(performance.now());
   const initialAuthDispatchedRef = useRef<boolean>(false);
+  const profileSyncedFromFirestoreRef = useRef<boolean>(false);
   const registeredSidsRef = useRef<Set<string>>(new Set());
   const tabIdRef = useRef<string>('tab_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36));
   const bcRef = useRef<BroadcastChannel | null>(null);
@@ -376,12 +382,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let tokenClaims: Record<string, any> = {};
     let signInProvider: string | null = null;
     try {
-      const tokenResult = await firebaseUser.getIdTokenResult(forceRefresh);
-      tokenClaims = tokenResult.claims || {};
-      signInProvider =
-        (tokenResult.signInProvider as string | null) ||
-        firebaseUser.providerData?.[0]?.providerId ||
-        (firebaseUser.isAnonymous ? 'anonymous' : null);
+      const tokenPromise = firebaseUser.getIdTokenResult(forceRefresh);
+      const tokenResult = forceRefresh
+        ? await tokenPromise
+        : await Promise.race([
+            tokenPromise,
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+          ]);
+      if (tokenResult) {
+        tokenClaims = tokenResult.claims || {};
+        signInProvider =
+          (tokenResult.signInProvider as string | null) ||
+          firebaseUser.providerData?.[0]?.providerId ||
+          (firebaseUser.isAnonymous ? 'anonymous' : null);
+      } else {
+        signInProvider =
+          firebaseUser.providerData?.[0]?.providerId ||
+          (firebaseUser.isAnonymous ? 'anonymous' : null);
+      }
     } catch {
       signInProvider =
         firebaseUser.providerData?.[0]?.providerId ||
@@ -563,6 +581,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       const isInitialCallback = !initialAuthDispatchedRef.current;
       initialAuthDispatchedRef.current = true;
+      profileSyncedFromFirestoreRef.current = false;
 
       if (unsubscribeProfile) {
         unsubscribeProfile();
@@ -658,6 +677,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unsubscribeProfile = onSnapshot(
           userDocRef,
           (snapshot) => {
+            profileSyncedFromFirestoreRef.current = true;
             if (snapshot.exists()) {
               const data = snapshot.data() as UserSettings;
               // Never allow Firestore profile fields alone to claim admin/court_staff without server token claims
@@ -715,7 +735,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    if (!profile) return;
+    if (!profile || !profileSyncedFromFirestoreRef.current) return;
 
     const sid = (() => {
       let id = sessionStorage.getItem('seera_session_id');
@@ -1669,22 +1689,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       accessToken
     }}>
       {children}
-      <LogoutConfirmationModal
-        currentLang={profile?.appLanguage || 'om'}
-        isOpen={showLogoutModal}
-        phase={signOutState.phase}
-        inventory={signOutState.inventory}
-        syncErrors={signOutState.syncErrors}
-        holdReason={signOutState.holdReason}
-        lockdownState={isolationLockdown || signOutState.lockdownState}
-        unackedTabs={signOutState.unackedTabs}
-        userEmail={user?.email || (profile as any)?.email || null}
-        onCloseStaySignedIn={handleStaySignedIn}
-        onRetrySync={handleRetrySync}
-        onExportBackup={handleExportBackup}
-        onConfirmSignOut={handleConfirmSignOut}
-        onRetryIsolationRecovery={retryIsolationRecovery}
-      />
+      {showLogoutModal && (
+        <Suspense fallback={null}>
+          <LogoutConfirmationModal
+            currentLang={profile?.appLanguage || 'om'}
+            isOpen={showLogoutModal}
+            phase={signOutState.phase}
+            inventory={signOutState.inventory}
+            syncErrors={signOutState.syncErrors}
+            holdReason={signOutState.holdReason}
+            lockdownState={isolationLockdown || signOutState.lockdownState}
+            unackedTabs={signOutState.unackedTabs}
+            userEmail={user?.email || (profile as any)?.email || null}
+            onCloseStaySignedIn={handleStaySignedIn}
+            onRetrySync={handleRetrySync}
+            onExportBackup={handleExportBackup}
+            onConfirmSignOut={handleConfirmSignOut}
+            onRetryIsolationRecovery={retryIsolationRecovery}
+          />
+        </Suspense>
+      )}
     </AuthContext.Provider>
   );
 };

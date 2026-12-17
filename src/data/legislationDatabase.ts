@@ -1,4 +1,9 @@
 import { Language } from '../i18n/translations';
+import {
+  FEDERAL_REFERENCE_INSTRUMENTS,
+  type FederalDomain,
+  type FederalReferenceInstrument,
+} from '../shared/federalReferenceDatabase';
 
 export type Jurisdiction = 'oromia' | 'federal';
 export type LegislationType = 'proclamation' | 'regulation' | 'directive' | 'cassation_decision';
@@ -801,6 +806,97 @@ export const OROMIA_AND_FEDERAL_LEGISLATION_DB: LegalEnactment[] = [
     tags: ['Oromia', 'Rural Land', 'Qajeelfama 01/2009', 'BBIFLB/132', 'Certificate Cancellation', 'Dambii 151/2005'],
   }
 ];
+
+const EXISTING_LEGISLATION_NUMBER_STEMS = new Set(
+  OROMIA_AND_FEDERAL_LEGISLATION_DB.flatMap((entry) => {
+    const matches = entry.number.match(/\d{1,5}\/\d{4}/g) || [];
+    return matches.map((m) => m.split('/')[0]);
+  })
+);
+
+function mapDomainToLegalCategory(domain: FederalDomain): LegalCategory {
+  switch (domain) {
+    case 'labor':
+      return 'labor';
+    case 'land_property':
+      return 'property_land';
+    case 'civil':
+      return 'civil_contract';
+    case 'commercial':
+    case 'tax':
+    case 'banking_finance':
+    case 'ip':
+      return 'commercial_tax';
+    case 'criminal':
+      return 'criminal';
+    case 'family':
+      return 'family';
+    case 'constitutional':
+    case 'administrative':
+      return 'constitutional_admin';
+    case 'civil_procedure':
+    case 'criminal_procedure':
+    case 'arbitration':
+    case 'evidence':
+    default:
+      return 'procedure_evidence';
+  }
+}
+
+function toLegalEnactment(inst: FederalReferenceInstrument): LegalEnactment {
+  const numberLabel =
+    inst.instrumentType === 'constitution'
+      ? `Heera / Proc. ${inst.canonicalNumber}`
+      : inst.instrumentType === 'code'
+        ? `Code / Proc. ${inst.canonicalNumber}`
+        : `Labsii ${inst.canonicalNumber}`;
+
+  return {
+    id: inst.id,
+    type: inst.instrumentType === 'regulation' ? 'regulation' : inst.instrumentType === 'directive' ? 'directive' : 'proclamation',
+    jurisdiction: inst.jurisdiction,
+    number: inst.status === 'repealed' || inst.status === 'superseded'
+      ? `${numberLabel} (Haqaameera)`
+      : numberLabel,
+    title: inst.title,
+    authority: inst.issuingBody,
+    yearEC: inst.yearEC,
+    yearGC: inst.yearGC,
+    category: mapDomainToLegalCategory(inst.domain),
+    summary: inst.summary,
+    fullTextArticles: inst.verifiedArticles.map((art) => ({
+      articleNumber: art.label.om,
+      title: `${art.title.om} (${art.title.en})`,
+      content: art.ruleSummary,
+    })),
+    keyPrinciples:
+      inst.verifiedArticles[0]?.ruleSummary || inst.summary,
+    status:
+      inst.status === 'repealed' || inst.status === 'superseded'
+        ? 'repealed'
+        : inst.status === 'amended'
+          ? 'amended'
+          : 'active',
+    amendedBy: inst.repealedBy,
+    lastUpdatedDate: '2026-12-17',
+    tags: Array.from(
+      new Set([
+        'Federal',
+        inst.canonicalNumber,
+        ...(inst.numberEC ? [inst.numberEC] : []),
+        ...inst.aliases,
+        ...inst.keywords,
+      ])
+    ),
+  };
+}
+
+for (const inst of FEDERAL_REFERENCE_INSTRUMENTS) {
+  const numStem = inst.canonicalNumber.split('/')[0];
+  if (EXISTING_LEGISLATION_NUMBER_STEMS.has(numStem)) continue;
+  if (OROMIA_AND_FEDERAL_LEGISLATION_DB.some((existing) => existing.id === inst.id)) continue;
+  OROMIA_AND_FEDERAL_LEGISLATION_DB.push(toLegalEnactment(inst));
+}
 
 
 

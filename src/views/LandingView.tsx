@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Language } from '../i18n/translations';
 import { useAuth } from '../context/AuthContext';
 import { SeeraAILogo } from '../components/SeeraAILogo';
 import { isOwnerEmail, isOwnerUsername, isOwnerKey, isOwnerPassword, verifyAndUnlockOwner, setCustomOwnerPin, setCustomOwnerPassword } from '../services/ownerAuth';
 import { applyAppUpdate, AppUpdateInfo, CURRENT_APP_VERSION } from '../services/appUpdateService';
 import { PWAInstallButton } from '../components/PWAInstallButton';
-import ethiopianJusticeLadyBg from '../assets/images/legal_lady_justice_1791027652497.jpg';
 import { getAppBaseUrl } from '../services/shareUrl';
 import { Share2, Info, X, Copy, Check, ExternalLink, ShieldCheck, Mail, User, Globe, Sparkles, Send, Phone, Scale, Loader2, ArrowRight, Lock, Fingerprint, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { isBiometricAvailable, getBiometricEnrollmentStatus } from '../utils/biometric';
-import { QRCodeSVG } from 'qrcode.react';
+import { safeLazy } from '../utils/lazy';
+
+const LazyQRCodeSVG = safeLazy(() => import('qrcode.react').then((m) => ({ default: m.QRCodeSVG })), 'QRCodeSVG');
 
 interface LandingViewProps {
   currentLang: Language;
@@ -1321,14 +1322,16 @@ export const LandingView: React.FC<LandingViewProps> = ({ currentLang, onJoinMee
 
               {/* QR Code section */}
               <div className="flex flex-col items-center justify-center bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
-                <QRCodeSVG
-                  value={currentAppUrl}
-                  size={140}
-                  bgColor="#020617"
-                  fgColor="#fbbf24"
-                  level="H"
-                  includeMargin={true}
-                />
+                <Suspense fallback={<div className="w-[140px] h-[140px] rounded-xl bg-slate-900 animate-pulse" />}>
+                  <LazyQRCodeSVG
+                    value={currentAppUrl}
+                    size={140}
+                    bgColor="#020617"
+                    fgColor="#fbbf24"
+                    level="H"
+                    includeMargin={true}
+                  />
+                </Suspense>
                 <span className="text-[10px] text-amber-400 font-mono">Scan QR Code to Open App</span>
               </div>
 

@@ -844,12 +844,14 @@ export async function findGlobalCitationReferences(citationKey: string): Promise
     }
   });
 
-  // 2. Search in Master Index (Volumes 1-25)
+  // 2. Search in Master Index (Volumes 1-26)
   CASSATION_MASTER_INDEX.forEach((cat: MasterIndexCategory) => {
     cat.murtiilee.forEach((murtii: MasterIndexCase) => {
       const isMatched = normalizeLegalReference(murtii.seera_caqasame).includes(normalizedKey) || 
+                       (murtii.seera_caqasame_am ? normalizeLegalReference(murtii.seera_caqasame_am).includes(normalizedKey) : false) ||
                        normalizeLegalReference(murtii.lakk_galmee) === normalizedKey ||
-                       normalizeLegalReference(murtii.qabxii_ijoo).includes(normalizedKey);
+                       normalizeLegalReference(murtii.qabxii_ijoo).includes(normalizedKey) ||
+                       (murtii.qabxii_ijoo_om ? normalizeLegalReference(murtii.qabxii_ijoo_om).includes(normalizedKey) : false);
 
       if (isMatched) {
         // Prevent duplicates if already added from full precedents
@@ -859,17 +861,18 @@ export async function findGlobalCitationReferences(citationKey: string): Promise
           type: 'master_index',
           id: `master_${murtii.lakk_galmee}`,
           title: {
-            om: `${murtii.falmitoota} (G.L. ${murtii.lakk_galmee})`,
+            om: `${murtii.falmitoota_om || murtii.falmitoota} (G.L. ${murtii.lakk_galmee})`,
             am: `${murtii.falmitoota} (መ.ቁ. ${murtii.lakk_galmee})`,
-            en: `${murtii.falmitoota} (Case No. ${murtii.lakk_galmee})`,
+            en: `${murtii.falmitoota_om || murtii.falmitoota} (Case No. ${murtii.lakk_galmee})`,
           },
           summary: {
-            om: murtii.qabxii_ijoo,
+            om: murtii.qabxii_ijoo_om || murtii.qabxii_ijoo,
             am: murtii.qabxii_ijoo,
-            en: murtii.qabxii_ijoo,
+            en: murtii.qabxii_ijoo_om || murtii.qabxii_ijoo,
           },
           citation: `Master Index Vol. ${murtii.fuula_jildii || '?'}, Page ${murtii.fuula}`,
           metadata: {
+            volume: murtii.fuula_jildii,
             fileNumber: murtii.lakk_galmee,
             date: murtii.guyyaa_murtii,
             category: cat.categoryEn

@@ -157,11 +157,12 @@ export function resolveCassationCaseByFileNumber(
     return withFullText || exactMatches[0];
   }
 
-  // 2. Digit-normalized match (when prefix like "Galmee Lakk." or leading zeros differ)
+  // 2. Digit-normalized or joined-file-number match (e.g., "208644" matching "208644 fi 208645")
   if (digitsOnly.length >= 4) {
-    const digitMatches = unified.filter(
-      (c) => c.fileNumber.replace(/\D/g, '') === digitsOnly
-    );
+    const digitMatches = unified.filter((c) => {
+      const tokens = c.fileNumber.split(/[\s,;/&fiእና]+/i).map((t) => t.replace(/\D/g, '')).filter(Boolean);
+      return c.fileNumber.replace(/\D/g, '') === digitsOnly || tokens.includes(digitsOnly);
+    });
     if (digitMatches.length > 0) {
       const withFullText = digitMatches.find((c) => c.fullDecisionAvailable);
       return withFullText || digitMatches[0];

@@ -149,6 +149,15 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => onNavigateTab('uunkaaMurtii'),
       },
       {
+        id: 'nav-odiitii-galmee',
+        category: 'nav',
+        categoryLabel: 'Kallattii (Navigation)',
+        title: currentLang === 'om' ? 'Odiitii Galmee (Qajeelfama 14/2013 — Doobbaa)' : currentLang === 'am' ? 'Odiitii Galmee (የመዝገብ ኦዲት 14/2013)' : 'Odiitii Galmee (Post-Judgment Audit)',
+        subtitle: 'Uunkaawwan odiitii 12, madaallii ragaa AI mirkanaa’e, Batch ZIP & maxxansa A4',
+        emoji: '📋',
+        action: () => onNavigateTab('odiitiiGalmee'),
+      },
+      {
         id: 'nav-create',
         category: 'nav',
         categoryLabel: 'Kallattii (Navigation)',
@@ -205,6 +214,15 @@ export const GlobalCommandPalette: React.FC<CommandPaletteProps> = ({
         emoji: '👨‍⚖️',
         shortcut: 'Alt+8',
         action: () => onNavigateTab('courtroomAssistant'),
+      },
+      {
+        id: 'nav-legislation',
+        category: 'nav',
+        categoryLabel: 'Kallattii (Navigation)',
+        title: currentLang === 'om' ? 'Kuusaa Seeraa Federaalaa & Oromiyaa (Reference DB)' : currentLang === 'am' ? 'የፌዴራልና የኦሮሚያ ሕጎች ማጣቀሻ ማህደር' : 'Ethiopian Federal & Oromia Reference Database',
+        subtitle: 'Heera, Koodiiwwan, Labsiilee, Murtiiwwan Ijibbaataa fi Citation Verifier',
+        emoji: '📚',
+        action: () => onNavigateTab('legislation'),
       },
       {
         id: 'nav-library',

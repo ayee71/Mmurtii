@@ -1,4 +1,5 @@
 import { Language } from '../i18n/translations';
+import { FEDERAL_REFERENCE_INSTRUMENTS } from '../shared/federalReferenceDatabase';
 
 export interface CitationSuggestion {
   id: string;
@@ -283,6 +284,71 @@ export const LEGAL_CITATIONS_DATABASE: CitationSuggestion[] = [
     keywords: ['35600', 'galmee 35600', 'murtii 35600', 'cassation 35600', '35600', 'ሰበር 35600'],
   },
 ];
+
+// Enrich LEGAL_CITATIONS_DATABASE from authoritative FEDERAL_REFERENCE_INSTRUMENTS (active instruments & verified articles)
+for (const inst of FEDERAL_REFERENCE_INSTRUMENTS) {
+  if (inst.status === 'repealed' || inst.status === 'superseded') continue;
+  const cat: CitationSuggestion['category'] =
+    inst.domain === 'constitutional' || inst.domain === 'administrative'
+      ? 'constitution'
+      : inst.domain === 'civil' || inst.domain === 'civil_procedure' || inst.domain === 'arbitration'
+        ? 'civil_code'
+        : inst.domain === 'commercial' || inst.domain === 'tax' || inst.domain === 'banking_finance'
+          ? 'commercial_code'
+          : inst.domain === 'family'
+            ? 'family'
+            : inst.domain === 'criminal' || inst.domain === 'criminal_procedure'
+              ? 'criminal'
+              : 'proclamation';
+
+  if (!LEGAL_CITATIONS_DATABASE.some((c) => c.keywords.includes(inst.canonicalNumber))) {
+    LEGAL_CITATIONS_DATABASE.push({
+      id: `ref_${inst.id}`,
+      category: cat,
+      categoryLabel: {
+        om: `Labsii ${inst.canonicalNumber}`,
+        am: `አዋጅ ${inst.numberEC || inst.canonicalNumber}`,
+        en: `Proc. ${inst.canonicalNumber}`,
+      },
+      badgeEmoji: cat === 'constitution' ? '🏛️' : cat === 'criminal' ? '⚖️' : '📜',
+      title: inst.title,
+      insertText: `${inst.instrumentType === 'constitution' ? 'Heera Mootummaa FDRE' : 'Labsii Lakk.'} ${inst.canonicalNumber}`,
+      context: inst.summary,
+      keywords: [inst.canonicalNumber, ...(inst.numberEC ? [inst.numberEC] : []), ...inst.keywords],
+    });
+  }
+
+  for (const art of inst.verifiedArticles.slice(0, 4)) {
+    const artId = `ref_${inst.id}_art_${art.articleNumber}`;
+    if (LEGAL_CITATIONS_DATABASE.some((c) => c.id === artId || c.keywords.includes(art.articleNumber))) {
+      continue;
+    }
+    LEGAL_CITATIONS_DATABASE.push({
+      id: artId,
+      category: cat,
+      categoryLabel: {
+        om: `${inst.canonicalNumber} ${art.label.om}`,
+        am: `${inst.numberEC || inst.canonicalNumber} ${art.label.am}`,
+        en: `${inst.canonicalNumber} ${art.label.en}`,
+      },
+      badgeEmoji: '📜',
+      title: {
+        om: `${inst.title.om} — ${art.label.om} (${art.title.om})`,
+        am: `${inst.title.am} — ${art.label.am} (${art.title.am})`,
+        en: `${inst.title.en} — ${art.label.en} (${art.title.en})`,
+      },
+      insertText: `${inst.canonicalNumber} ${art.label.om}`,
+      context: art.ruleSummary,
+      keywords: [
+        art.articleNumber,
+        inst.canonicalNumber,
+        ...(inst.numberEC ? [inst.numberEC] : []),
+        ...(art.keyElements || []),
+        ...inst.keywords.slice(0, 3),
+      ],
+    });
+  }
+}
 
 export function getLegalCitationSuggestions(
   query: string,

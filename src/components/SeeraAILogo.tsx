@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Language } from '../i18n/translations';
 import seeraaiGadaaScalesLogo from '../assets/images/seeraai_gadaa_scales_logo_1795608824385.jpg';
-import gurbichaCourtLogo from '../assets/images/gurbicha_court_logo.png';
 import { SeeraGadaaScalesVector } from './SeeraGadaaScalesVector';
 
 export interface SeeraAILogoProps {
@@ -34,6 +33,21 @@ export const SeeraAILogo: React.FC<SeeraAILogoProps> = ({
     courtId === 'gurbicha' ||
     (typeof window !== 'undefined' && window.location.href.includes('gurbicha'));
 
+  const [gurbichaLogoSrc, setGurbichaLogoSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isGurbicha || gurbichaLogoSrc) return;
+    let active = true;
+    import('../assets/images/gurbicha_court_logo.png')
+      .then((mod) => {
+        if (active && mod?.default) setGurbichaLogoSrc(mod.default);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isGurbicha, gurbichaLogoSrc]);
+
   return (
     <div
       className={`flex items-center gap-3 select-none ${className} ${onClick ? 'cursor-pointer' : ''}`}
@@ -46,14 +60,15 @@ export const SeeraAILogo: React.FC<SeeraAILogoProps> = ({
         {/* Subtle Brand Ambient Glow */}
         <div className="absolute inset-0 bg-gradient-to-tr from-amber-500/15 via-transparent to-sky-500/10 opacity-60 group-hover:opacity-100 transition-opacity" />
 
-        {isGurbicha ? (
+        {isGurbicha && gurbichaLogoSrc ? (
           <img
-            src={gurbichaCourtLogo}
+            src={gurbichaLogoSrc}
             alt="Aanaa Gurbicha Court Logo"
             referrerPolicy="no-referrer"
+            decoding="async"
             className="w-full h-full object-contain p-0.5 rounded-lg transition-transform duration-500 group-hover:scale-110 relative z-10"
           />
-        ) : variant === 'vector' ? (
+        ) : variant === 'vector' || (isGurbicha && !gurbichaLogoSrc) ? (
           <div className="relative z-10 p-0.5">
             <SeeraGadaaScalesVector size={dimensions.iconSize} />
           </div>
@@ -62,6 +77,7 @@ export const SeeraAILogo: React.FC<SeeraAILogoProps> = ({
             src={seeraaiGadaaScalesLogo}
             alt="SeeraAI Ethiopian Gadaa Justice & Scales of Justice Platform Logo"
             referrerPolicy="no-referrer"
+            decoding="async"
             className="w-full h-full object-cover rounded-lg transition-transform duration-500 group-hover:scale-110 relative z-10"
           />
         )}

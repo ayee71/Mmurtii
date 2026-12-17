@@ -1,6 +1,7 @@
 import { findRelevantTelegramPrecedents, MasterLegalFile } from '../../data/telegramMasterArchive';
 import { CASSATION_PRECEDENTS_DATA, CassationPrecedent } from '../../data/cassationPrecedents';
 import { CASSATION_VOL_1_TO_25_DATA } from '../../data/cassationVol1To25Data';
+import { CASSATION_VOL_26_DATA } from '../../data/cassationVol26Data';
 import { BINDING_STATUTORY_INTERPRETATIONS_DB } from '../../data/statutoryInterpretationsData';
 import { COMPACT_PRECEDENTS_DATA } from '../../data/compactPrecedents';
 import { OROMIA_AND_FEDERAL_LEGISLATION_DB, LegalEnactment } from '../../data/legislationDatabase';
@@ -13,6 +14,7 @@ import {
 import { expandLegalSynonymsAndConcepts } from './questionUnderstanding';
 import { getLocalCachedLegalSources } from './legalSourceWorkflowService';
 import { searchOromiaVol7To11Decisions } from './oromiaVol7To11FullTextService';
+import { searchFederalReferenceInstruments } from '../../shared/federalReferenceDatabase';
 import type { RetrievedLegalSource } from './legalTypes';
 
 export interface SynthesizeLegalParams {
@@ -197,34 +199,37 @@ function detectTopicAndCollectSources(
     }
   }
 
-  // 5. Cassation Vol 1-25 (742 cases) + Compact Precedents
+  // 5. Cassation Vol 1-26 (742 + 80 cases) + Compact Precedents
   const volCandidates: Array<{ item: MatchedVolCassation; score: number }> = [];
-  if (Array.isArray(CASSATION_VOL_1_TO_25_DATA)) {
-    for (const cat of CASSATION_VOL_1_TO_25_DATA) {
-      for (const m of cat.murtiilee || []) {
-        const fn = String(m.lakk_galmee || '').trim();
-        if (!fn || seenFileNumbers.has(fn)) continue;
-        const evalRes = scoreTextAgainstQuery(
-          queryInfo,
-          [
-            { label: 'file', text: fn, weight: 10 },
-            { label: 'statutes', text: m.seera_caqasame || '', weight: 9 },
-            { label: 'issue', text: `${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`, weight: 8 },
-          ],
-          { candidateDecisionNumber: fn }
-        );
-        if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 10)) {
-          volCandidates.push({
-            score: evalRes.score,
-            item: {
-              fileNumber: fn,
-              date: m.guyyaa_murtii || '',
-              issueOm: m.qabxii_ijoo_om || m.qabxii_ijoo || '',
-              issueAm: m.qabxii_ijoo || m.qabxii_ijoo_om || '',
-              statutes: m.seera_caqasame || '',
-            },
-          });
-        }
+  const combinedVolCategories = [
+    ...(Array.isArray(CASSATION_VOL_1_TO_25_DATA) ? CASSATION_VOL_1_TO_25_DATA : []),
+    ...(Array.isArray(CASSATION_VOL_26_DATA) ? CASSATION_VOL_26_DATA : []),
+  ];
+  for (const cat of combinedVolCategories) {
+    for (const m of cat.murtiilee || []) {
+      const fn = String(m.lakk_galmee || '').trim();
+      if (!fn || seenFileNumbers.has(fn)) continue;
+      const statutesJoined = [m.seera_caqasame || '', m.seera_caqasame_am || ''].filter(Boolean).join(' | ');
+      const evalRes = scoreTextAgainstQuery(
+        queryInfo,
+        [
+          { label: 'file', text: fn, weight: 10 },
+          { label: 'statutes', text: statutesJoined, weight: 9 },
+          { label: 'issue', text: `${m.qabxii_ijoo_om || ''} ${m.qabxii_ijoo || ''}`, weight: 8 },
+        ],
+        { candidateDecisionNumber: fn }
+      );
+      if (evalRes.exactIdHits > 0 || (evalRes.substantiveHitCount >= 2 && evalRes.score >= 10)) {
+        volCandidates.push({
+          score: evalRes.score,
+          item: {
+            fileNumber: m.fuula_jildii === '26' ? `${fn} (Jildii 26, Fuula ${m.fuula})` : fn,
+            date: m.guyyaa_murtii || '',
+            issueOm: m.qabxii_ijoo_om || m.qabxii_ijoo || '',
+            issueAm: m.qabxii_ijoo || m.qabxii_ijoo_om || '',
+            statutes: m.seera_caqasame || m.seera_caqasame_am || '',
+          },
+        });
       }
     }
   }
@@ -314,6 +319,30 @@ function detectTopicAndCollectSources(
     .map((x) => x.leg);
   for (const me of matchedEnactments) {
     if (me.number) seenProclamations.add(String(me.number).trim());
+  }
+
+  // 6b. Dual E.C./G.C. & Federal Reference DB match fallback
+  if (matchedEnactments.length < 3) {
+    const fedRefHits = searchFederalReferenceInstruments({
+      query: queryText,
+      status: 'all',
+      limit: 4,
+    });
+    for (const hit of fedRefHits) {
+      if (matchedEnactments.length >= 4) break;
+      const stem = hit.instrument.canonicalNumber.split('/')[0].replace(/[^\d]/g, '');
+      const already = matchedEnactments.some(
+        (m) => (m.number || '').split('/')[0].replace(/[^\d]/g, '') === stem
+      );
+      if (already) continue;
+      const matchingLeg = OROMIA_AND_FEDERAL_LEGISLATION_DB.find(
+        (l) => (l.number || '').split('/')[0].replace(/[^\d]/g, '') === stem
+      );
+      if (matchingLeg) {
+        matchedEnactments.push(matchingLeg);
+        if (matchingLeg.number) seenProclamations.add(String(matchingLeg.number).trim());
+      }
+    }
   }
 
   // 7. Extra verified hybrid results + published uploaded library sources not already included

@@ -28,7 +28,8 @@ import {
   ArrowRight,
   Maximize2,
   Wand2,
-  CheckCircle2
+  CheckCircle2,
+  ClipboardCheck
 } from 'lucide-react';
 import { Language, translations } from '../i18n/translations';
 import { transcribeSpeechAudio, convertMediaFileToText, translateLegalText, analyzeLegalDocument } from '../services/api';
@@ -44,12 +45,14 @@ import { VoiceCommandModal } from '../components/VoiceCommandModal';
 interface VoiceAndDocumentConverterViewProps {
   currentLang: Language;
   onNavigateToTab?: (tab: string, query?: string) => void;
+  onSendToOdiitii?: (payload: { text: string; sourceLabel?: string }) => void;
   initialTab?: 'audio_to_text' | 'image_file_to_text';
 }
 
 export const VoiceAndDocumentConverterView: React.FC<VoiceAndDocumentConverterViewProps> = ({
   currentLang,
   onNavigateToTab,
+  onSendToOdiitii,
   initialTab = 'audio_to_text',
 }) => {
   const t = translations[currentLang];
@@ -1252,6 +1255,22 @@ export const VoiceAndDocumentConverterView: React.FC<VoiceAndDocumentConverterVi
                     <Download className="w-3.5 h-3.5" />
                     <span>TXT</span>
                   </button>
+                  {onSendToOdiitii && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendToOdiitii({
+                          text: transcribedText,
+                          sourceLabel: 'Sagalee Irraa Jijjiirame',
+                        })
+                      }
+                      disabled={!transcribedText}
+                      className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shadow whitespace-nowrap shrink-0"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      <span>Gara Odiitii Galmee Ergi</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1317,10 +1336,27 @@ export const VoiceAndDocumentConverterView: React.FC<VoiceAndDocumentConverterVi
 
                   {/* Translated Preview if available */}
                   {(translatedVers.om || translatedVers.am || translatedVers.en) && (
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-200 mt-2 space-y-1">
-                      <span className="text-[10px] uppercase font-mono text-emerald-400 font-bold block">
-                        Hiikkaa (Translated):
-                      </span>
+                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-200 mt-2 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] uppercase font-mono text-emerald-400 font-bold block">
+                          Hiikkaa (Translated):
+                        </span>
+                        {onSendToOdiitii && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSendToOdiitii({
+                                text: translatedVers.om || translatedVers.am || translatedVers.en || '',
+                                sourceLabel: 'Hiikkaa Sagalee',
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <ClipboardCheck className="w-3 h-3" />
+                            <span>Hiikkaa Gara Odiitii Galmee Ergi</span>
+                          </button>
+                        )}
+                      </div>
                       <p className="leading-relaxed">
                         {translatedVers.om || translatedVers.am || translatedVers.en}
                       </p>
@@ -1603,12 +1639,29 @@ export const VoiceAndDocumentConverterView: React.FC<VoiceAndDocumentConverterVi
                     <span>TXT</span>
                   </button>
 
+                  {onSendToOdiitii && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendToOdiitii({
+                          text: extractedOcrText,
+                          sourceLabel: 'Suuraa / PDF OCR Irraa Jijjiirame',
+                        })
+                      }
+                      disabled={!extractedOcrText}
+                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shadow whitespace-nowrap shrink-0"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      <span>Gara Odiitii Galmee Ergi</span>
+                    </button>
+                  )}
+
                   {onNavigateToTab && (
                     <button
                       type="button"
                       onClick={() => onNavigateToTab('docAnalysis', extractedOcrText)}
                       disabled={!extractedOcrText}
-                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shadow"
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shadow whitespace-nowrap shrink-0"
                     >
                       <span>🔍 Xiinxala Seeraa</span>
                       <ArrowRight className="w-3.5 h-3.5" />

@@ -21,7 +21,7 @@ const CassationBaafata = safeLazy(() => import('../components/CassationBaafata')
 const CassationMasterPortal = safeLazy(() => import('../components/CassationMasterPortal'), 'CassationMasterPortal');
 const CassationIndexImporter = safeLazy(() => import('../components/CassationIndexImporter'), 'CassationIndexImporter');
 const UnifiedCassationMasterHub = safeLazy(() => import('../components/UnifiedCassationMasterHub'), 'UnifiedCassationMasterHub');
-import type { UnifiedCassationCase } from '../services/unifiedCassationService';
+import { getAllUnifiedCassationCases, type UnifiedCassationCase } from '../services/unifiedCassationService';
 import {
   FullCassationDecisionModal,
   type DirectCassationTarget,
@@ -1588,8 +1588,8 @@ ${c.statutoryProvisions.join(', ')}`;
                 ? 'ሁሉንም በአንድ (All-in-One Hub)'
                 : 'All-in-One Master Hub'}
             </span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${activeMainTab === 'unifiedHub' ? 'bg-slate-950 text-amber-300' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}`}>
-              {allPrecedents.length + 742}+ MURTIILEEN
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums ${activeMainTab === 'unifiedHub' ? 'bg-slate-950 text-amber-300' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}`}>
+              {getAllUnifiedCassationCases().length}+ MURTIILEEN
             </span>
           </button>
 
@@ -1618,10 +1618,10 @@ ${c.statutoryProvisions.join(', ')}`;
             <span>⚖️</span>
             <span>
               {currentLang === 'om' 
-                ? 'Baafata Murtii (Vol 1-25)' 
+                ? 'Baafata Murtii (Vol 1-26)' 
                 : currentLang === 'am' 
-                ? 'የሰበር ማስተር ማውጫ (ቅጽ 1-25)' 
-                : 'Master Index (Vol 1-25)'}
+                ? 'የሰበር ማስተር ማውጫ (ቅጽ 1-26)' 
+                : 'Master Index (Vol 1-26)'}
             </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${activeMainTab === 'masterIndex' ? 'bg-slate-950 text-amber-300' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}`}>
               ELITE X20
@@ -1717,7 +1717,7 @@ ${c.statutoryProvisions.join(', ')}`;
       </div>
 
       {activeMainTab === 'unifiedHub' ? (
-        <Suspense fallback={<div className="p-12 text-center text-xs text-amber-300 font-mono animate-pulse">Loading All-in-One Master Cassation Hub ({allPrecedents.length + 742}+ Precedents)...</div>}>
+        <Suspense fallback={<div className="p-12 text-center text-xs text-amber-300 font-mono animate-pulse">Loading All-in-One Master Cassation Hub ({getAllUnifiedCassationCases().length}+ Precedents)...</div>}>
           <UnifiedCassationMasterHub
             currentLang={currentLang}
             onSendToExplain={onSendToExplain}
@@ -1740,7 +1740,7 @@ ${c.statutoryProvisions.join(', ')}`;
           <CassationIndexImporter currentLang={currentLang} />
         </Suspense>
       ) : activeMainTab === 'masterIndex' ? (
-        <Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Cassation Master Index (Vol 1-25)...</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Cassation Master Index (Vol 1-26)...</div>}>
           <CassationMasterPortal
             currentLang={currentLang}
             onOpenFullDecision={(fileNumber: string, fallbackCase: MasterIndexFallbackCase) =>

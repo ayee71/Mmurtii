@@ -10,6 +10,7 @@ import type {
   ResearchMode,
   RetrievedLegalSource,
 } from '../types/legalAnswer';
+import type { CitationVerificationSummary } from '../shared/federalReferenceDatabase';
 
 export type StreamPhase = 'grounding' | 'streaming' | 'finalizing';
 
@@ -75,6 +76,7 @@ export interface StreamDonePayload {
   cassationComparisons?: CassationComparison[];
   contraryAuthorities?: RetrievedLegalSource[];
   qualityChecklist?: AnswerQualityChecklist;
+  citationAudit?: CitationVerificationSummary;
 }
 
 export interface StreamCallbacks {
