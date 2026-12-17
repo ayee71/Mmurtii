@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BCiCTKAo.js";var t=e({default:()=>n}),n=`/Mmurtii/assets/gurbicha_court_logo-CFKqAaOq.png`;export{t as n,n as t};

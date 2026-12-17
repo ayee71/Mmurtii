@@ -1,0 +1,1 @@
+import{t as e}from"./foundationalLegalGlossary-fzNc32vc.js";var t=e.map(e=>({id:e.id,category:e.legacyCategory,om:{term:e.om.term,definition:e.om.definition,usage:e.om.usage},am:{term:e.am.term,definition:e.am.definition,usage:e.am.usage},en:{term:e.en.term,definition:e.en.definition,usage:e.en.usage},sourceReference:e.sourceReference}));export{t};

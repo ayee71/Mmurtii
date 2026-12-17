@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="am" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Murtiilee Dhaddacha Ijibbaataa (Jildii 26ffaa) - Qorannoo fi Barbaacha</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts for Ethiopic support (Noto Sans Ethiopic) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col" x-data="cassationApp()">
+
+    <!-- Header / Navbar -->
+    <header class="bg-indigo-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    ⚖️ Murtiilee Dhaddacha Ijibbaataa
+                </h1>
+                <p class="text-indigo-200 text-sm">Mana Murtii Waliigalaa Federaalaa — Jildii 26ffaa (Murtiilee 80 Guutuu)</p>
+            </div>
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <input 
+                    type="text" 
+                    x-model="searchQuery" 
+                    placeholder="Lakk. Galmee, Falmitaa, ykn Qabxii Ijoo barbaadi..." 
+                    class="px-4 py-2 rounded-lg bg-indigo-800 text-white placeholder-indigo-300 border border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-full md:w-80 text-sm"
+                >
+                <button 
+                    @click="resetFilters()" 
+                    class="bg-indigo-700 hover:bg-indigo-600 px-3 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap">
+                    Qulqulleessi
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <!-- Sidebar / Categories Filter -->
+        <aside class="lg:col-span-1 bg-white p-4 rounded-xl shadow-sm border border-slate-200 h-fit sticky top-24">
+            <h2 class="font-bold text-lg mb-3 text-slate-900 border-b pb-2 flex justify-between items-center">
+                <span>Kutaalee Seeraa</span>
+                <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full font-semibold" x-text="totalFilteredCount + ' / 80'"></span>
+            </h2>
+            <ul class="space-y-1.5 max-h-[70vh] overflow-y-auto pr-1">
+                <li>
+                    <button 
+                        @click="selectedCategory = ''" 
+                        class="w-full text-left px-3 py-2 rounded-lg text-sm transition flex justify-between items-center"
+                        :class="selectedCategory === '' ? 'bg-indigo-600 text-white font-semibold' : 'hover:bg-slate-100 text-slate-700'">
+                        <span>Hunda (Murtiilee Hunda)</span>
+                        <span class="text-xs px-1.5 py-0.5 rounded-full" :class="selectedCategory === '' ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-600'">80</span>
+                    </button>
+                </li>
+                <template x-for="cat in data.kutaalee_seeraa" :key="cat.kutaa">
+                    <li>
+                        <button 
+                            @click="selectedCategory = cat.kutaa" 
+                            class="w-full text-left px-3 py-2 rounded-lg text-sm transition flex justify-between items-center"
+                            :class="selectedCategory === cat.kutaa ? 'bg-indigo-600 text-white font-semibold' : 'hover:bg-slate-100 text-slate-700'">
+                            <span class="truncate pr-2" x-text="cat.kutaa"></span>
+                            <span class="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap" :class="selectedCategory === cat.kutaa ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-600'" x-text="cat.murtiilee.length"></span>
+                        </button>
+                    </li>
+                </template>
+            </ul>
+        </aside>
+
+        <!-- Content Area: List of Decisions -->
+        <section class="lg:col-span-3 space-y-4">
+            <!-- Results Stats Banner -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center text-sm text-slate-600">
+                <div>
+                    <span>Argamni: <strong class="text-indigo-900" x-text="filteredCases.length"></strong> murtii(wwan)</span>
+                    <span x-show="selectedCategory" class="ml-2 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-xs" x-text="selectedCategory"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-slate-500">Gadi fageenya:</label>
+                    <button @click="expandAll = !expandAll" class="text-indigo-600 hover:underline text-xs font-semibold" x-text="expandAll ? 'Hundumaa cufi' : 'Hundumaa bani'"></button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <template x-if="filteredCases.length === 0">
+                <div class="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center space-y-3">
+                    <p class="text-4xl">🔍</p>
+                    <p class="text-lg font-semibold text-slate-700">Murtiin barbaadame hin argamne</p>
+                    <p class="text-sm text-slate-500">Maaloo jechicha jijjiiraa ykn filannoo qulqulleessaa.</p>
+                    <button @click="resetFilters()" class="mt-2 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                        Filtara Hunda Qulqulleessi
+                    </button>
+                </div>
+            </template>
+
+            <!-- Case Cards -->
+            <div class="space-y-4">
+                <template x-for="item in filteredCases" :key="item.case.lakk_galmee">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:border-indigo-300 transition overflow-hidden">
+                        <!-- Card Header -->
+                        <div class="p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/50 border-b border-slate-100">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-md">
+                                        Galmee Lakk. <span x-text="item.case.lakk_galmee"></span>
+                                    </span>
+                                    <span class="bg-slate-200 text-slate-700 text-xs font-medium px-2 py-0.5 rounded-md" x-text="item.category"></span>
+                                    <span class="text-xs text-slate-500">Fuula <span x-text="item.case.fuula"></span></span>
+                                </div>
+                                <h3 class="font-semibold text-slate-900 text-base mt-1" x-text="item.case.falmitoota"></h3>
+                            </div>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <span class="text-xs text-slate-500 bg-white px-2 py-1 rounded border border-slate-200" x-text="item.case.guyyaa_murtii"></span>
+                                <button 
+                                    @click="toggleExpand(item.case.lakk_galmee)" 
+                                    class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg text-sm font-semibold transition">
+                                    <span x-text="isExpanded(item.case.lakk_galmee) ? '▲ Cufi' : '▼ Iliili'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Card Body (Summary & Details) -->
+                        <div class="p-4 sm:p-5 space-y-3">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Qabxii Ijoo Murtichaa:</h4>
+                                <p class="text-slate-700 text-sm leading-relaxed" x-text="item.case.qabxii_ijoo"></p>
+                            </div>
+
+                            <!-- Expanded Details -->
+                            <div x-show="isExpanded(item.case.lakk_galmee) || expandAll" x-transition class="pt-3 border-t border-slate-100 mt-3 space-y-2">
+                                <div>
+                                    <h4 class="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">Seera Caqasame fi Keewwata:</h4>
+                                    <p class="text-slate-800 text-sm font-medium bg-indigo-50/60 p-2 rounded border border-indigo-100" x-text="item.case.seera_caqasame"></p>
+                                </div>
+                                <div class="flex justify-end pt-2">
+                                    <button @click="copyToClipboard(item.case)" class="text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1 font-medium">
+                                        📋 Qabiyyee kana Koppii Godhi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 text-center text-xs text-slate-500">
+        <p>Madda: Kitaaba Murtiiwwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa - Jildii 26ffaa (Adoolessa 2016)</p>
+    </footer>
+
+    <!-- Alpine.js Application Logic -->
+    <script>
+        function cassationApp() {
+            return {
+                searchQuery: '',
+                selectedCategory: '',
+                expandedCases: [],
+                expandAll: false,
+                data: {
+                    "kitaaba": "Murtiiwwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa - Jildii 26",
+                    "bara_maxxansaa": "Adoolessa 2016 A.L.I",
+                    "baayina_murtiilee": 80,
+                    "kutaalee_seeraa": [
+                        {
+                            "kutaa": "1. Seera Deemsa Falmii Hariiroo Hawaasaa (Civil Procedure)",
+                            "baayina": 15,
+                            "murtiilee": [
+                                {"lakk": 1, "lakk_galmee": "205626", "guyyaa_murtii": "Onkoloolessa 30, 2014", "falmitoota": "Kuma Import & Export PLC fi Obbo Gebeyaw Yismaw fa'a (namoota 23)", "fuula": 2, "qabxii_ijoo": "Ba'aan mirkaneessuu (burden of proof) jalqaba himataa irratti kufa; himatamaan dhimmicha amanee sababa haaraa yoo dhiyeesse garuu gara himatamaatti darba.", "seera_caqasame": "SDFHH Kwt 258(1), 259(1)"},
+                                {"lakk": 2, "lakk_galmee": "208350", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "FTC General Construction PLC fi Obbo Daniel Zewde fa'a (namoota 4)", "fuula": 7, "qabxii_ijoo": "Dhaddachi oliyyannoo ragaalee dabalataa fuudhee madaaluuf aangoo qaba; kunis hanqina gaggeessaa falmii hin jedhamu.", "seera_caqasame": "SDFHH Kwt 345"},
+                                {"lakk": 3, "lakk_galmee": "198035", "guyyaa_murtii": "Onkoloolessa 30, 2014", "falmitoota": "Bulele Trading PLC fi Waldaa Hojii Gamtaa Qonnaan Bultoota Aanaa Heexosaa", "fuula": 12, "qabxii_ijoo": "Qabxiin ijoo himannaa ifa yoo hin taane, murtii kennuun dura himannaan akka fooyya'u taasisuun dirqama mana murtiiti.", "seera_caqasame": "SDFHH Kwt 91(1)"},
+                                {"lakk": 4, "lakk_galmee": "211408", "guyyaa_murtii": "Caamsaa 02, 2014", "falmitoota": "Obbo Amare Ambaye fi Adde Nejat Seid fa'a", "fuula": 20, "qabxii_ijoo": "Himannaan waliigaltee fi waliigalteen alaa wal-keessa makee dhiyaate hariiroo sirrii agarsiisuuf fooyya'uu qaba.", "seera_caqasame": "SDFHH Kwt 91(1)"},
+                                {"lakk": 5, "lakk_galmee": "202734", "guyyaa_murtii": "Ebla 26, 2014", "falmitoota": "Tajaajila Elektirikii Itoophiyaa (Naannoo Somaalee) fi Obbo Farah Abdi fa'a", "fuula": 24, "qabxii_ijoo": "Namni himannaa dhiyeessuuf dandeettii seeraa hin qabne bakka bu'aa seeraan muudameen ala himannaa dhiyeessuu hin danda'u.", "seera_caqasame": "SDFHH Kwt 33(1), 34(1) fi SHH Kwt 210"},
+                                {"lakk": 6, "lakk_galmee": "190307", "guyyaa_murtii": "Sadaasa 29, 2014", "falmitoota": "Waajjira Abbaa Alangaa Kutaa Magaalaa Yekkaa fi Obbo Abebe Bekele fa'a (namoota 9)", "fuula": 28, "qabxii_ijoo": "Qaamni mootummaa aangoo qabu falmii keessatti hirmaatee erga murtaa'ee booda, qaamni mootummaa biroo mormii Kwt 358 dhiyeessuu hin danda'u (Galmee 37502 ni jijjiire).", "seera_caqasame": "SDFHH Kwt 33(3), 92, 358 fi Labsii 1234/2013"},
+                                {"lakk": 7, "lakk_galmee": "215134", "guyyaa_murtii": "Caamsaa 30, 2014", "falmitoota": "Obbo Amin Mumed Ali fi Ibsa Ahmed Mumed", "fuula": 36, "qabxii_ijoo": "Manni murtii qabxii falmitoonni hin kaasne mataa isaatiin kaasee murtii kennuu hin danda'u.", "seera_caqasame": "SDFHH Kwt 182(2)"},
+                                {"lakk": 8, "lakk_galmee": "214136", "guyyaa_murtii": "Caamsaa 26, 2014", "falmitoota": "Obbo Delesa Jima fa'a (namoota 13) fi Waldaa Aksiyoonaa Kolfee Qiddus Raagu'eel", "fuula": 43, "qabxii_ijoo": "Miseensonni kaffaltii waan hin raawwanneef yaa'ii waliigalaatiin gaggeeffamuu isaanii haquuf himatanii kufaa erga ta'ee, waldaan miseensummaa irraa haquuf gaafachuun irra-deebii hin jedhamu.", "seera_caqasame": "SDFHH Kwt 5(1)"},
+                                {"lakk": 9, "lakk_galmee": "208632", "guyyaa_murtii": "Caamsaa 30, 2014", "falmitoota": "Obbo Tseganew Menberu fi Waajjira Kaffaltoota Gibiraa Xixiqqaa Kutaa Magaalaa Araadaa", "fuula": 48, "qabxii_ijoo": "Manni murtii aangoo hin qabu jedhee himannaa yoo cufe, ijoo dubbii irratti waan hin murtoofneef irra deebi'amee mana murtii aangoo qabutti dhiyaachuu ni danda'a.", "seera_caqasame": "SDFHH Kwt 5(1), 231(1), 232(2)"},
+                                {"lakk": 10, "lakk_galmee": "201886", "guyyaa_murtii": "Ebla 25, 2014", "falmitoota": "Obbo Taye Seifu Mekuria fi Dhaaltota Adde Sirgut Tefera (namoota 4)", "fuula": 52, "qabxii_ijoo": "Oliyyataan guyyaa beellamaa beekuun isaa osoo hin mirkanaa'in sababa hin dhiyaanneef jedhamee oliyyannoon haqamuu hin qabu.", "seera_caqasame": "SDFHH Kwt 327(2)"},
+                                {"lakk": 11, "lakk_galmee": "203290", "guyyaa_murtii": "Muddee 26, 2014", "falmitoota": "Adde Zebider Kebede Amare fi Obbo Awel Sheyto", "fuula": 58, "qabxii_ijoo": "Falmiin haaraan mana murtii jalqabaatti hin kaane sadarkaa oliyyannootti ka'uu hin danda'u.", "seera_caqasame": "SDFHH Kwt 182(2), 329(1)"},
+                                {"lakk": 12, "lakk_galmee": "196255", "guyyaa_murtii": "Muddee 25, 2014", "falmitoota": "Adde Clarice Denise Thompson fi Shamarree Betelhem Asrat", "fuula": 63, "qabxii_ijoo": "Qaamni gidduu seenee falmu (intervenor) mormii darbiinsa yeroo (yirgaa) kaasee falmuu ni danda'a.", "seera_caqasame": "SDFHH Kwt 358-360"},
+                                {"lakk": 13, "lakk_galmee": "200117", "guyyaa_murtii": "Onkoloolessa 23, 2014", "falmitoota": "Adde Atare Asale fa'a (namoota 3) fi Adde Shumbube Sharecho fa'a (namoota 7)", "fuula": 67, "qabxii_ijoo": "Mormiin sadarkaa jalqabaa kufaa ta'ee falmiin ijoo dubbii yoo itti fufe, murtii xumuraa dura oliyyannoon dhiyaachuu hin danda'u.", "seera_caqasame": "SDFHH Kwt 320(3)"},
+                                {"lakk": 14, "lakk_galmee": "213074", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "Adde Rukiya Mohamed fi Adde Aysha Beyan fa'a (namoota 2)", "fuula": 71, "qabxii_ijoo": "Dhaddachi oliyyannoo murtii mana murtii jalaa yoo diigu ykn fooyyessu sababa seeraa fi ragaa irratti hundaa'e kennuu qaba.", "seera_caqasame": "SDFHH Kwt 182(2), 348(1)"},
+                                {"lakk": 15, "lakk_galmee": "208253", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "Adde Birke Tadesse fa'a (namoota 3) fi Obbo Nigussie Tadesse", "fuula": 77, "qabxii_ijoo": "Dhaddachi Ijibbaataa Naannoo madaallii ragaa manneen murtii jalaa keessa galee firii dubbii jijjiiruu hin danda'u.", "seera_caqasame": "SDFHH Kwt 245(1)(2)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "2. Seera Waliigaltee (Contract Law)",
+                            "baayina": 8,
+                            "murtiilee": [
+                                {"lakk": 16, "lakk_galmee": "188102", "guyyaa_murtii": "Onkoloolessa 25, 2014", "falmitoota": "May Real Estate Development PLC fi Obbo Fasil Getachew fa'a (namoota 24)", "fuula": 82, "qabxii_ijoo": "Ijaarsi mana appaartaamaa osoo hin xumuramin sadarkaan hojii ogeessaan osoo hin tilmaamamin kaffaltii guutuu gaafachuun fudhatama hin qabu.", "seera_caqasame": "SHH Kwt 3019-3040"},
+                                {"lakk": 17, "lakk_galmee": "201665", "guyyaa_murtii": "Amajjii 27, 2014", "falmitoota": "Yuunivarsiitii Baahir Daar fi Obbo Efrem Desalegn", "fuula": 95, "qabxii_ijoo": "Gurguraan gatii qabeenyaa gaafachuu kan danda'u bitaan qabeenyicha yoo fudhate ykn sababa gahaa malee fudhachuu yoo dide qofa.", "seera_caqasame": "SHH Kwt 2274, 2279, 2303, 2329-2360"},
+                                {"lakk": 18, "lakk_galmee": "203358", "guyyaa_murtii": "Guraandhala 29, 2014", "falmitoota": "Obbo Delbo Dendre fa'a (namoota 2) fi Obbo Dejene Getaneh", "fuula": 101, "qabxii_ijoo": "Yeroon raawwii waliigaltee harkifachuun kasaaraa gaafachiisa malee waliigalticha hin diigu; kasaaraanis duraan yoo waliigalame qofa.", "seera_caqasame": "SHH Kwt 1711, 1808, 1890(2)"},
+                                {"lakk": 19, "lakk_galmee": "207371", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "Elban Gate Trading PLC fi Yuunivarsiitii Waachaamoo", "fuula": 106, "qabxii_ijoo": "Bitaan meeshaa fudhate yeroo gabaabaa keessatti sakatta'ee hanqina yoo qabaate beeksisuu baannaan mirga gaafachuu dhaba.", "seera_caqasame": "SHH Kwt 2291(1), 2292-2294"},
+                                {"lakk": 20, "lakk_galmee": "208266", "guyyaa_murtii": "Ebla 26, 2014", "falmitoota": "Obbo Simeneh Zerihun fi Obbo Jemal Seid fa'a (namoota 3)", "fuula": 112, "qabxii_ijoo": "Waliigalteen gurgurtaa manaa nama abbaa qabeenyummaa mirkaneessaa hin qabneen (kan ofii hin taane irratti) taasifame raawwatiinsa hin qabu.", "seera_caqasame": "SHH Kwt 1195, 1196, 1784, 1808, 2281, 2282"},
+                                {"lakk": 21, "lakk_galmee": "211204", "guyyaa_murtii": "Caamsaa 29, 2014", "falmitoota": "Obbo Getahun Kidanemariam fi Adde Aselefech Bekele fa'a (namoota 7)", "fuula": 119, "qabxii_ijoo": "Waliigalteen gurgurtaa manaa wixinee (draft) ta'ee yoo hafe, maallaqni kaffalame qabduu (earnest) osoo hin taane kaffaltii duraa waan ta'eef dachaa osoo hin taane hanguma kaffalame deebi'a.", "seera_caqasame": "SHH Kwt 1815(1), 1885(2)"},
+                                {"lakk": 22, "lakk_galmee": "216155", "guyyaa_murtii": "Caamsaa 02, 2014", "falmitoota": "Obbo Tadesse Guta fi Waajjira Bulchiinsa Naannoo Somaalee fa'a (namoota 3)", "fuula": 128, "qabxii_ijoo": "Kasaaraan waliigalteen alaa miidhaa gahe waliin kan wal-madaalu (proportionate) ta'uu qaba.", "seera_caqasame": "SHH Kwt 1790, 1791, 1889, 2090(1)"},
+                                {"lakk": 23, "lakk_galmee": "215762", "guyyaa_murtii": "Caamsaa 01, 2014", "falmitoota": "Obbo Pawlos Orjino fa'a (namoota 2) fi Obbo Tesfaye Egedo", "fuula": 133, "qabxii_ijoo": "Waliigalteen gurgurtaa manaa qaama aangoo qabu (galmeessaa) duratti yoo hin mirkanoofne ragaa namaatiin mirkanaa'uu hin danda'u; maallaqni kaffalames hanguma isaa deebi'a.", "seera_caqasame": "SHH Kwt 1720(1), 1723(1), 1815(1), 1885(2)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "3. Seera Qabeenyaa (Property Law)",
+                            "baayina": 7,
+                            "murtiilee": [
+                                {"lakk": 24, "lakk_galmee": "184596", "guyyaa_murtii": "Onkoloolessa 02, 2014", "falmitoota": "Obbo Chala Yai Furi fi Waajjira Misooma Lafaa Kutaa Magaalaa Nifaas Silk Laaftoo", "fuula": 140, "qabxii_ijoo": "Lafti misoomaaf yoo fudhatame namni qabeenyi irraa ka'e lafa bakka bu'insaa ykn beenyaa gahaa argachuu qaba.", "seera_caqasame": "Heera Kwt 40(8) fi Labsii 455/97 Kwt 7, 8"},
+                                {"lakk": 25, "lakk_galmee": "201741", "guyyaa_murtii": "Onkoloolessa 29, 2014", "falmitoota": "Tsige Kelemework fi Adde Aregay Kebedew", "fuula": 148, "qabxii_ijoo": "Qabeenyi hin sochoone karaa seeraa kennaadhaan argamee galmee (bahir mezgeb) irratti yoo galmaa'e, seera dhaalaatiin haqamuu hin danda'u.", "seera_caqasame": "Seera Qabeenyaa"},
+                                {"lakk": 26, "lakk_galmee": "201894", "guyyaa_murtii": "Fulbaana 27, 2014", "falmitoota": "Bilad Ahmed Khalifa fi Anber Ahmed Umer", "fuula": 155, "qabxii_ijoo": "Lafti gurgurtaadhaan argame kaayyoo/kaartaa yoo baheefii fi gibirri yoo kaffalameef illee gurgurtaan lafaa heeraan waan dhorkameef seeraan ala.", "seera_caqasame": "Heera Kwt 40(3)"},
+                                {"lakk": 27, "lakk_galmee": "197183", "guyyaa_murtii": "Onkoloolessa 30, 2014", "falmitoota": "Mana Kiristaanaa Debermawi Qiddus Giyoorgis fi Alemayehu Tolosa fa'a (namoota 2)", "fuula": 160, "qabxii_ijoo": "Himannaan jeequmsa haquu (possessory action) dhiyaachuu kan danda'u himataan qabeenyicha harka isaa keessaa qabaachuu fi humnaan ykn dhoksaan fudhatamuu yoo mirkaneesse qofa.", "seera_caqasame": "SHH Kwt 1149(1)"},
+                                {"lakk": 28, "lakk_galmee": "202845", "guyyaa_murtii": "Onkoloolessa 29, 2014", "falmitoota": "Obbo Belay Mamo fi Korporeeshinii Manneenii Federaalaa", "fuula": 166, "qabxii_ijoo": "Darbiinsi yeroo himannaa jeequmsa haquu (waggaa 2) yeroo bulchiinsatti iyyannoon dhiyaate irraa adda bahee ilaalamuu qaba; falmii sadarkaa jalqabaa irratti mirga hin qabu jedhamee hin kufu.", "seera_caqasame": "SHH Kwt 1140, 1146, 1149(2)"},
+                                {"lakk": 29, "lakk_galmee": "203882", "guyyaa_murtii": "Fulbaana 28, 2014", "falmitoota": "Obbo Birhanu Shay fa'a (namoota 4) fi Bulchiinsa Qabiyyee Kutaa Magaalaa Addis Katamaa", "fuula": 172, "qabxii_ijoo": "Falmii jeequmsa haquu keessatti himataan abbaa qabeenyaa ta'uu yoo ibsee fi himatamaanis abbaa qabeenyummaa yoo morme, manni murtii dhimmicha qulqulleessee murteessuun ijoo dubbiitiin ala bahe hin jedhamu.", "seera_caqasame": "SHH Kwt 1149"},
+                                {"lakk": 30, "lakk_galmee": "218309", "guyyaa_murtii": "Caamsaa 30, 2014", "falmitoota": "Qees Qetselagiyorgis Desta fi Bulchiinsa Aanaa 03 Kutaa Magaalaa Addis Katamaa", "fuula": 176, "qabxii_ijoo": "Himannaan jeequmsa haquu fudhatama kan argatu qabiyyeen karaa seeraan alaa fi gowwoomsaan kan hin qabamne ta'uun yoo mirkanaa'e qofa.", "seera_caqasame": "SHH Kwt 1140, 1149"}
+                            ]
+                        },
+                        {
+                            "kutaa": "4. Seera Dhaalaa (Succession Law)",
+                            "baayina": 6,
+                            "murtiilee": [
+                                {"lakk": 31, "lakk_galmee": "202027", "guyyaa_murtii": "Amajjii 23, 2014", "falmitoota": "Adde Asmarech Jembere fi Obbo Aemro Aweke", "fuula": 182, "qabxii_ijoo": "Lafti waliin kennameefii garuu erga tokko du'ee booda kan lubbuun jiru mana yoo ijaare, manni qaama lafaa waan ta'eef mirgi du'aan hin qabne dhaalaan hin darbu.", "seera_caqasame": "SHH Kwt 826(2), 1131, 1132"},
+                                {"lakk": 32, "lakk_galmee": "216298", "guyyaa_murtii": "Caamsaa 26, 2014", "falmitoota": "Adde Aster Lemma fa'a (namoota 3) fi Adde Meron Seyoum fa'a (namoota 2)", "fuula": 187, "qabxii_ijoo": "Dhaamoon (will) mirga bal'aa dhaaltota tokkoof kennuun qofti dhiibbaa sammuutiin (undue influence) taasifame ykn warra kaan cal'isaan dhaala irraa buqqise jechuun hin diigamu.", "seera_caqasame": "SHH Kwt 868"},
+                                {"lakk": 33, "lakk_galmee": "199901", "guyyaa_murtii": "Fulbaana 27, 2014", "falmitoota": "Adde Zewde Ereda fa'a (namoota 4) fi Adde Yeshuminesh Seyoum", "fuula": 192, "qabxii_ijoo": "Waliigalteen qoodinsa qabeenya dhaalaa hin sochoonee barreeffamaan ta'ee mana murtii ykn galmeessaa duratti mallattaa'uu qaba.", "seera_caqasame": "SHH Kwt 1079, 1677, 1719, 1723(2)"},
+                                {"lakk": 34, "lakk_galmee": "191393", "guyyaa_murtii": "Ebla 30, 2015", "falmitoota": "Obbo Seyfe Lakew fa'a (namoota 2) fi Obbo Ashenafi Teklu", "fuula": 198, "qabxii_ijoo": "Dhaaltota eenyu akka ta'an kan murtaa'u seera yeroo du'aan du'e hojiirra jiruun malee seera yeroo falmii baheen miti (Galmeewwan 86089, 99587, 121822, 183645 ni jijjiire).", "seera_caqasame": "SHH Kwt 826(1), 996, 997 fi Labsii Lafa Baadiyyaa Amaaraa"},
+                                {"lakk": 35, "lakk_galmee": "144359", "guyyaa_murtii": "Guraandhala 14, 2010", "falmitoota": "Obbo Mesfin Endere fa'a (namoota 4) fi Adde Bizunesh Eshete fa'a (namoota 2)", "fuula": 208, "qabxii_ijoo": "Falmii qabeenya dhaalaa irratti mormiin murtii (SDFHH Kwt 358) hin hojjetu; qoodinsi erga taasifamee boodas gaaffiin dhiyaachuu ni danda'a.", "seera_caqasame": "SHH Kwt 1080 fi SDFHH Kwt 358"},
+                                {"lakk": 36, "lakk_galmee": "236246", "guyyaa_murtii": "26, 2015", "falmitoota": "Adde Genet Gulilat fi Adde Tekuamework Belete", "fuula": 212, "qabxii_ijoo": "Waraqaa ragaa dhaaltummaa haqsiisuuf himataan himatamaan mirga dhaaltummaa akka hin qabne mirkaneessuu qaba; yeroon daangaa Kwt 1000(1) himannaa dhiyeessuu daangessa malee mirga dhaaluu hin balleessu.", "seera_caqasame": "SHH Kwt 997-999, 1000(1)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "5. Seera Maatii (Family Law)",
+                            "baayina": 11,
+                            "murtiilee": [
+                                {"lakk": 37, "lakk_galmee": "215583", "guyyaa_murtii": "Caamsaa 23, 2014", "falmitoota": "Adde Misrak Moges fi Obbo Gebretsadik Abay", "fuula": 217, "qabxii_ijoo": "Yeroo gaa'elaa maallaqa hedduu baasii kan godhe, faayidaa maatiif ooluu isaa mirkaneessuu baannaan qooda isa kaanii kaffaluu qaba.", "seera_caqasame": "Seera Maatii Fooyya'e Labsii 213/92 Kwt 62(1)"},
+                                {"lakk": 38, "lakk_galmee": "196814", "guyyaa_murtii": "Onkoloolessa 03, 2014", "falmitoota": "Hadiya Yasin Sheyubo fi Hussen Seni Ibrahim", "fuula": 222, "qabxii_ijoo": "Gaa'elli jalqabaa seeraan osoo hin diigamin gaa'ela lammaffaa keessatti manni yoo horatame, niitiin/abbaan manaa lammaffaa 50%, kan jalqabaa immoo 25% qooda argata.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 62(2)"},
+                                {"lakk": 39, "lakk_galmee": "212845", "guyyaa_murtii": "Caamsaa 22, 2014", "falmitoota": "Adde Genet Geletu fi Obbo Yohannes Zati", "fuula": 227, "qabxii_ijoo": "Manni maqaa abbaa manaa ykn niitiitiin galmaa'e kan dhuunfaa ta'uu isaa kan falmu mirkaneessuu baannaan akka qabeenya waliiniitti tilmaamama.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 63(1)"},
+                                {"lakk": 40, "lakk_galmee": "215383", "guyyaa_murtii": "Caamsaa 22, 2014", "falmitoota": "Adde Arsema Elias fa'a (namoota 2)", "fuula": 232, "qabxii_ijoo": "Lammiin alaa lammii Itoophiyaa waliin gaa'ela raawwate mucaa gaa'ela dura dhalate guddifachaan (adoption) fudhachuu ni danda'a.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 187"},
+                                {"lakk": 41, "lakk_galmee": "198277", "guyyaa_murtii": "Onkoloolessa 02, 2014", "falmitoota": "Obbo Teshome Tola fi Adde Asegu Feye", "fuula": 237, "qabxii_ijoo": "Qabeenyi dhaalaan argame kan waliiniiti jedhanii abbaa manaa fi niitiin yoo waliigalanis mana murtiitiin yoo hin mirkanoofne kan dhuunfaa ta'ee hafa.", "seera_caqasame": "Seera Maatii Oromiyaa Labsii 69/1995 Kwt 73, 89"},
+                                {"lakk": 42, "lakk_galmee": "208197", "guyyaa_murtii": "Bitootessa 26, 2014", "falmitoota": "Dr. Alemayehu Abate fi Adde Metsihet Aynekulu", "fuula": 241, "qabxii_ijoo": "Waliigalteen liqii qarshii 500 olii hayyama isa kaaniin ala taasifame akka diigamu yoo gaafatamu, maallaqichi faayidaa maatiif ooluu isaa ilaaluun hin barbaachisu.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 68(d), 69(1)(2)"},
+                                {"lakk": 43, "lakk_galmee": "198553", "guyyaa_murtii": "Sadaasa 27, 2014", "falmitoota": "Obbo Eshete Adine fi Adde Asnakech Lewte", "fuula": 249, "qabxii_ijoo": "Guyyaan gaa'elaa waraqaa ragaa gaa'elaa fi galmee kabajaa irratti yoo wal-faallesse akkaataa itti murtaa'u.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 28, 30(c), 94"},
+                                {"lakk": 44, "lakk_galmee": "205579", "guyyaa_murtii": "Muddee 25, 2014", "falmitoota": "Obbo Fikadu Gebre fi Adde Emebet Hailu", "fuula": 253, "qabxii_ijoo": "Abbaan manaa fi niitiin yeroo dheeraaf adda bahanii jiraachuun qofti murtii mana murtiitiin ala gaa'ela hin diigu.", "seera_caqasame": "Seera Maatii Labsii 213/92 Kwt 75 fi Murtii Mana Maree Federeeshinii"},
+                                {"lakk": 45, "lakk_galmee": "205500", "guyyaa_murtii": "Amajjii 24, 2014", "falmitoota": "Adde Aselefech Zenebe fi Obbo Ketsela Abebe", "fuula": 256, "qabxii_ijoo": "Waliigalteen qoodinsa qabeenyaa kan waliinii kan dhuunfaa taasisu fi kan dhuunfaa kan waliinii taasisu seera qabeessa miti.", "seera_caqasame": "Seera Maatii Amaaraa Labsii 79/95 Kwt 97(1), 101"},
+                                {"lakk": 46, "lakk_galmee": "190729", "guyyaa_murtii": "Guraandhala 24, 2013", "falmitoota": "Obbo Ayalneh G/Mariam fi Adde Kibnesh Goshu fa'a (namoota 2)", "fuula": 260, "qabxii_ijoo": "Daangaan yeroo waggaa 2 waliigaltee waliinii diiguuf jiru kan lakkaa'amu guyyaa inni/isheen waliigalticha beekte irraa eegaleeti.", "seera_caqasame": "SHH Kwt 1723, 2878 fi Seera Maatii Kwt 69"},
+                                {"lakk": 47, "lakk_galmee": "203209", "guyyaa_murtii": "Onkoloolessa 02, 2014", "falmitoota": "Obbo Sintayehu Abate fi Adde Tadifalech Gelaye", "fuula": 266, "qabxii_ijoo": "Qabeenya waliinii qooduu keessatti dursa akaakuudhaan (in kind) qooduun kennamuu qaba; yoo hin danda'amne maallaqaan wal-kaffaluu ykn caalbaasiin gurguruun ta'a.", "seera_caqasame": "Seera Maatii Amaaraa Labsii 79/95 Kwt 102(1)(2)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "6. Aangoo Abbaa Seerummaa (Jurisdiction)",
+                            "baayina": 2,
+                            "murtiilee": [
+                                {"lakk": 48, "lakk_galmee": "204107", "guyyaa_murtii": "Onkoloolessa 30, 2014", "falmitoota": "Bizuneh Bille General Contractor fi CRCC Gambella Abobo Punido Road Project", "fuula": 272, "qabxii_ijoo": "Naannoo Manni Murtii Olaanaa Federaalaa keessatti hundaa'e keessatti Manni Murtii Waliigalaa Naannoo bakka bu'insaan dhimmoota Federaalaa ilaaluuf aangoo hin qabu.", "seera_caqasame": "Heera Kwt 78(2), 80(2)(4) fi Labsii 322/95 Kwt 2"},
+                                {"lakk": 49, "lakk_galmee": "220566", "guyyaa_murtii": "Bitootessa 26, 2015", "falmitoota": "Haaji Mohamed Ismail fi Biiroo Misoomaa fi Manajimentii Bulchiinsa Dirree Dawaa", "fuula": 276, "qabxii_ijoo": "Waliigalteen liizii lafa magaalaa waliigaltee bulchiinsaa waan hin taaneef falmii liizii irratti aangoo kan qabu Manneen Murtii Federaalaati malee mana murtii bulchiinsa magaalaa miti (Galmee 54697 ni jijjiire).", "seera_caqasame": "Heera Kwt 37(1), 79(1), SHH Kwt 3132 fi Labsii 1234/2013"}
+                            ]
+                        },
+                        {
+                            "kutaa": "7. Daldalaa fi Inshuraansii (Commercial & Insurance)",
+                            "baayina": 4,
+                            "murtiilee": [
+                                {"lakk": 50, "lakk_galmee": "216384", "guyyaa_murtii": "Caamsaa 23, 2014", "falmitoota": "Obbo Solomon Eshetu fa'a (namoota 3) fi Waldaa Shaarikaa Sa'ada Getu fi Hiriyoota Isaanii", "fuula": 285, "qabxii_ijoo": "Waldaa daldalaa keessatti badii xiqqaaf tarkaanfii isa dhumaa kan ta'e miseensummaa irraa gaggeessuu fudhachuun seera daldalaatiin aladha.", "seera_caqasame": "Seera Daldalaa"},
+                                {"lakk": 51, "lakk_galmee": "194796", "guyyaa_murtii": "Onkoloolessa 30, 2014", "falmitoota": "Dhaabbata Inshuraansii Nib S.C fi Obbo G/Silassie Beyene", "fuula": 290, "qabxii_ijoo": "Konkolaataa qaraxa malee galeef dhaabbanni inshuraansii qaraxaa fi taaksii mootummaaf yoo kaffale, qaamni balaa geessise maallaqicha bakka buusuuf dirqama qaba.", "seera_caqasame": "Labsii Gumurukaa 859/2006 Kwt 129, 130(3)"},
+                                {"lakk": 52, "lakk_galmee": "203888", "guyyaa_murtii": "Guraandhala 29, 2014", "falmitoota": "Dhaabbata Medin Itoophiyaa fi Kalkidan Tesfaye fa'a (namoota 2)", "fuula": 296, "qabxii_ijoo": "Daangaan itti gaafatamummaa inshuraansii qaama 3ffaa (Qarshii 100,000) balaa tokko keessatti qabeenya miidhame hundaaf walitti qabaatti malee abbaa qabeenyaa tokkoon tokkoon miti.", "seera_caqasame": "Labsii Inshuraansii Qaama 3ffaa 799/2005 Kwt 16(1)(b)"},
+                                {"lakk": 53, "lakk_galmee": "124957", "guyyaa_murtii": "Ebla 26, 2009", "falmitoota": "Dhaabbata Inshuraansii Anbassaa S.C fi Obbo Mebratu Fentahun fa'a (namoota 2)", "fuula": 300, "qabxii_ijoo": "Dhaabbanni inshuraansii kaffaltii maamila isaaf raawwateen bakka maamila isaa bu'ee (subrogation) qaama balaa geessise himachuu fi falmiitti galchuu ni danda'a.", "seera_caqasame": "Seera Daldalaa Kwt 683(1) fi SDFHH Kwt 43(1)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "8. Raawwii Murtii (Execution)",
+                            "baayina": 7,
+                            "murtiilee": [
+                                {"lakk": 54, "lakk_galmee": "199094", "guyyaa_murtii": "Onkoloolessa 29, 2014", "falmitoota": "Obbo Mengistu Yeshitila fi B&Y Poultry Farm PLC", "fuula": 305, "qabxii_ijoo": "Waliigalteen araaraa mana murtiitiin mirkanaa'e akka murtiitti lakkaa'amee sirna raawwiitiin raawwatama malee akka waliigalteeti hin ilaalamu; kaffaltii VAT bitaan kaffala.", "seera_caqasame": "SDFHH Kwt 277(2), 378"},
+                                {"lakk": 55, "lakk_galmee": "199836", "guyyaa_murtii": "Onkoloolessa 05, 2014", "falmitoota": "Obbo Tsegaye Alemu fi Obbo Yasin Nuru", "fuula": 311, "qabxii_ijoo": "Dhaddachi raawwii murtii kenname hojiirra oolchuu qaba malee dhimma falmiin irratti hin taasifamne irratti ajaja haaraa hin kennu.", "seera_caqasame": "SDFHH Kwt 378, 392(1)"},
+                                {"lakk": 56, "lakk_galmee": "200228", "guyyaa_murtii": "Onkoloolessa 03, 2014", "falmitoota": "Adde Ageritu Asnake fi Sheek Umar Mohamed", "fuula": 316, "qabxii_ijoo": "Murtii araaraatiin dirqamni raawwii abbaa idaa irratti kufa malee qaama 3ffaa dhimma kanaan wal hin qabanne irratti hin kufu.", "seera_caqasame": "SDFHH Kwt 378, 392(1)"},
+                                {"lakk": 57, "lakk_galmee": "200919", "guyyaa_murtii": "Onkoloolessa 01, 2014", "falmitoota": "Obbo Bekele Dirribsa fi Obbo Yemikir Berihun", "fuula": 321, "qabxii_ijoo": "Dhaddachi raawwii qabiyyee murtii jijjiiruu ykn waan hin murtoofne raawwachiisuu hin danda'u.", "seera_caqasame": "SDFHH Kwt 378"},
+                                {"lakk": 58, "lakk_galmee": "206151", "guyyaa_murtii": "Muddee 25, 2014", "falmitoota": "Obbo Abubeker Ali fi Obbo Tesfaye Endris fa'a (namoota 2)", "fuula": 325, "qabxii_ijoo": "Idaa kaffaluun caalbaasii dhaabsisuu (Kwt 439) fi gocha seeraan alaan caalbaasii haqsiisuu (Kwt 430) gaaffii adda addaa waan ta'aniif irra-deebii jedhamanii kufaa hin ta'an.", "seera_caqasame": "SDFHH Kwt 430(1)(3), 439"},
+                                {"lakk": 59, "lakk_galmee": "215049", "guyyaa_murtii": "Muddee 25, 2014", "falmitoota": "Adde Marta Dere fi Obbo Eyasu Tsegaye", "fuula": 329, "qabxii_ijoo": "Qabxiiwwan murtii jalqabaa irratti ka'uu qaban osoo hin diigamin galmee raawwii irratti kaasuun hin danda'amu.", "seera_caqasame": "SDFHH Kwt 372, 378, 392(1)"},
+                                {"lakk": 60, "lakk_galmee": "174573", "guyyaa_murtii": "Muddee 24, 2012", "falmitoota": "Adde Meaza Abate fa'a (namoota 2) fi Adde Tirualem Reta fa'a (namoota 4)", "fuula": 333, "qabxii_ijoo": "Mormiin raawwii irratti dhiyaatu murtii ijoo dubbii irratti (Kwt 358) ykn qabeenya kabajame irratti (Kwt 418) ta'uun adda bahee ilaalamuu qaba.", "seera_caqasame": "SDFHH Kwt 358, 418"}
+                            ]
+                        },
+                        {
+                            "kutaa": "9. Seera Yakkaa (Criminal Law)",
+                            "baayina": 5,
+                            "murtiilee": [
+                                {"lakk": 61, "lakk_galmee": "203746", "guyyaa_murtii": "Fulbaana 27, 2014", "falmitoota": "Tariku Kedo Keri fi Abbaa Alangaa Waliigalaa Federaalaa", "fuula": 338, "qabxii_ijoo": "Gocha wal-dhabdee (affray) tokko keessatti namni yoo du'e, himannaan ajjeechaa himannaa wal-dhabdee keessatti hammatama malee yakka wal-irra bu'aa (concurrent) hin ta'u.", "seera_caqasame": "Seera Yakkaa Kwt 60(a)(b), 539(1)(a), 577(3)"},
+                                {"lakk": 62, "lakk_galmee": "211167", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "Abbaa Alangaa Waliigalaa Naannoo Amaaraa fi Obbo Addis Alemu", "fuula": 346, "qabxii_ijoo": "Qindeessaan adeemsa hojii hordoffii gahaa taasisuu dhabuun Kwt 420(2) tiin gaafatama malee labsii malaammaltummaa 881/2007 Kwt 13(2) tiin himatamuu hin qabu.", "seera_caqasame": "Seera Yakkaa Kwt 420(2) fi Labsii 881/2007 Kwt 13(2)"},
+                                {"lakk": 63, "lakk_galmee": "202508", "guyyaa_murtii": "Amajjii 27, 2014", "falmitoota": "Obbo Feleke Tadesse Zenebe fi Abbaa Alangaa Waliigalaa Federaalaa", "fuula": 353, "qabxii_ijoo": "Himannaan yakkaa firii dubbii bu'uuraa (material fact) fi yaada faayidaa hin malle argachuu/miidhaa geessisuu sirriitti ibsuu baannaan himatamaan akka of irraa ittisu ajajuun hin danda'amu.", "seera_caqasame": "Seera Yakkaa Kwt 407(1)(a)(2), 411(1)(c)(2)"},
+                                {"lakk": 64, "lakk_galmee": "208890", "guyyaa_murtii": "Muddee 26, 2014", "falmitoota": "Yonatan Gonte Walko fi Abbaa Alangaa Waliigalaa Federaalaa", "fuula": 361, "qabxii_ijoo": "Namoota biroo waliin yakka saamichaa raawwachuun qofti miseensa garee saamtotaa ykn meeshaa du'a geessisuun raawwatamuu isaa osoo hin mirkanaa'in saamicha cimaa (Kwt 671) hin ta'u.", "seera_caqasame": "Seera Yakkaa Kwt 670, 671(1)(b)(c)"},
+                                {"lakk": 65, "lakk_galmee": "218957", "guyyaa_murtii": "Bitootessa 21, 2014", "falmitoota": "Dabere Hotel PLC fa'a fi Abbaa Alangaa Waliigalaa Federaalaa", "fuula": 364, "qabxii_ijoo": "Sababa seera keessatti taa'een (Kwt 194) ala callisanii adabbii hin daangessu (probation hin kennu) jechuun sirrii miti.", "seera_caqasame": "Seera Yakkaa Kwt 192, 194"}
+                            ]
+                        },
+                        {
+                            "kutaa": "10. Hojjetaa fi Hojjechiisaa (Labour Law)",
+                            "baayina": 6,
+                            "murtiilee": [
+                                {"lakk": 66, "lakk_galmee": "201933", "guyyaa_murtii": "Onkoloolessa 04, 2014", "falmitoota": "Giddugala Biqiltootaa Gullallee fa'a fi Obbo Tesfaye G/Tsadik", "fuula": 370, "qabxii_ijoo": "Hojjetaan mootummaa sababa yakkaan shakkamee hidhameef hojii irraa hafe mindaan hin kaffalamuuf.", "seera_caqasame": "Labsii Hojjettoota Mootummaa 1064/2010 Kwt 36"},
+                                {"lakk": 67, "lakk_galmee": "205420", "guyyaa_murtii": "Onkoloolessa 05, 2014", "falmitoota": "Garamba Bottling PLC fi Obbo Nigussie Fasil", "fuula": 375, "qabxii_ijoo": "Hojjetaan waliigalteen hojii seeraan ala addaan cite jedhu gocha hojjechiisaa mirkaneessuu qaba.", "seera_caqasame": "Labsii Hojjetaa fi Hojjechiisaa 1156/2011 Kwt 12(1-3), 32(1)(d)(2)"},
+                                {"lakk": 68, "lakk_galmee": "209939", "guyyaa_murtii": "Muddee 26, 2014", "falmitoota": "East West Ethio Transport PLC fi Obbo Yebega Eshet Woldetsadik", "fuula": 379, "qabxii_ijoo": "Hojjetaan waraqaa ragaa yaalaa (sick leave) osoo hin dhiyeessin fedhii isaatiin hojii irraa yoo hafe sababa gahaa malee hafuu waan ta'eef hojii irraa gaggeeffamuu danda'a.", "seera_caqasame": "Labsii 1156/2011 Kwt 27(1)(b)"},
+                                {"lakk": 69, "lakk_galmee": "206283", "guyyaa_murtii": "Onkoloolessa 01, 2014", "falmitoota": "Obbo Getachew Hailu fi Dhaabbata Geejjiba Galaanaa fi Loojistiksii Itoophiyaa", "fuula": 383, "qabxii_ijoo": "Miidhaa qabeenya dhaabbataa irratti gaheef mindaa keessaa 1/3ffaa kan muramu hanga waliigaltee gamtaatti taa'e qofa; isaa oliif mana murtiitti himachuun barbaachisaadha.", "seera_caqasame": "Waliigaltee Gamtaa fi Seera Hojjetaa"},
+                                {"lakk": 70, "lakk_galmee": "212603", "guyyaa_murtii": "Waxabajjii 02, 2014", "falmitoota": "Daandii Qilleensaa Itoophiyaa fi Obbo Tekeste Kasse", "fuula": 389, "qabxii_ijoo": "Bakka bu'aan hojjettootaa miidiyaa fayyadamee sarbama mirgaa miseensotaa ibsuun badii cimaa hojii irraa gaggeessisu hin jedhamu.", "seera_caqasame": "Labsii 1156/2011 Kwt 27(1)(h)"},
+                                {"lakk": 71, "lakk_galmee": "213472", "guyyaa_murtii": "Ebla 28, 2014", "falmitoota": "Garee Daandii Qilleensaa Itoophiyaa fi Obbo Markos Yesuwork", "fuula": 395, "qabxii_ijoo": "Hoggansi waldaa hojjettootaa ibsa miidiyaa kenneef bakka bu'oonni waldaa osoo hin argamin koree naamusaan gaggeessuun seeraan aladha; gara hojiitti deebi'uu qaba.", "seera_caqasame": "Labsii 1156/2011 Kwt 27(1)(h), 43(1)(2)(3)"}
+                            ]
+                        },
+                        {
+                            "kutaa": "11. Itti Gaafatamummaa Waliigalteen Alaa (Extra-Contractual Liability)",
+                            "baayina": 1,
+                            "murtiilee": [
+                                {"lakk": 72, "lakk_galmee": "175660", "guyyaa_murtii": "Sadaasa 25, 2012", "falmitoota": "Adde Dinkalem Gizaw fi Adde Meseret Zerfu", "fuula": 404, "qabxii_ijoo": "Namni dirqama seeraa ykn waliigaltee akka hin qabne osoo beekuu maqaa fi lakkoofsa baankii namaa barreessee maallaqa galche fedhii isaatiin waan kaffaleef akka deebi'uuf gaafachuu hin danda'u.", "seera_caqasame": "SHH Kwt 2165"}
+                            ]
+                        },
+                        {
+                            "kutaa": "12. Seera Deemsa Falmii Yakkaa (Criminal Procedure)",
+                            "baayina": 3,
+                            "murtiilee": [
+                                {"lakk": 73, "lakk_galmee": "208644 fi 208645", "guyyaa_murtii": "Onkoloolessa 26, 2014", "falmitoota": "Shiketa Tefera fa'a (namoota 2) fi Abbaa Alangaa Waliigalaa Oromiyaa", "fuula": 408, "qabxii_ijoo": "Abbaan alangaa ragaalee himannaa mirkaneessan filachuuf aangoo qaba; miidhamaan dhuunfaa dhiyaatee ragaa bahuu dhabuun ragaalee biroo hin kufisu.", "seera_caqasame": "SDFY Kwt 133, 134, 137, 141, 149(1) fi Heera Kwt 19(5)"},
+                                {"lakk": 74, "lakk_galmee": "211518", "guyyaa_murtii": "Amajjii 30, 2014", "falmitoota": "Abbaa Alangaa Waliigalaa Federaalaa fi Aster Adush Debele", "fuula": 414, "qabxii_ijoo": "Himatamaan yeroo ragaan abbaa alangaa dhagahamu argamee gaaffii qaxxaamuraa erga gaafatee booda, guyyaa murtii/ajaja (ruling) hafuun isaa manni murtii ajaja kennuu hin dhorku.", "seera_caqasame": "SDFY Kwt 161 fi Heera Kwt 20(4)"},
+                                {"lakk": 75, "lakk_galmee": "231732", "guyyaa_murtii": "Adoolessa 27, 2015", "falmitoota": "Abbaa Alangaa Waliigalaa Federaalaa fi Zenebech Cheru", "fuula": 418, "qabxii_ijoo": "Yakka adabbiin isaa waggaa 12 gadi ta'uu danda'u (akka yaalii ajjeechaa salphaa) irratti himatamaan bakka hin jirretti (in absentia) falmiin gaggeeffamuu hin danda'u.", "seera_caqasame": "SDFY Kwt 161(2)(a) fi Seera Yakkaa Kwt 27(1), 540"}
+                            ]
+                        },
+                        {
+                            "kutaa": "13. Kanneen Biroo (Administrative, Transport, Firearms)",
+                            "baayina": 5,
+                            "murtiilee": [
+                                {"lakk": 76, "lakk_galmee": "217557", "guyyaa_murtii": "Caamsaa 30, 2014", "falmitoota": "Baankii Daashin S.C fi Boordii Herregaa fi Odiitii Itoophiyaa / Baankii Biyyaalessaa", "fuula": 433, "qabxii_ijoo": "Murtii bulchiinsaa irratti iyyannoon irra-deebii (judicial review) dhiyaachuu ni danda'a; adeemsa keessatti SDFHH ni raawwatama.", "seera_caqasame": "Labsii Deemsa Bulchiinsaa 1183/2012 Kwt 48(2), 49(1), 58"},
+                                {"lakk": 77, "lakk_galmee": "204288", "guyyaa_murtii": "Amajjii 24, 2014", "falmitoota": "Dhaabbata Geejjiba Galaanaa fi Loojistiksii Itoophiyaa fi Marvilden Company Ltd", "fuula": 439, "qabxii_ijoo": "Falmii geejjiba waliin makaa (multimodal transport) irratti seera addaa (Labsii 548/99) dhiisanii seera waliigalteen alaatiin ilaaluun hin danda'amu.", "seera_caqasame": "Labsii Geejjiba Waliin Makaa 548/99 Kwt 3(1), 40(1)(2)"},
+                                {"lakk": 78, "lakk_galmee": "220042", "guyyaa_murtii": "Sadaasa 30, 2015", "falmitoota": "Adde Hanna Solomon Zenebe fi Adde Asnakech Wolde G/Mariam fa'a", "fuula": 444, "qabxii_ijoo": "Murtii bulchiinsaa (kaartaa haquu) irratti qaama komii dhagahu keessa darbanii murtii dhumaa osoo hin argatin (exhaustion of remedies) kallattiin mana murtiitti himachuun hin danda'amu.", "seera_caqasame": "Labsii 1183/2012 Kwt 2(3), 43, 44 fi SDFHH Kwt 9(2)"},
+                                {"lakk": 79, "lakk_galmee": "239711 fi 233141", "guyyaa_murtii": "Adoolessa 28, 2015", "falmitoota": "Ministeera Haqaa FDRE fi Obbo Kasahun Gizachew / Obbo Isayas Mekonnen", "fuula": 450, "qabxii_ijoo": "Labsiin meeshaa waraanaa 1177/2012 osoo hin bahin dura namoonni meeshaa qabatanii turan yeroo ce'umsaa (waggaa 1/2) keessatti yakkaan hin gaafataman (Galmeewwan 205727, 205827 ni jijjiire).", "seera_caqasame": "Labsii Meeshaa Waraanaa 1177/2012 Kwt 4, 8(1), 22(2)(3), 23(2)"},
+                                {"lakk": 80, "lakk_galmee": "214219", "guyyaa_murtii": "Bitootessa 29, 2014", "falmitoota": "Mana Murtii Waliigalaa Naannoo Amaaraa / Gumii Bulchiinsa Abbootii Seeraa fi Obbo Abebaw Tadesse", "fuula": 462, "qabxii_ijoo": "Murtiin Gumii Bulchiinsa Abbootii Seeraa kallattiin dhaddacha ijibbaataatti osoo hin taane dura karaa ilaalamuu murtii (judicial review) Mana Murtii Waliigalaatiin ilaalamuu qaba.", "seera_caqasame": "Heera Kwt 37(1), 78(4), 79(1), 80(2) fi Labsii 1234/2013 Kwt 54"}
+                            ]
+                        }
+                    ]
+                },
+
+                get allCases() {
+                    let list = [];
+                    this.data.kutaalee_seeraa.forEach(cat => {
+                        cat.murtiilee.forEach(c => {
+                            list.push({
+                                category: cat.kutaa,
+                                case: c
+                            });
+                        });
+                    });
+                    return list;
+                },
+
+                get filteredCases() {
+                    return this.allCases.filter(item => {
+                        const matchesCategory = this.selectedCategory === '' || item.category === this.selectedCategory;
+                        const q = this.searchQuery.toLowerCase().trim();
+                        const matchesSearch = q === '' || 
+                            item.case.lakk_galmee.toLowerCase().includes(q) ||
+                            item.case.falmitoota.toLowerCase().includes(q) ||
+                            item.case.qabxii_ijoo.toLowerCase().includes(q) ||
+                            item.case.seera_caqasame.toLowerCase().includes(q);
+                        return matchesCategory && matchesSearch;
+                    });
+                },
+
+                get totalFilteredCount() {
+                    return this.filteredCases.length;
+                },
+
+                isExpanded(lakkGalmee) {
+                    return this.expandedCases.includes(lakkGalmee);
+                },
+
+                toggleExpand(lakkGalmee) {
+                    if (this.isExpanded(lakkGalmee)) {
+                        this.expandedCases = this.expandedCases.filter(id => id !== lakkGalmee);
+                    } else {
+                        this.expandedCases.push(lakkGalmee);
+                    }
+                },
+
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.selectedCategory = '';
+                },
+
+                copyToClipboard(c) {
+                    const text = `Galmee Lakk: ${c.lakk_galmee}\nGuyyaa: ${c.guyyaa_murtii}\nFalmitoota: ${c.falmitoota}\nFuula: ${c.fuula}\nQabxii Ijoo: ${c.qabxii_ijoo}\nSeera Caqasame: ${c.seera_caqasame}`;
+                    navigator.clipboard.writeText(text).then(() => {
+                        alert('Qabiyyee murtichaa koppii ta'eera!');
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>

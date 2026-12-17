@@ -84,7 +84,7 @@
     <meta name="apple-mobile-web-app-title" content="SeeraAI" />
     <meta name="author" content="Ayele Be Dha" />
 
-    <link rel="icon" type="image/jpeg" href="/Mmurtii/assets/seeraai_gadaa_logo_1795512524893-DVF7pz5E.jpg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/Mmurtii/pwa-192x192.png" />
     <link rel="apple-touch-icon" href="/Mmurtii/apple-touch-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,21 +95,20 @@
     <noscript>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
     </noscript>
-    <script type="module" crossorigin src="/Mmurtii/assets/index-BpRLsi5O.js"></script>
+    <script type="module" crossorigin src="/Mmurtii/assets/index-ByQG1hLS.js"></script>
     <link rel="modulepreload" crossorigin href="/Mmurtii/assets/rolldown-runtime-BCiCTKAo.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/jsx-runtime-BjLx7v8f.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/createLucideIcon-DfdKfK8T.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/index.esm-m61qdRB1.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/firebase-CQKDrYRe.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/preload-helper-D9kvh89N.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/ownerAuth-5aDLTnI3.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/vendor-react-DOTs67xf.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/createLucideIcon-KhutRKF1.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/vendor-firebase-79rw-jpB.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/firebase-DIF0TJBv.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/vendor-exports-CZQyLvLt.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/ownerAuth-LRlswEZE.js">
     <link rel="modulepreload" crossorigin href="/Mmurtii/assets/indexedDb-LfVaHqp9.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/storage-CAWXbkxH.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/syncStatusService-Sza0fQWF.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/storage-lVEFrGGb.js">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/syncStatusService-BB5_Q3Mh.js">
     <link rel="modulepreload" crossorigin href="/Mmurtii/assets/syncLogService-uVC9tYOe.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/courtInstitutionService-DW5kZSm4.js">
-    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/telegramMasterArchive-DVp_srwi.js">
-    <link rel="stylesheet" crossorigin href="/Mmurtii/assets/index-DSwFBlLE.css">
+    <link rel="modulepreload" crossorigin href="/Mmurtii/assets/courtInstitutionService-di2-U1Br.js">
+    <link rel="stylesheet" crossorigin href="/Mmurtii/assets/index-B9FRDv4H.css">
   <link rel="manifest" href="/Mmurtii/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/Mmurtii/registerSW.js"></script></head>
   <body class="bg-slate-950 text-slate-100 antialiased font-sans selection:bg-amber-500/30 selection:text-amber-200">
     <div id="root">
@@ -194,21 +193,25 @@
           "🌐 Initializing legal research workspace and offline session checks"
         ];
         var hlIdx = 0;
-        var subtextEl = document.getElementById('seera-loading-subtext');
-        if (subtextEl) {
-          setInterval(function() {
-            hlIdx = (hlIdx + 1) % groundingHeadlines.length;
-            subtextEl.style.opacity = '0';
-            setTimeout(function() {
-              subtextEl.textContent = groundingHeadlines[hlIdx];
-              subtextEl.style.opacity = '1';
-              subtextEl.style.transition = 'opacity 0.4s ease-in-out';
-            }, 200);
-          }, 3200);
-        }
+        var tickerId = setInterval(function() {
+          var subtextEl = document.getElementById('seera-loading-subtext');
+          if (!subtextEl) {
+            clearInterval(tickerId);
+            return;
+          }
+          hlIdx = (hlIdx + 1) % groundingHeadlines.length;
+          subtextEl.style.opacity = '0';
+          setTimeout(function() {
+            var currentEl = document.getElementById('seera-loading-subtext');
+            if (!currentEl) return;
+            currentEl.textContent = groundingHeadlines[hlIdx];
+            currentEl.style.opacity = '1';
+            currentEl.style.transition = 'opacity 0.4s ease-in-out';
+          }, 200);
+        }, 3200);
 
         // Fast launch timer: If React hasn't unmounted skeleton in 3.5s, reveal instant action
-        var fallbackTimer = setTimeout(function() {
+        setTimeout(function() {
           var fallbackDiv = document.getElementById('seera-fallback-actions');
           var subtext = document.getElementById('seera-loading-subtext');
           if (fallbackDiv && document.getElementById('root') && document.getElementById('seera-force-open-btn')) {

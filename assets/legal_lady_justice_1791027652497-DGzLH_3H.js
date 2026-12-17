@@ -1,0 +1,1 @@
+var e=`/Mmurtii/assets/legal_lady_justice_1791027652497-Cykt_utd.jpg`;export{e as default};
