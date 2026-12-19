@@ -850,26 +850,41 @@ function extractArticleTokensFromProvisions(provisions: string[]): string[] {
  */
 export function getAllStatutoryInterpretations(precedents?: CassationPrecedent[]): BindingStatutoryInterpretation[] {
   const sourceData = precedents || CASSATION_PRECEDENTS_DATA;
-  const existingFileNumbers = new Set(
-    BINDING_STATUTORY_INTERPRETATIONS_DB.map((item) =>
-      item.fileNumber.replace(/\D/g, '')
-    )
-  );
+  const existingKeys = new Set<string>();
+  const curatedNoVolKeys = new Set<string>();
+  for (const item of BINDING_STATUTORY_INTERPRETATIONS_DB) {
+    const jur = item.courtJurisdiction === 'oromia' ? 'or' : 'fed';
+    const vol = Number(item.volume) || 0;
+    const digits = item.fileNumber.replace(/\D/g, '');
+    if (!digits) continue;
+    existingKeys.add(`${jur}_${vol}_${digits}`);
+    if (vol === 0) curatedNoVolKeys.add(`${jur}_${digits}`);
+  }
 
   const adaptedFromPrecedents: BindingStatutoryInterpretation[] = [];
 
   for (const p of sourceData) {
     const rawNumber = p.fileNumber.replace(/\D/g, '');
-    if (!existingFileNumbers.has(rawNumber) && p.statutoryProvisions && p.statutoryProvisions.length > 0) {
-      existingFileNumbers.add(rawNumber);
+    const isOromia =
+      p.courtJurisdiction === 'oromia' ||
+      p.id.startsWith('oromia_') ||
+      p.id.startsWith('mmwo_');
+    const jur = isOromia ? 'or' : 'fed';
+    const vol = Number(p.volume) || 0;
+    const compKey = `${jur}_${vol}_${rawNumber}`;
+    if (
+      rawNumber &&
+      p.statutoryProvisions &&
+      p.statutoryProvisions.length > 0 &&
+      !existingKeys.has(compKey) &&
+      !(vol === 0 && existingKeys.has(`${jur}_0_${rawNumber}`)) &&
+      !curatedNoVolKeys.has(`${jur}_${rawNumber}`)
+    ) {
+      existingKeys.add(compKey);
 
       const mainProvision = p.statutoryProvisions.join('; ');
-      const isOromia =
-        p.courtJurisdiction === 'oromia' ||
-        p.id.startsWith('oromia_') ||
-        p.id.startsWith('mmwo_');
       adaptedFromPrecedents.push({
-        id: `stat_interp_cass_${p.fileNumber}`,
+        id: `stat_interp_cass_${jur}_v${vol}_${rawNumber}`,
         fileNumber: `Galmee Lakk. ${p.fileNumber}`,
         volume: p.volume,
         courtJurisdiction: isOromia ? 'oromia' : 'federal',

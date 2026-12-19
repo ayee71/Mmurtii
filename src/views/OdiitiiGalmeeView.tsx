@@ -61,6 +61,7 @@ import {
   inferCourtLevelForForm,
   loadAuditRegistry,
   medianScore,
+  parseStructuredPagesFromText,
   runOfflineEvidenceScan,
   saveAuditRegistry,
   todayAuditIsoDate,
@@ -98,6 +99,8 @@ interface UploadedAuditFile {
   sizeBytes: number;
   extractedText?: string;
   extractionMethod?: string;
+  pageCount?: number;
+  warning?: string;
 }
 
 interface BatchQueueItem {
@@ -414,8 +417,15 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [caseText]);
 
-  // ---- Upload & Extraction (Replaces dead RAR loader & fragile client-only PDF scripts) ----
-  const ingestSingleFile = async (file: File): Promise<{ addedText: string; uploadEntry: UploadedAuditFile }> => {
+  // ---- Upload & Extraction (Local offline PDF.js/DOCX/TXT first, server OCR fallback for scans) ----
+  const ingestSingleFile = async (
+    file: File
+  ): Promise<{
+    addedText: string;
+    uploadEntry: UploadedAuditFile;
+    extractedPages: PageTextEntry[];
+    warning?: string;
+  }> => {
     if (file.size > MAX_SINGLE_FILE_BYTES) {
       throw new Error(`Faayilli "${file.name}" garmalee guddaa dha (>120 MB).`);
     }
@@ -442,6 +452,20 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
       throw new Error(extracted.error);
     }
 
+    const warning =
+      !extracted.text
+        ? extracted.error ||
+          (isPdf
+            ? `PDF «${file.name}» keessaa barruun kallattiin hin argamne (suuraa iskaanii ta’uu danda’a).`
+            : undefined)
+        : undefined;
+
+    const extractedPages: PageTextEntry[] = extracted.pages?.length
+      ? extracted.pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text }))
+      : extracted.text
+        ? parseStructuredPagesFromText(extracted.text)
+        : [];
+
     const uploadEntry: UploadedAuditFile = {
       id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name: file.name,
@@ -451,6 +475,8 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
       sizeBytes: file.size,
       extractedText: extracted.text || '',
       extractionMethod: extracted.extractionMethod,
+      ...(extracted.pageCount ? { pageCount: extracted.pageCount } : {}),
+      ...(warning ? { warning } : {}),
     };
 
     const inferredCaseNo = extractCaseNoFromFilename(file.name);
@@ -461,6 +487,8 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
     return {
       addedText: extracted.text ? `=== FAAYILA: ${file.name} ===\n${extracted.text}` : '',
       uploadEntry,
+      extractedPages,
+      warning,
     };
   };
 
@@ -469,15 +497,25 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
     if (!incoming.length) return;
     setUploadingFiles(true);
     let loadedCount = 0;
+    let extractedTextFileCount = 0;
     const newEntries: UploadedAuditFile[] = [];
     const appendedChunks: string[] = [];
+    const appendedPages: PageTextEntry[] = [];
+    const warnings: string[] = [];
 
     try {
       for (const file of incoming) {
         try {
-          const { addedText, uploadEntry } = await ingestSingleFile(file);
+          const { addedText, uploadEntry, extractedPages, warning } = await ingestSingleFile(file);
           newEntries.push(uploadEntry);
-          if (addedText) appendedChunks.push(addedText);
+          if (addedText) {
+            appendedChunks.push(addedText);
+            extractedTextFileCount++;
+          }
+          if (extractedPages.length) {
+            appendedPages.push(...extractedPages);
+          }
+          if (warning) warnings.push(warning);
           loadedCount++;
         } catch (err: any) {
           notify(`${file.name}: ${err?.message || 'Dubbisuun hin milkoofne'}`, 'err');
@@ -494,7 +532,26 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
       if (appendedChunks.length) {
         setCaseText((prev) => `${prev ? `${prev}\n\n` : ''}${appendedChunks.join('\n\n')}`);
       }
-      if (loadedCount > 0) {
+      if (appendedPages.length) {
+        setPagesData((prev) => {
+          const baseOffset = prev.reduce((mx, p) => Math.max(mx, p.pageNumber), 0);
+          return [
+            ...prev,
+            ...appendedPages.map((p, idx) => ({
+              ...p,
+              pageNumber: baseOffset > 0 ? baseOffset + idx + 1 : p.pageNumber,
+            })),
+          ];
+        });
+      }
+      if (warnings.length > 0 && extractedTextFileCount === 0) {
+        notify(warnings[0], 'warn');
+      } else if (warnings.length > 0) {
+        notify(
+          `Faayiloonni ${extractedTextFileCount} dubbifamaniiru; ${warnings.length} garuu barruu iskaanii hin baasne.`,
+          'warn'
+        );
+      } else if (loadedCount > 0) {
         notify(`Faayiloonni ${loadedCount} milkaa’inaan fe’amaniiru.`, 'ok');
       }
     } finally {
@@ -507,6 +564,7 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
       if (u.blobUrl) URL.revokeObjectURL(u.blobUrl);
     });
     setUploads([]);
+    setPagesData([]);
     setSelectedUploadId(null);
     setViewerOpen(false);
   };
@@ -1822,6 +1880,16 @@ export const OdiitiiGalmeeView: React.FC<OdiitiiGalmeeViewProps> = ({
                           <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         )}
                         <span className="truncate">{u.name}</span>
+                        {u.pageCount ? (
+                          <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
+                            ({u.pageCount} f.)
+                          </span>
+                        ) : null}
+                        {u.warning && !u.extractedText ? (
+                          <span className="text-[11px] text-amber-400 shrink-0">
+                            · Barruu hin qabu
+                          </span>
+                        ) : null}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {u.mime.startsWith('image/') && (

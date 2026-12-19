@@ -610,33 +610,33 @@ export const OROMIA_AND_FEDERAL_LEGISLATION_DB: LegalEnactment[] = [
     yearGC: 2026,
     category: 'criminal',
     summary: {
-      om: 'Seerri haaraan deemsa falmii yakkaa fi sirna ragaa Nagaarit Gazeta irratti bahe.',
-      am: 'በነጋሪት ጋዜጣ የታተመው አዲሱ የወንጀለኛ መቅጫ ሥነ-ሥርዓትና ማስረጃ ሕግ።',
-      en: 'New criminal procedure and evidence legislation published in Nagarit Gazeta.',
+      om: 'Labsii Seera Adeemsa Yakkaa fi Seera Ragaa Fooyya\'ee Bahe Lakk. 1410/2018 A.L.I. (Sene 17, 2018 / June 24, 2026 G.C. mallattaa\'e). Qabiyyeen keessatti galmaa\'e madda lama irraa walitti qabame: (1) Barreeffama Afaan Amaaraa baafame (fuula faayilii 452, kitaabota 10, Keewwata 1–424 + Gabatee Aangoo Mana Murtii fuula 339–421; dogoggora qophii qubee durii / legacy font-encoding qabaachuu danda\'a), fi (2) Hiika Afaan Oromoo hin mirkanoofne (MMWO, Eebla 2018 A.L.I., kitaabota 9, Keewwata 1–434, gabatee malee). [Akeekkachiisa: Guyyaan hojii irra oolmaa Federal Negarit Gazeta irratti maxxanfamee booda guyyaa 180 yoo ta\'u, lakkoofsa fooyya\'iinsa/maxxansa Nagaarit Gaazexaa isaa sirrii irraa mirkaneessi.]',
+      am: 'የተሻሻለው የወንጀል ሥነ-ሥርዓትና የማስረጃ ሕግ አዋጅ ቁጥር 1410/2018 ዓ.ም. (ሰኔ 17 ቀን 2018 / June 24, 2026 G.C. የተፈረመ)። የተዘረዘሩት ማጠቃለያዎች ከሁለት ምንጮች የተቀናጁ ናቸው፡ (1) ከአማርኛ ጽሑፍ ማውጣት (452 ፋይል ገጾች፣ 10 መጻሕፍት፣ አንቀጽ 1–424 እና የፍርድ ቤት የወንጀል ስልጣን ሠንጠረዥ ገጽ 339–421፤ የቀድሞ ፊደል ኢንኮዲንግ ስህተቶች ሊኖሩት ይችላል)፣ እና (2) ያልተረጋገጠ የአፋን ኦሮሞ ትርጉም (MMWO, ሚያዝያ 2018፣ 9 መጻሕፍት፣ አንቀጽ 1–434)። [ማስጠንቀቂያ፡ ተፈጻሚነቱ በፌዴራል ነጋሪት ጋዜጣ ከታተመበት ቀን ጀምሮ በ180 ቀናት ሲሆን ትክክለኛውን የነጋሪት ጋዜጣ ዕትም ያረጋግጡ።]',
+      en: 'Revised Criminal Procedure and Evidence Proclamation No. 1410/2018 E.C. (signed Sene 17, 2018 E.C. / June 24, 2026 G.C.). Indexed reference combines two sources: (1) Extracted Amharic text (452 file pages, 10 Books, Arts. 1–424 + Court Criminal Jurisdiction Schedule printed pp. 339–421; legacy font-encoding artifacts possible), and (2) Unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., 9 Books, Arts. 1–434, no Schedule). [Caution: Effective 180 days after publication in the Federal Negarit Gazeta; official Gazeta volume/issue and final text require verification.]',
     },
     fullTextArticles: [
       {
         articleNumber: 'Keewwata 1',
-        title: 'Mata-duree Gabaabaa',
+        title: 'Daangaa hojii irra oolmaa',
         content: {
-          om: 'Labsiin Kun "Seera Adeemsa Falmii Yakkaa fi Seera Ragaa 1410/2018" jedhamee waamamuu ni danda\'a.',
-          am: 'ይህ አዋጅ "የወንጀለኛ መቅጫ ሥነ-ሥርዓትና ማስረጃ ሕግ ቁጥር 1410/2018" ተብሎ ሊጠቀስ ይችላል።',
-          en: 'This Proclamation may be cited as the "Criminal Procedure and Evidence Proclamation No. 1410/2026".',
+          om: 'Seerri kun dhimma Seera Yakkaa FDRE bara 1996 (A.L.I.) / 2004 (A.L.A.) fi seerota yakkaa addaa bu\'uura Keewata 3 Seera Yakkaa irratti hundaa\'uun bahan irratti hojiirra oola. [Cuunfaa hiika Afaan Oromoo hin mirkanoofne — MMWO, Eebla 2018 A.L.I.]',
+          am: 'ይህ ሕግ በ1996 ዓ.ም. በወጣው የኢፌዴሪ የወንጀል ሕግና በወንጀል ሕጉ አንቀጽ 3 መሠረት በሚወጡ ልዩ የወንጀል ሕጎች ላይ ተፈጻሚ ይሆናል። [ያልተረጋገጠ የአፋን ኦሮሞ ትርጉም ማጠቃለያ — MMWO 2018]',
+          en: 'Scope of application: applies to the 1996 E.C. (2004 G.C.) FDRE Criminal Code and special criminal laws enacted pursuant to Article 3 of the Criminal Code. [Summary of unofficial Afaan Oromoo translation — MMWO, Eebla 2018 E.C.; verify against official Negarit Gazeta.]',
         },
       },
       {
         articleNumber: 'Keewwata 3',
         title: 'Kaayyoo',
         content: {
-          om: 'Kaayyoon seera kanaa adeemsa haqaa yakkaa keessatti dhugaa baasuu, itti gaafatamummaa yakkaa mirkaneessuu fi olaantummaa seeraa kabachiisuu dha.',
-          am: 'የዚህ አዋጅ ዓላማ በወንጀል ፍትሕ ሥርዓት ውስጥ እውነትን ማረጋገጥ፣ የወንጀል ተጠያቂነትን ማረጋገጥና የሕግ የበላይነትን ማስከበር ነው።',
-          en: 'The purpose of this proclamation is to establish truth in the criminal justice system, ensure criminal accountability, and uphold the rule of law.',
+          om: 'Kaayyoon seera kanaa: (1) Qorannoo yakkaa, himannaa, adeemsa murtii fi raawwii murtii keessatti mirga namoomaa heera mootummaa keessatti mirkanaa\'e kabajuu fi kabachiisuu; (2) Sirni haqaa yakkaa dhugaa baasuu danda\'u, bu\'a qabeessaa fi haqa qabeessa akka ta\'u taasisuu; fi (3) Sirna haqaa yakkaa keessatti aangoo mootummaa itti fayyadamu daangessuu fi ol\'aantummaa seeraa diriirsuu dha. [Cuunfaa hiika Afaan Oromoo hin mirkanoofne — MMWO, Eebla 2018 A.L.I.]',
+          am: 'የዚህ ሕግ ዓላማ፡ (1) በወንጀል ምርመራ፣ ክስ፣ የፍርድ ሂደትና የፍርድ አፈጻጸም ወቅት ሕገ-መንግሥታዊ የሰብዓዊ መብቶችን ማክበርና ማስከበር፤ (2) እውነትን ማውጣት የሚችል፣ ውጤታማና ፍትሐዊ የወንጀል ፍትሕ ሥርዓት መገንባት፤ (3) በወንጀል ፍትሕ ሥርዓት ውስጥ የመንግሥትን ሥልጣን መገደብና የሕግ የበላይነትን ማስፈን ነው። [ያልተረጋገጠ የአፋን ኦሮሞ ትርጉም ማጠቃለያ — MMWO 2018]',
+          en: 'Purpose: (1) respect and enforce constitutional human rights during criminal investigation, prosecution, trial, and execution; (2) establish a truth-finding, effective, and fair criminal justice system; and (3) limit the exercise of state power in criminal justice and establish the rule of law. [Summary of unofficial Afaan Oromoo translation — MMWO, Eebla 2018 E.C.; verify against official Negarit Gazeta.]',
         },
       },
     ],
     status: 'active',
     lastUpdatedDate: '2026-10-19',
-    tags: ['Federal', 'Criminal Procedure', 'Evidence', 'Nagarit Gazeta', 'Labsii 1410/2018'],
+    tags: ['Federal', 'Criminal Procedure', 'Evidence', 'Labsii 1410/2018', 'Amharic Text Extracted', 'Unofficial Translation'],
   },
   {
     id: 'fed_proc_1324_2024',
@@ -807,12 +807,53 @@ export const OROMIA_AND_FEDERAL_LEGISLATION_DB: LegalEnactment[] = [
   }
 ];
 
-const EXISTING_LEGISLATION_NUMBER_STEMS = new Set(
-  OROMIA_AND_FEDERAL_LEGISLATION_DB.flatMap((entry) => {
-    const matches = entry.number.match(/\d{1,5}\/\d{4}/g) || [];
-    return matches.map((m) => m.split('/')[0]);
-  })
-);
+function parseLegislationYears(entry: {
+  number?: string;
+  yearEC?: number;
+  yearGC?: number;
+}): number[] {
+  const years: number[] = [];
+  if (typeof entry.yearEC === 'number' && entry.yearEC > 0) years.push(entry.yearEC);
+  if (typeof entry.yearGC === 'number' && entry.yearGC > 0) years.push(entry.yearGC);
+  if (entry.number) {
+    const matches = entry.number.match(/\d{1,5}\/(\d{4})/g) || [];
+    for (const m of matches) {
+      const yr = Number(m.split('/')[1]);
+      if (yr > 1900 && yr < 2100 && !years.includes(yr)) years.push(yr);
+    }
+  }
+  return years;
+}
+
+function isDuplicateLegislation(
+  existing: LegalEnactment,
+  inst: FederalReferenceInstrument
+): boolean {
+  if (existing.id === inst.id) return true;
+  if (existing.jurisdiction !== inst.jurisdiction) return false;
+  const matches = existing.number.match(/\d{1,5}\/\d{4}/g) || [];
+  if ((matches as string[]).includes(inst.canonicalNumber as string)) return true;
+  const instStem = inst.canonicalNumber.split('/')[0];
+  const sameStemMatches = matches.filter((m) => m.split('/')[0] === instStem);
+  if (sameStemMatches.length === 0) return false;
+  const existingYears = parseLegislationYears({
+    number: sameStemMatches.join(' '),
+    yearEC: existing.yearEC,
+    yearGC: existing.yearGC,
+  });
+  const instYears = parseLegislationYears({
+    number: inst.canonicalNumber,
+    yearEC: inst.yearEC,
+    yearGC: inst.yearGC,
+  });
+  const diffs: number[] = [];
+  for (const ey of existingYears) {
+    for (const iy of instYears) {
+      diffs.push(Math.abs(ey - iy));
+    }
+  }
+  return diffs.length === 0 || diffs.some((d) => d <= 8);
+}
 
 function mapDomainToLegalCategory(domain: FederalDomain): LegalCategory {
   switch (domain) {
@@ -892,9 +933,9 @@ function toLegalEnactment(inst: FederalReferenceInstrument): LegalEnactment {
 }
 
 for (const inst of FEDERAL_REFERENCE_INSTRUMENTS) {
-  const numStem = inst.canonicalNumber.split('/')[0];
-  if (EXISTING_LEGISLATION_NUMBER_STEMS.has(numStem)) continue;
-  if (OROMIA_AND_FEDERAL_LEGISLATION_DB.some((existing) => existing.id === inst.id)) continue;
+  if (OROMIA_AND_FEDERAL_LEGISLATION_DB.some((existing) => isDuplicateLegislation(existing, inst))) {
+    continue;
+  }
   OROMIA_AND_FEDERAL_LEGISLATION_DB.push(toLegalEnactment(inst));
 }
 

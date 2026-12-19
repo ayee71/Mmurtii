@@ -394,6 +394,36 @@ export interface PageTextEntry {
   quotes?: string[];
 }
 
+export function parseStructuredPagesFromText(text: string): PageTextEntry[] {
+  const source = String(text || '').trim();
+  if (!source) return [];
+
+  const markerRegex = /(?:^|\n)(?:\[Page\s+(\d+)\]|===\s*F\.(\d+)(?:\s*\([^)]*\))?\s*===)\s*\n?/gi;
+  const matches = [...source.matchAll(markerRegex)];
+  if (!matches.length) return [];
+
+  const pageMap = new Map<number, string[]>();
+  for (let i = 0; i < matches.length; i += 1) {
+    const m = matches[i];
+    const pageNum = Number(m[1] || m[2]);
+    if (!Number.isInteger(pageNum) || pageNum <= 0) continue;
+    const bodyStart = (m.index ?? 0) + m[0].length;
+    const bodyEnd = i + 1 < matches.length ? (matches[i + 1].index ?? source.length) : source.length;
+    const body = source.slice(bodyStart, bodyEnd).trim();
+    if (!body) continue;
+    const bucket = pageMap.get(pageNum) || [];
+    bucket.push(body);
+    pageMap.set(pageNum, bucket);
+  }
+
+  return Array.from(pageMap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([pageNumber, chunks]) => ({
+      pageNumber,
+      text: chunks.join('\n\n'),
+    }));
+}
+
 export function normalizeEvidenceText(value: string): string {
   return String(value || '')
     .normalize('NFC')

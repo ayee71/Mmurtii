@@ -11,6 +11,10 @@
  */
 
 import { SDFHH_ARTICLES_DATABASE } from '../data/sdfhhCodeDatabase';
+import {
+  SDFY_1410_ARTICLES_DATABASE,
+  SDFY_1410_METADATA,
+} from '../data/sdfy1410TranslationDatabase';
 
 export type ReferenceLanguage = 'om' | 'am' | 'en';
 
@@ -581,9 +585,9 @@ export const FEDERAL_REFERENCE_INSTRUMENTS: FederalReferenceInstrument[] = [
       en: 'Criminal Procedure Code of Ethiopia (Proclamation No. 185/1961)',
     },
     summary: {
-      om: 'Qorannoo poolisii, beellama qorannoo (Art. 59), mirga wabii fi haala itti dhorkamu (Art. 63 & 67), himannaa abbaa alangaa, dhaddachaa fi ol-iyyannoo yakkaa bulcha.',
-      am: 'የፖሊስ ምርመራ፣ የምርመራ ጊዜ ቀጠሮ፣ የዋስትና መብትና መከልከያ ምክንያቶች (አንቀጽ 63 እና 67)፣ የክስ አቀራረብና የይግባኝ ሥነ-ሥርዓትን ይገዛል።',
-      en: 'Governs police investigation, remand (Art. 59), bail eligibility and refusal grounds (Arts. 63 & 67), criminal charges, trial, and appeals.',
+      om: 'Qorannoo poolisii, beellama qorannoo (Art. 59), mirga wabii fi haala itti dhorkamu (Art. 63 & 67), himannaa abbaa alangaa, dhaddachaa fi ol-iyyannoo yakkaa bulcha. [Hubachiisa: Seera Adeemsa Yakkaa 185/1961 (CPC) kun Labsii haaraa 1410/2018 A.L.I. irraa adda; Tumaan Ce\'umsaa fi Seensaa 2(1) Labsii 1410/2018 guyyaa labsichi hojii irra oolu (Gaazeexaa Nagaariitii Federaalaa irratti maxxanfamee guyyaa 180 booda) Seera Adeemsa Yakkaa 1/1954 A.L.I. (1961 A.L.A.) ni haqa; qabiyyeen JLSRI Bitootessa 2009 barruu barnootaa sadarkaa lammaffaa qofa malee seera dirqisiisaa miti.]',
+      am: 'የፖሊስ ምርመራ፣ የምርመራ ጊዜ ቀጠሮ፣ የዋስትና መብትና መከልከያ ምክንያቶች (አንቀጽ 63 እና 67)፣ የክስ አቀራረብና የይግባኝ ሥነ-ሥርዓትን ይገዛል። [ማስታወሻ፡ የ1961 ሥነ-ሥርዓት ሕግ (አዋጅ 185/1961) ከአዲሱ አዋጅ 1410/2018 ዓ.ም. የተለየ ነው፤ የአዋጅ 1410/2018 መግቢያ ድንጋጌ 2(1) አዋጁ በሥራ ላይ ከሚውልበት ቀን (በፌዴራል ነጋሪት ጋዜጣ ከታተመ ከ180 ቀናት በኋላ) ጀምሮ የ1954 ዓ.ም. ሥነ-ሥርዓት ሕግን ይሽራል፤ የJLSRI 2009 ማቴሪያል አስገዳጅ ሕግ ሳይሆን የትምህርት ማጣቀሻ ነው።]',
+      en: 'Governs police investigation, remand (Art. 59), bail eligibility and refusal grounds (Arts. 63 & 67), criminal charges, trial, and appeals. [Provenance note: 1961 CPC (Proc. No. 185/1961) is strictly distinct from Proclamation No. 1410/2018 E.C., whose Introductory Provision 2(1) repeals the 1954 E.C. (1961 G.C.) CPC upon its effective date (180 days after Federal Negarit Gazeta publication); the March 2009 JLSRI Teaching Material is secondary academic commentary, not binding law.]',
     },
     keywords: ['sdfy', 'criminal procedure', 'bail', 'wabii', 'ዋስትና', 'remand', 'beellama qorannoo', '185/1961', '63', '67', '59'],
     verifiedArticles: [
@@ -625,10 +629,10 @@ export const FEDERAL_REFERENCE_INSTRUMENTS: FederalReferenceInstrument[] = [
     id: 'fed_proc_1410_2018',
     instrumentType: 'proclamation',
     jurisdiction: 'federal',
-    canonicalNumber: '1410/2025',
+    canonicalNumber: '1410/2026',
     numberEC: '1410/2018',
-    aliases: ['1410/2018', '1410/2025', '1410', 'Labsii 1410/2018', 'አዋጅ 1410/2018'],
-    yearGC: 2025,
+    aliases: ['1410/2018', '1410/2026', '1410/2025', '1410', 'Labsii 1410/2018', 'አዋጅ 1410/2018'],
+    yearGC: 2026,
     yearEC: 2018,
     domain: 'criminal_procedure',
     status: 'active',
@@ -637,19 +641,58 @@ export const FEDERAL_REFERENCE_INSTRUMENTS: FederalReferenceInstrument[] = [
       am: 'የኢፌዴሪ የሕዝብ ተወካዮች ምክር ቤት',
       en: 'FDRE House of Peoples\' Representatives',
     },
-    officialSource: 'Federal Negarit Gazeta Proclamation No. 1410/2018 E.C.',
+    officialSource: 'Amharic extracted text of Proclamation No. 1410/2018 E.C. (452 file pp., signed Sene 17, 2018 E.C. / June 24, 2026 G.C.; legacy font-encoded text extraction — official Federal Negarit Gazeta volume/issue and 180-day effective date require verification) cross-referenced with unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., no Schedule).',
     title: {
       om: 'Labsii Seera Adeemsa Falmii Yakkaa fi Ragaa FDRE Lakk. 1410/2018',
       am: 'የኢፌዴሪ የወንጀል ሥነ-ሥርዓትና የማስረጃ ሕግ አዋጅ ቁጥር 1410/2018',
       en: 'FDRE Criminal Procedure and Evidence Code Proclamation No. 1410/2018 (E.C.)',
     },
     summary: {
-      om: 'Seera adeemsa falmii yakkaa fi ragaa haarawaa: mirga wabii, ragaa dijitaalaa, qorannoo teeknooloojii, araara yakkaa fi eegumsa ragaalee mirkaneessa.',
-      am: 'አዲሱ የወንጀል ሥነ-ሥርዓትና የማስረጃ አዋጅ፦ የዋስትና፣ የዲጂታል ማስረጃ፣ የምስክር ጥበቃና የድርድር (Plea Bargaining) ሥርዓቶችን ያካተተ።',
-      en: 'Modernized Ethiopian Criminal Procedure and Evidence Code regulating digital evidence, witness protection, bail standards, and plea bargaining.',
+      om: 'Barruu Amaariffaa (452 fuula faayilii, Kitaabota 10, Keewwata 1–424 fi Gabatee Aangoo Mana Murtii fuula 339–421) kan Waxabajjii 24, 2026 / Waxabajjii 17, 2018 A.L.I. mallattaa\'e fi hiika Afaan Oromoo hin mirkanoofne (MMWO, Eebla 2018 A.L.I., Kitaabota 9, Keewwata 1–434, gabatee malee) waliin walitti madaalame. Dhimma seeraa gurguddoo: wabii fi eegumsa maatii, karaalee filannoo fi marii balleessaa, seera ragaa fi ragaa elektirooniksii, ol-iyyannoo (guyyaa 60), ijibbaata (guyyaa 90), dargaggoota, tumsa idil-addunyaa fi dabarsanii kennuu. [Akeekkachiisa: Tumaan hojii irra oolmaa Nagaarit Gaazexaa Federaalaa irratti erga maxxanfamee guyyaa 180 jedha; barruun Amaariffaa kun qubee durii irraa kan baafame waan ta\'eef maxxansa Nagaarit Gaazexaa isa sirriin mirkaneessi.]',
+      am: 'ከአማርኛ የወጣ ጽሑፍ (452 የፋይል ገጾች፣ 10 መጻሕፍት፣ አንቀጽ 1–424 እና የፍርድ ቤት ሥልጣን ሠንጠረዥ ገጽ 339–421፣ ሰኔ 17 ቀን 2018 ዓ.ም. / ጁን 24፣ 2026 የተፈረመ) እና ያልተረጋገጠ የአፋን ኦሮሞ ትርጉም (MMWO 2018 ዓ.ም.፣ 9 መጻሕፍት፣ አንቀጽ 1–434፣ ሠንጠረዥ የሌለው) ጋር ተመሳክሯል። ዋስትና፣ አማራጭ መፍትሔዎችና ድርድር፣ የማስረጃ ሕግና የኤሌክትሮኒክስ ማስረጃ፣ ይግባኝ (60 ቀናት)፣ ሰበር (90 ቀናት)፣ ወጣቶችና ዓለም አቀፍ ትብብርን ያካትታል። [ማስጠንቀቂያ፡ በፌዴራል ነጋሪት ጋዜጣ ከታተመ ከ180 ቀናት በኋላ የሚጸና ሲሆን፣ የአማርኛው ጽሑፍ ከድሮ ፎንት የተወሰደ ስለሆነ ከኦፊሴላዊ ነጋሪት ጋዜጣ ያረጋግጡ።]',
+      en: 'Reconciles the extracted Amharic text of Proclamation No. 1410/2018 E.C. (452 file pp., 4 introductory/transitional provisions, 10 Books, Arts. 1–424, plus Court Criminal Jurisdiction Schedule printed pp. 339–421; signed Sene 17, 2018 E.C. / June 24, 2026 G.C.) with the unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., 9 Books, Arts. 1–434, no Schedule). Covers bail and family protection, alternative resolutions and plea bargaining, evidence and electronic evidence, appeal (60 days), cassation (90 days), juveniles, international cooperation, and extradition. [Caution: Effective clause specifies 180 days after publication in the Federal Negarit Gazeta; the Amharic text is a legacy font-encoded extraction and indexed article summaries derive from the unofficial Afaan Oromoo translation — verify against the official published Negarit Gazeta.]',
     },
-    keywords: ['1410/2018', 'criminal procedure', 'evidence', 'digital evidence', 'plea bargaining', 'ragaa'],
-    verifiedArticles: [],
+    keywords: [
+      '1410/2018',
+      '1410/2026',
+      '1410/2025',
+      'amharic',
+      'sdfy',
+      'seera ragaa',
+      'criminal procedure',
+      'evidence',
+      'electronic evidence',
+      'digital evidence',
+      'exclusionary rule',
+      'plea bargaining',
+      'ragaa',
+      'appeal',
+      'cassation',
+      'juvenile',
+      'extradition',
+      'schedule',
+    ],
+    verifiedArticles: SDFY_1410_ARTICLES_DATABASE.map((entry) => ({
+      articleNumber: entry.printedArticleLabel
+        ? `${entry.number} (PDF: ${entry.printedArticleLabel})`
+        : String(entry.number),
+      label: {
+        om: `Keewwata ${entry.number}`,
+        am: `አንቀጽ ${entry.number}`,
+        en: `Article ${entry.number}`,
+      },
+      title: {
+        om: entry.titleOm,
+        am: entry.titleAm,
+        en: entry.titleEn,
+      },
+      ruleSummary: {
+        om: `${entry.summaryOm}${entry.discrepancyNote ? ` [Hubachiisa PDF: ${entry.discrepancyNote}]` : ''} [Hiika Afaan Oromoo hin mirkanoofne — MMWO, ${SDFY_1410_METADATA.translationDate}]`,
+        am: `${entry.summaryAm}${entry.discrepancyNote ? ` [የPDF ማስታወሻ: ${entry.discrepancyNote}]` : ''} [ያልተረጋገጠ የአፋን ኦሮሞ ትርጉም — MMWO 2018]`,
+        en: `${entry.summaryEn}${entry.discrepancyNote ? ` [PDF note: ${entry.discrepancyNote}]` : ''} [Unofficial Afaan Oromoo translation summary — MMWO, ${SDFY_1410_METADATA.translationDate}; verify against official Negarit Gazeta]`,
+      },
+      keyElements: entry.keyRulesOm,
+    })),
   },
 
   // 7. REVISED FAMILY CODE (PROC. 213/2000 / 213/1992 E.C.)

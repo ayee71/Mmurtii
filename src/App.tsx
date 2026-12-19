@@ -943,6 +943,11 @@ export default function App() {
                 currentLang={currentLang}
                 initialQuery={cassationQuery}
                 initialCaseId={caseId || undefined}
+                onSendToExplain={(q: string) => {
+                  if (q) setExplainQuery(q);
+                  setActiveTab('explainLaw');
+                }}
+                onNavigateToTemplates={() => setActiveTab('templates')}
                 onQueryChange={(q: string) => {
                   setSearchQuery(q);
                   setCassationQuery(q);
@@ -950,7 +955,16 @@ export default function App() {
                 onCaseIdChange={(id: string) => setCaseId(id || null)}
               />
             )}
-            {activeTab === 'cassationImporter' && <CassationLibraryView currentLang={currentLang} />}
+            {activeTab === 'cassationImporter' && (
+              <CassationLibraryView
+                currentLang={currentLang}
+                onSendToExplain={(q: string) => {
+                  if (q) setExplainQuery(q);
+                  setActiveTab('explainLaw');
+                }}
+                onNavigateToTemplates={() => setActiveTab('templates')}
+              />
+            )}
             {activeTab === 'courtWork' && (
               authClaims.isGuest || !authClaims.isEmailVerified ? (
                 <div className="max-w-lg mx-auto my-12 p-6 rounded-3xl bg-slate-900 border border-rose-500/40 text-center space-y-4">

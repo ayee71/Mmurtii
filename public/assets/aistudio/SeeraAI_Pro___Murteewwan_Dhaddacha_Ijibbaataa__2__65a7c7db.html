@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SeeraAI Pro — Murteewwan Dhaddacha Ijibbaataa</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --header-start: #1e3a8a;
+      --header-end: #2563eb;
+      --accent-blue: #2563eb;
+      --accent-gold: #facc15;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 10px 26px rgba(15, 23, 42, 0.14);
+      --font-scale: 1;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-soft: #0f172a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --header-start: #0f172a;
+      --header-end: #1e3a8a;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: calc(15px * var(--font-scale));
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(155deg, var(--header-start) 0%, var(--header-end) 100%);
+      color: #ffffff;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 16px 40px 16px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-icon {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #fde047, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-icon svg {
+      width: 30px;
+      height: 30px;
+      color: #1e3a8a;
+    }
+
+    .header-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.01em;
+    }
+
+    .header-subtitle {
+      margin: 3px 0 0 0;
+      font-size: 0.82rem;
+      opacity: 0.88;
+      font-weight: 500;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #ffffff;
+      border-radius: 10px;
+      height: 34px;
+      min-width: 36px;
+      padding: 0 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background-color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.93);
+    }
+
+    .ctrl-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* Floating Search Bar */
+    .search-wrap {
+      margin: -26px 16px 18px 16px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .search-box {
+      background: var(--surface);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.2s ease;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+    }
+
+    .search-box svg {
+      width: 20px;
+      height: 20px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.96rem;
+      width: 100%;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-btn {
+      border: none;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    /* Sections */
+    .content {
+      padding: 0 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 2px 12px 2px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-head svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    /* Featured Card */
+    .featured-card {
+      width: 100%;
+      border: none;
+      border-left: 5px solid var(--accent-gold);
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.28);
+      margin-bottom: 12px;
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .featured-card:active {
+      transform: scale(0.98);
+    }
+
+    .featured-icon {
+      width: 48px;
+      height: 48px;
+      min-width: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .featured-icon svg {
+      width: 26px;
+      height: 26px;
+      color: #ffffff;
+    }
+
+    .featured-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 0 0 3px 0;
+      line-height: 1.25;
+    }
+
+    .featured-sub {
+      font-size: 0.84rem;
+      opacity: 0.9;
+      margin: 0;
+    }
+
+    /* 2-Column Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    @media (max-width: 340px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .menu-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--card-accent, #2563eb);
+      border-radius: 16px;
+      padding: 13px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      color: var(--text);
+      transition: transform 0.14s ease, background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .menu-card:active {
+      transform: scale(0.97);
+    }
+
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 12px;
+      background: var(--icon-bg, #eff6ff);
+      color: var(--card-accent, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.dark .card-icon {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .card-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .card-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-title {
+      margin: 0 0 3px 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.24;
+      color: var(--text);
+      word-wrap: break-word;
+    }
+
+    .card-sub {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .hidden-card {
+      display: none !important;
+    }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px dashed var(--border);
+      margin-top: 12px;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Footer */
+    .footer-note {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 26px;
+      padding: 0 12px;
+    }
+
+    /* In-Page Modal Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 86vh;
+      background: var(--surface);
+      color: var(--text);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(36px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px)) 18px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    .info-pill {
+      display: inline-block;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--accent-blue);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    body.dark .info-pill {
+      background: rgba(96, 165, 250, 0.2);
+      color: #93c5fd;
+    }
+
+    .sample-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .sample-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 0.92rem;
+    }
+
+    .sample-item p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin: 10px 0 5px 0;
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    .field-textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(21, 128, 61, 0.1);
+      border: 1px solid rgba(21, 128, 61, 0.3);
+      font-size: 0.92rem;
+    }
+
+    .note-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .note-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .note-date {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 18px 2px 12px 2px;
+    }
+
+    .section-head-row .section-head {
+      margin: 0;
+    }
+
+    .add-pdf-pill {
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .add-pdf-pill:active {
+      transform: scale(0.95);
+    }
+
+    .pdf-count-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(21, 128, 61, 0.14);
+      color: #15803d;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .featured-card .pdf-count-badge {
+      background: rgba(250, 204, 21, 0.28);
+      color: #fef08a;
+    }
+
+    body.dark .pdf-count-badge {
+      background: rgba(74, 222, 128, 0.2);
+      color: #86efac;
+    }
+
+    .pdf-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-left: 4px solid #dc2626;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .pdf-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pdf-card-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .pdf-card-meta {
+      margin: 4px 0 0 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .pdf-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdf-action-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pdf-action-btn.view {
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--accent-blue);
+      border-color: rgba(37, 99, 235, 0.28);
+    }
+
+    .pdf-action-btn.del {
+      background: rgba(185, 28, 28, 0.1);
+      color: #dc2626;
+      border-color: rgba(185, 28, 28, 0.24);
+    }
+
+    .pdf-upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 12px;
+    }
+
+    .pdf-viewer-frame {
+      width: 100%;
+      height: 56vh;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      margin-top: 10px;
+    }
+
+    .pdf-status-msg {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #15803d;
+    }
+
+    .pdf-status-msg.err {
+      color: #dc2626;
+    }
+
+    .del-note-btn {
+      background: rgba(185, 28, 28, 0.12);
+      color: #dc2626;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="header-row">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18" />
+            <path d="M5 7h14" />
+            <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z" />
+            <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z" />
+            <path d="M8 21h8" />
+          </svg>
+        </div>
+
+        <div class="header-text">
+          <h1 class="header-title">Murteewwan Dhaddacha Ijibbaataa Mana Murtii Waliigalaa Federaalaa</h1>
+          <p class="header-subtitle">SeeraAI Pro • Baafata</p>
+        </div>
+
+        <div class="header-controls">
+          <button type="button" class="ctrl-btn" id="fontDecBtn" title="Qubee xiqqeessi" aria-label="Qubee xiqqeessi">A-</button>
+          <button type="button" class="ctrl-btn" id="fontIncBtn" title="Qubee guddisi" aria-label="Qubee guddisi">A+</button>
+          <button type="button" class="ctrl-btn" id="themeBtn" title="Dark Mode jijjiiri" aria-label="Dark Mode jijjiiri">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Kutaalee hunda keessa barbaadi..."
+          aria-label="Kutaalee hunda keessa barbaadi"
+        />
+        <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Barbaacha haqi">×</button>
+      </div>
+    </div>
+
+    <main class="content">
+      <!-- Section 1: Decisions -->
+      <section id="secDecisions">
+        <div class="section-head-row">
+          <div class="section-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v18" />
+              <path d="M5 7h14" />
+              <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z" />
+              <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z" />
+              <path d="M8 21h8" />
+            </svg>
+            <span>Murteewwan</span>
+          </div>
+          <button type="button" class="add-pdf-pill" id="quickAddPdfBtn">+ PDF Dabali</button>
+        </div>
+
+        <button type="button" class="featured-card searchable-card" data-id="published" data-keywords="murteewwan ijibbaataa maxxanfaman 2447 seera">
+          <div class="featured-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="featured-title">Murteewwan Ijibbaataa Maxxanfaman</div>
+            <p class="featured-sub">Murteewwan 2447</p>
+          </div>
+        </button>
+
+        <div class="card-grid">
+          <button type="button" class="menu-card searchable-card" data-id="criminal" data-keywords="yakka maxxansa addaa 65" style="--card-accent: #b91c1c; --icon-bg: #fef2f2;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18" />
+                <path d="M5 7h14" />
+                <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z" />
+                <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Maxxansa Addaa Yakkaa</h3>
+              <p class="card-sub">Murteewwan 65</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="seven_judges" data-keywords="abbootii seeraa 7 murtee 31" style="--card-accent: #6d28d9; --icon-bg: #f5f3ff;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l7-4 7 4v14" />
+                <path d="M9 21v-8" />
+                <path d="M15 21v-8" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Murteewwan Abbootii Seeraa 7</h3>
+              <p class="card-sub">Murteewwan 31</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="women_children" data-keywords="daa'imman dubartoota maxxansa addaa 50" style="--card-accent: #881337; --icon-bg: #fff1f2;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Maxxansa Addaa Daa'immanii fi Dubartootaa</h3>
+              <p class="card-sub">Murteewwan 50</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="unpublished" data-keywords="hin maxxanfamne 207 fooldarii" style="--card-accent: #92400e; --icon-bg: #fffbeb;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Murteewwan Hin Maxxanfamne</h3>
+              <p class="card-sub">Murteewwan 207</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="hof" data-keywords="mana maree federeeshinii 70" style="--card-accent: #1d4ed8; --icon-bg: #eff6ff;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Murteewwan Mana Maree Federeeshinii</h3>
+              <p class="card-sub">Murteewwan 70</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="by_article" data-keywords="keewwataan barbaadi baafata seeraa" style="--card-accent: #047857; --icon-bg: #ecfdf5;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Keewwataan Barbaadi</h3>
+              <p class="card-sub">Baafata Keewwata Seeraa</p>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 2: Tools -->
+      <section id="secTools">
+        <div class="section-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+          </svg>
+          <span>Meeshaalee</span>
+        </div>
+
+        <div class="card-grid">
+          <button type="button" class="menu-card searchable-card" data-id="forms" data-keywords="unkaalee himannaa 113 foormii" style="--card-accent: #0f766e; --icon-bg: #f0fdfa;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Unkaalee Himannaa</h3>
+              <p class="card-sub">Unkaalee 113</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="fee_calc" data-keywords="herrega kaffaltii abbaa seerummaa federaala amaara" style="--card-accent: #15803d; --icon-bg: #f0fdf4;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Herrega Kaffaltii Abbaa Seerummaa</h3>
+              <p class="card-sub">Federaala • Oromiyaa</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="about" data-keywords="waa'ee keenya hundeessitoota teessoo" style="--card-accent: #1e40af; --icon-bg: #eff6ff;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Waa'ee Keenya</h3>
+              <p class="card-sub">Hundeessitootaa fi Teessoo</p>
+            </div>
+          </button>
+
+          <button type="button" class="menu-card searchable-card" data-id="notes" data-keywords="yaadannoo koo notes galmee" style="--card-accent: #0f766e; --icon-bg: #f0fdfa;">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Yaadannoo Koo</h3>
+              <p class="card-sub" id="notesSummary">Galmee 0 • Yaadannoo 0</p>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <div class="empty-state" id="emptyState">
+        <strong>Kutaan barbaaddan hin argamne.</strong>
+        <p style="margin: 6px 0 0 0; font-size: 0.85rem;">Jecha biraa yaalaa yookiin barbaacha haqaa.</p>
+      </div>
+
+      <p class="footer-note">SeeraAI Pro • Interneetii malee (Offline) hojjechuuf mijataadha</p>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Kutaa</h2>
+        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Cufi">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_THEME = 'seeraai_theme';
+      const STORAGE_SCALE = 'seeraai_font_scale';
+      const STORAGE_NOTES = 'seeraai_notes';
+
+      let fontScale = 1;
+      let notes = [];
+
+      function safeGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+
+      function safeSet(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Theme setup
+      const themeBtn = document.getElementById('themeBtn');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function applyTheme(mode) {
+        const isDark = mode === 'dark';
+        document.body.classList.toggle('dark', isDark);
+        themeIcon.innerHTML = isDark
+          ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+
+      const savedTheme = safeGet(STORAGE_THEME) || 'light';
+      applyTheme(savedTheme);
+
+      themeBtn.addEventListener('click', function () {
+        const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(next);
+        safeSet(STORAGE_THEME, next);
+      });
+
+      // Font scale setup
+      const savedScale = parseFloat(safeGet(STORAGE_SCALE));
+      if (!Number.isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.25) {
+        fontScale = savedScale;
+      }
+      document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(2));
+
+      function updateScale(delta) {
+        fontScale = Math.min(1.25, Math.max(0.85, +(fontScale + delta).toFixed(2)));
+        document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(2));
+        safeSet(STORAGE_SCALE, String(fontScale));
+      }
+
+      document.getElementById('fontDecBtn').addEventListener('click', function () { updateScale(-0.08); });
+      document.getElementById('fontIncBtn').addEventListener('click', function () { updateScale(0.08); });
+
+      // Notes storage
+      try {
+        const rawNotes = safeGet(STORAGE_NOTES);
+        if (rawNotes) notes = JSON.parse(rawNotes) || [];
+      } catch (e) {
+        notes = [];
+      }
+
+      function updateNotesSummary() {
+        const el = document.getElementById('notesSummary');
+        if (el) el.textContent = 'Galmee ' + notes.length + ' • Yaadannoo ' + notes.length;
+      }
+      updateNotesSummary();
+
+      // Search filtering
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const cards = Array.from(document.querySelectorAll('.searchable-card'));
+      const secDecisions = document.getElementById('secDecisions');
+      const secTools = document.getElementById('secTools');
+      const emptyState = document.getElementById('emptyState');
+
+      function filterCards() {
+        const q = searchInput.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('visible', q.length > 0);
+
+        let decVisible = 0;
+        let toolVisible = 0;
+
+        cards.forEach(function (card) {
+          const text = (card.textContent + ' ' + (card.dataset.keywords || '')).toLowerCase();
+          const match = !q || text.includes(q);
+          card.classList.toggle('hidden-card', !match);
+          if (match) {
+            if (secDecisions.contains(card)) decVisible++;
+            if (secTools.contains(card)) toolVisible++;
+          }
+        });
+
+        secDecisions.style.display = decVisible > 0 ? '' : 'none';
+        secTools.style.display = toolVisible > 0 ? '' : 'none';
+        emptyState.classList.toggle('visible', decVisible === 0 && toolVisible === 0);
+      }
+
+      searchInput.addEventListener('input', filterCards);
+      clearSearchBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        filterCards();
+        searchInput.focus();
+      });
+
+      // Modal logic
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+
+      function openModal(title, html) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = html;
+        modalBackdrop.classList.add('open');
+      }
+
+      let closeModal = function () {
+        modalBackdrop.classList.remove('open');
+      }
+
+      closeModalBtn.addEventListener('click', function () { closeModal(); });
+      modalBackdrop.addEventListener('click', function (e) {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      const sectionInfo = {
+        published: {
+          title: 'Murteewwan Ijibbaataa Maxxanfaman',
+          badge: 'Murteewwan 2447',
+          desc: 'As keessatti daataa murteewwan dhaddacha ijibbaataa maxxanfamanii galchuu dandeessa.',
+          samples: [
+            'Jildii 1–10: Falmiiwwan hariiroo hawaasaa fi qabeenyaa',
+            'Jildii 11–20: Waliigaltee, lafaa fi dhimma hojjetaa',
+            'Jildii 21–25: Murteewwan ijibbaataa dhihoo maxxanfaman'
+          ]
+        },
+        criminal: {
+          title: 'Maxxansa Addaa Yakkaa',
+          badge: 'Murteewwan 65',
+          desc: 'Murteewwan dirqisiisoo dhaddacha ijibbaataa kan dhimma yakkaa irratti xiyyeeffatan.',
+          samples: [
+            'Adabbii fi qajeelfama murtee adabbii',
+            'Ragaa fi adeemsa falmii yakkaa',
+            'Malawwan ol\'iyyannoo fi fooyya\'iinsa murtee'
+          ]
+        },
+        seven_judges: {
+          title: 'Murteewwan Abbootii Seeraa 7',
+          badge: 'Murteewwan 31',
+          desc: 'Murteewwan dhaddacha abbootii seeraa torbaatiin kennaman kan murteewwan duraanii jijjiiran yookiin cimsu.',
+          samples: [
+            'Hiika seeraa wal-duraa duubaa addaan baasuu',
+            'Murteewwan qajeelfama dirqisiisoo haaraa hundeessan'
+          ]
+        },
+        women_children: {
+          title: 'Maxxansa Addaa Daa\'immanii fi Dubartootaa',
+          badge: 'Murteewwan 50',
+          desc: 'Murteewwan mirga daa\'immanii, maatii fi dubartootaa eeguuf kennaman.',
+          samples: [
+            'Qooddii qabeenyaa wal-dhiifamaa fi gaa\'elaa',
+            'Dantaa ol\'aanaa daa\'immanii fi guddisaa'
+          ]
+        },
+        unpublished: {
+          title: 'Murteewwan Hin Maxxanfamne',
+          badge: 'Murteewwan 207',
+          desc: 'Murteewwan jildii irratti hin maxxanfamne garuu odeeffannoo fi qorannoof qopheeffaman.',
+          samples: [
+            'Galmeewwan addaa qorannoodhaaf kuufaman'
+          ]
+        },
+        hof: {
+          title: 'Murteewwan Mana Maree Federeeshinii',
+          badge: 'Murteewwan 70',
+          desc: 'Murteewwan hiika heera mootummaa Mana Maree Federeeshiniitiin kennaman.',
+          samples: [
+            'Dhimma hiika heera mootummaa fi mirgoota bu\'uuraa'
+          ]
+        },
+        by_article: {
+          title: 'Keewwataan Barbaadi',
+          badge: 'Baafata Keewwata Seeraa',
+          desc: 'Keewwata seeraa (fkn: Seera Hariiroo Hawaasaa, Seera Yakkaa, Seera Adeemsa Falmii) as keessatti barbaadi.',
+          samples: [
+            'Seera Hariiroo Hawaasaa (Civil Code)',
+            'Seera Yakkaa (Criminal Code)',
+            'Seera Adeemsa Falmii Hariiroo Hawaasaa'
+          ]
+        },
+        forms: {
+          title: 'Unkaalee Himannaa',
+          badge: 'Unkaalee 113',
+          desc: 'Unkaalee himannaa, deebii, ol\'iyyannoo fi iyyata addaa as keessatti galchuu dandeessa.',
+          samples: [
+            'Unka himannaa hariiroo hawaasaa',
+            'Unka iyyata ol\'iyyannoo fi dhorkaa'
+          ]
+        },
+        about: {
+          title: 'Waa\'ee Keenya',
+          badge: 'SeeraAI Pro',
+          desc: 'Appii SeeraAI Pro — qorannoo seeraa fi odeeffannoo murteewwan dhaddacha ijibbaataa salphaatti bilbila irratti argachuuf qophaa\'e.',
+          samples: [
+            'Teessoo fi hundeessitoota appii kee as keessatti dabaluu dandeessa.',
+            'Version: 1.0 • Bifa bilbilaaf mijataa (Mobile-first)'
+          ]
+        }
+      };
+
+      function renderNotesModal() {
+        const listHtml = notes.length === 0
+          ? '<p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 12px;">Hanga ammaatti yaadannoon galmaa\'e hin jiru.</p>'
+          : notes.map(function (n) {
+              return '<div class="note-item">' +
+                '<div class="note-text">' + escapeHtml(n.text) +
+                '<span class="note-date">' + escapeHtml(n.date) + '</span></div>' +
+                '<button type="button" class="del-note-btn" data-note-id="' + escapeHtml(n.id) + '">Haqi</button>' +
+                '</div>';
+            }).join('');
+
+        openModal(
+          'Yaadannoo Koo',
+          '<span class="info-pill">Yaadannoo ' + notes.length + '</span>' +
+          '<label class="field-label" for="noteInput">Yaadannoo haaraa galchi</label>' +
+          '<textarea id="noteInput" class="field-textarea" placeholder="Fkn: Dhimma galmee lakkoofsa 12345..."></textarea>' +
+          '<button type="button" class="primary-btn" id="saveNoteBtn">Yaadannoo Kuusi</button>' +
+          '<div id="notesList">' + listHtml + '</div>'
+        );
+
+        document.getElementById('saveNoteBtn').addEventListener('click', function () {
+          const input = document.getElementById('noteInput');
+          const txt = input.value.trim();
+          if (!txt) return;
+          notes.unshift({
+            id: String(Date.now()),
+            text: txt,
+            date: new Date().toLocaleDateString('en-GB')
+          });
+          safeSet(STORAGE_NOTES, JSON.stringify(notes));
+          updateNotesSummary();
+          renderNotesModal();
+        });
+
+        document.getElementById('notesList').addEventListener('click', function (e) {
+          const btn = e.target.closest('.del-note-btn');
+          if (!btn) return;
+          const id = btn.dataset.noteId;
+          notes = notes.filter(function (n) { return n.id !== id; });
+          safeSet(STORAGE_NOTES, JSON.stringify(notes));
+          updateNotesSummary();
+          renderNotesModal();
+        });
+      }
+
+      // IndexedDB PDF Storage for offline persistence (works in browser & HTML-to-APK WebView)
+      const DB_NAME = 'seeraai_pdf_db';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'pdfs';
+      let pdfDb = null;
+      let pdfListCache = [];
+      let activePreviewUrl = null;
+
+      const pdfCategories = {
+        published: 'Murteewwan Ijibbaataa Maxxanfaman',
+        criminal: 'Maxxansa Addaa Yakkaa',
+        seven_judges: 'Murteewwan Abbootii Seeraa 7',
+        women_children: 'Maxxansa Addaa Daa\'immanii fi Dubartootaa',
+        unpublished: 'Murteewwan Hin Maxxanfamne',
+        hof: 'Murteewwan Mana Maree Federeeshinii',
+        forms: 'Unkaalee Himannaa'
+      };
+
+      function revokePreviewUrl() {
+        if (activePreviewUrl) {
+          try { URL.revokeObjectURL(activePreviewUrl); } catch (e) { /* ignore */ }
+          activePreviewUrl = null;
+        }
+      }
+
+      const origCloseModal = closeModal;
+      closeModal = function () {
+        revokePreviewUrl();
+        origCloseModal();
+      };
+
+      function openPdfDB() {
+        return new Promise(function (resolve, reject) {
+          if (pdfDb) { resolve(pdfDb); return; }
+          if (!window.indexedDB) { reject(new Error('IndexedDB hin deggeramu')); return; }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              store.createIndex('category', 'category', { unique: false });
+            }
+          };
+          req.onsuccess = function (e) {
+            pdfDb = e.target.result;
+            resolve(pdfDb);
+          };
+          req.onerror = function () {
+            reject(req.error || new Error('Kuusaa PDF banuun hin danda\'amne'));
+          };
+        });
+      }
+
+      function getAllPdfs() {
+        return openPdfDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = function () {
+              const items = (req.result || []).sort(function (a, b) { return b.createdAt - a.createdAt; });
+              pdfListCache = items;
+              resolve(items);
+            };
+            req.onerror = function () { reject(req.error); };
+          });
+        }).catch(function () {
+          pdfListCache = [];
+          return [];
+        });
+      }
+
+      function addPdfRecord(record) {
+        return openPdfDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(record);
+            tx.oncomplete = function () { resolve(record); };
+            tx.onerror = function () { reject(tx.error); };
+          });
+        });
+      }
+
+      function deletePdfRecord(id) {
+        return openPdfDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { reject(tx.error); };
+          });
+        });
+      }
+
+      function formatSize(bytes) {
+        if (!bytes && bytes !== 0) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(2) + ' MB';
+      }
+
+      function updatePdfBadges() {
+        const counts = {};
+        pdfListCache.forEach(function (item) {
+          counts[item.category] = (counts[item.category] || 0) + 1;
+        });
+
+        cards.forEach(function (card) {
+          const id = card.dataset.id;
+          if (!pdfCategories[id]) return;
+          const subEl = card.querySelector('.featured-sub, .card-sub');
+          if (!subEl) return;
+          const existing = subEl.querySelector('.pdf-count-badge');
+          if (existing) existing.remove();
+          const c = counts[id] || 0;
+          if (c > 0) {
+            const badge = document.createElement('span');
+            badge.className = 'pdf-count-badge';
+            badge.textContent = '+' + c + ' PDF';
+            subEl.appendChild(badge);
+          }
+        });
+      }
+
+      // Load PDFs on startup so badges reflect saved files immediately
+      getAllPdfs().then(updatePdfBadges);
+
+      function renderPdfViewerModal(pdfRecord, returnCategory) {
+        revokePreviewUrl();
+        const url = URL.createObjectURL(pdfRecord.blob);
+        activePreviewUrl = url;
+
+        openModal(
+          pdfRecord.title || pdfRecord.fileName,
+          '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">' +
+          '  <button type="button" class="pdf-action-btn" id="backToCatBtn">← Deebi\'i</button>' +
+          '  <a class="pdf-action-btn view" href="' + url + '" download="' + escapeHtml(pdfRecord.fileName) + '">⬇ Buufadhu</a>' +
+          '</div>' +
+          '<p style="margin:0; font-size:0.8rem; color:var(--text-muted);">' +
+          (pdfRecord.caseNo ? 'Galmee: ' + escapeHtml(pdfRecord.caseNo) + ' • ' : '') +
+          escapeHtml(formatSize(pdfRecord.size)) +
+          '</p>' +
+          '<iframe class="pdf-viewer-frame" src="' + url + '" title="' + escapeHtml(pdfRecord.title || pdfRecord.fileName) + '"></iframe>' +
+          '<p style="margin:8px 0 0 0; font-size:0.78rem; color:var(--text-muted);">Bilbila tokko tokko irratti PDF\'n kallattiin yoo hin banamne, qulqulleessituu <strong>"Buufadhu"</strong> tuquun bani.</p>'
+        );
+
+        document.getElementById('backToCatBtn').addEventListener('click', function () {
+          revokePreviewUrl();
+          if (returnCategory === 'all') {
+            renderAddPdfModal('published');
+          } else {
+            renderCategoryModal(returnCategory);
+          }
+        });
+      }
+
+      function renderPdfListItems(items, targetContainer, returnCategory) {
+        if (!items.length) {
+          targetContainer.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted); margin:10px 0 0 0;">Kutaa kana keessa hanga ammaatti faayilli PDF dabalame hin jiru.</p>';
+          return;
+        }
+        targetContainer.innerHTML = items.map(function (item) {
+          return '<div class="pdf-card">' +
+            '<div class="pdf-card-head">' +
+            '  <div>' +
+            '    <h4 class="pdf-card-title">' + escapeHtml(item.title || item.fileName) + '</h4>' +
+            '    <p class="pdf-card-meta">' +
+            (item.caseNo ? 'Galmee: ' + escapeHtml(item.caseNo) + ' • ' : '') +
+            escapeHtml(pdfCategories[item.category] || item.category) + ' • ' +
+            escapeHtml(formatSize(item.size)) + ' • ' + escapeHtml(item.dateStr || '') +
+            '    </p>' +
+            '  </div>' +
+            '</div>' +
+            '<div class="pdf-actions">' +
+            '  <button type="button" class="pdf-action-btn view" data-act="view" data-pdf-id="' + escapeHtml(item.id) + '">Ilaali / Bani</button>' +
+            '  <button type="button" class="pdf-action-btn" data-act="download" data-pdf-id="' + escapeHtml(item.id) + '">Buufadhu</button>' +
+            '  <button type="button" class="pdf-action-btn del" data-act="delete" data-pdf-id="' + escapeHtml(item.id) + '">Haqi</button>' +
+            '</div>' +
+            '</div>';
+        }).join('');
+
+        targetContainer.onclick = function (e) {
+          const btn = e.target.closest('[data-act]');
+          if (!btn) return;
+          const act = btn.dataset.act;
+          const id = btn.dataset.pdfId;
+          const rec = pdfListCache.find(function (x) { return x.id === id; });
+          if (!rec) return;
+
+          if (act === 'view') {
+            renderPdfViewerModal(rec, returnCategory);
+          } else if (act === 'download') {
+            const url = URL.createObjectURL(rec.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = rec.fileName || 'murtee.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          } else if (act === 'delete') {
+            deletePdfRecord(id).then(getAllPdfs).then(function () {
+              updatePdfBadges();
+              if (returnCategory === 'all') {
+                renderAddPdfModal('published');
+              } else {
+                renderCategoryModal(returnCategory);
+              }
+            });
+          }
+        };
+      }
+
+      function renderAddPdfModal(defaultCat) {
+        const optionsHtml = Object.keys(pdfCategories).map(function (key) {
+          const sel = key === defaultCat ? ' selected' : '';
+          return '<option value="' + key + '"' + sel + '>' + escapeHtml(pdfCategories[key]) + '</option>';
+        }).join('');
+
+        openModal(
+          'PDF Murtee Dabali',
+          '<div class="pdf-upload-box">' +
+          '  <label class="field-label" for="pdfCatSelect" style="margin-top:0;">Kutaa Murtee Filadhu</label>' +
+          '  <select id="pdfCatSelect" class="field-select">' + optionsHtml + '</select>' +
+          '  <label class="field-label" for="pdfTitleInput">Mata-duree Murtee (dirqama miti)</label>' +
+          '  <input type="text" id="pdfTitleInput" class="field-input" placeholder="Fkn: Falmii Lafa Qonnaa - Murtee Ijibbaataa" />' +
+          '  <label class="field-label" for="pdfCaseNoInput">Lakkoofsa Galmee (dirqama miti)</label>' +
+          '  <input type="text" id="pdfCaseNoInput" class="field-input" placeholder="Fkn: 215678" />' +
+          '  <label class="field-label" for="pdfFileInput">Faayila PDF Filadhu</label>' +
+          '  <input type="file" id="pdfFileInput" class="field-input" accept="application/pdf,.pdf" multiple />' +
+          '  <button type="button" class="primary-btn" id="uploadPdfBtn">PDF Appii Keessatti Kuusi</button>' +
+          '  <div id="pdfUploadStatus" class="pdf-status-msg"></div>' +
+          '</div>' +
+          '<h3 style="margin:14px 0 6px 0; font-size:0.94rem;">PDF Dabalame Hunda (' + pdfListCache.length + ')</h3>' +
+          '<div id="allPdfList"></div>'
+        );
+
+        renderPdfListItems(pdfListCache, document.getElementById('allPdfList'), 'all');
+
+        document.getElementById('uploadPdfBtn').addEventListener('click', function () {
+          const fileInput = document.getElementById('pdfFileInput');
+          const status = document.getElementById('pdfUploadStatus');
+          const files = Array.from(fileInput.files || []);
+          if (!files.length) {
+            status.className = 'pdf-status-msg err';
+            status.textContent = 'Maaloo dura faayila PDF filadhu.';
+            return;
+          }
+          const cat = document.getElementById('pdfCatSelect').value;
+          const customTitle = document.getElementById('pdfTitleInput').value.trim();
+          const caseNo = document.getElementById('pdfCaseNoInput').value.trim();
+          const dateStr = new Date().toLocaleDateString('en-GB');
+
+          const tasks = files.map(function (file, idx) {
+            return addPdfRecord({
+              id: 'pdf_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+              category: cat,
+              title: files.length === 1 && customTitle ? customTitle : file.name.replace(/\.pdf$/i, ''),
+              caseNo: caseNo,
+              fileName: file.name,
+              size: file.size,
+              dateStr: dateStr,
+              createdAt: Date.now() + idx,
+              blob: file
+            });
+          });
+
+          Promise.all(tasks).then(getAllPdfs).then(function () {
+            updatePdfBadges();
+            renderAddPdfModal(cat);
+            const st = document.getElementById('pdfUploadStatus');
+            if (st) {
+              st.className = 'pdf-status-msg';
+              st.textContent = files.length + ' faayilli PDF milkaa\'inaan kuufameera!';
+            }
+          }).catch(function () {
+            status.className = 'pdf-status-msg err';
+            status.textContent = 'Dogoggora: PDF kuusuun hin danda\'amne.';
+          });
+        });
+      }
+
+      function renderCategoryModal(id) {
+        const info = sectionInfo[id];
+        if (!info) return;
+        const canPdf = Boolean(pdfCategories[id]);
+        const catPdfs = pdfListCache.filter(function (p) { return p.category === id; });
+
+        const pdfSectionHtml = canPdf
+          ? '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 8px 0;">' +
+            '  <strong style="font-size:0.92rem;">Faayiloota PDF (' + catPdfs.length + ')</strong>' +
+            '  <button type="button" class="add-pdf-pill" id="catAddPdfBtn">+ PDF Dabali</button>' +
+            '</div>' +
+            '<input type="text" id="catPdfSearch" class="field-input" placeholder="PDF kana keessa barbaadi..." style="margin-bottom:6px; display:' + (catPdfs.length > 0 ? 'block' : 'none') + ';" />' +
+            '<div id="catPdfList"></div>'
+          : '';
+
+        const items = info.samples.map(function (s) {
+          return '<div class="sample-item"><h4>' + escapeHtml(s) + '</h4><p>Daataa appii SeeraAI Pro keetii asitti galchuu dandeessa.</p></div>';
+        }).join('');
+
+        openModal(
+          info.title,
+          '<span class="info-pill">' + escapeHtml(info.badge) + '</span>' +
+          '<p style="margin: 0 0 10px 0; font-size: 0.9rem;">' + escapeHtml(info.desc) + '</p>' +
+          pdfSectionHtml +
+          '<div style="margin-top:14px;">' + items + '</div>'
+        );
+
+        if (canPdf) {
+          const listEl = document.getElementById('catPdfList');
+          renderPdfListItems(catPdfs, listEl, id);
+
+          document.getElementById('catAddPdfBtn').addEventListener('click', function () {
+            renderAddPdfModal(id);
+          });
+
+          const searchEl = document.getElementById('catPdfSearch');
+          if (searchEl) {
+            searchEl.addEventListener('input', function () {
+              const q = searchEl.value.trim().toLowerCase();
+              const filtered = catPdfs.filter(function (p) {
+                return (p.title + ' ' + p.caseNo + ' ' + p.fileName).toLowerCase().includes(q);
+              });
+              renderPdfListItems(filtered, listEl, id);
+            });
+          }
+        }
+      }
+
+      document.getElementById('quickAddPdfBtn').addEventListener('click', function () {
+        renderAddPdfModal('published');
+      });
+
+      function renderFeeCalcModal() {
+        openModal(
+          'Herrega Kaffaltii Abbaa Seerummaa',
+          '<span class="info-pill">Federaala • Oromiyaa (Fakkeenya)</span>' +
+          '<p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 10px 0;">Gatii falmii galchitee herrega tilmaamaa argachuu dandeessa. Seera kaffaltii naannoo yookiin federaalaa sirrii ta\'een bakka buusuu dandeessa.</p>' +
+          '<label class="field-label" for="feeAmount">Hanga Maallaqa Falmii (ETB)</label>' +
+          '<input type="number" id="feeAmount" class="field-input" min="0" placeholder="Fkn: 50000" />' +
+          '<label class="field-label" for="feePercent">Dhibbeentaa Kaffaltii (% fakkeenyaa)</label>' +
+          '<select id="feePercent" class="field-select">' +
+          '  <option value="0.02">2% (Tilmaama sadarkaa 1ffaa)</option>' +
+          '  <option value="0.03">3% (Tilmaama sadarkaa 2ffaa)</option>' +
+          '  <option value="0.05">5% (Tilmaama sadarkaa 3ffaa)</option>' +
+          '</select>' +
+          '<button type="button" class="primary-btn" id="calcFeeBtn">Herregi</button>' +
+          '<div id="feeResult"></div>'
+        );
+
+        document.getElementById('calcFeeBtn').addEventListener('click', function () {
+          const amount = parseFloat(document.getElementById('feeAmount').value);
+          const rate = parseFloat(document.getElementById('feePercent').value);
+          const out = document.getElementById('feeResult');
+          if (Number.isNaN(amount) || amount < 0) {
+            out.innerHTML = '<div class="result-box" style="background: rgba(185,28,28,0.08); border-color: rgba(185,28,28,0.3);">Maaloo hanga maallaqaa sirrii galchi.</div>';
+            return;
+          }
+          const fee = amount * rate;
+          out.innerHTML = '<div class="result-box"><strong>Kaffaltii Tilmaamamaa:</strong> ' +
+            fee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+            ' ETB<br><span style="font-size:0.78rem; color: var(--text-muted);">Yaadachiisa: Kun herrega fakkeenyaati; dambii kaffaltii mana murtii ilaali.</span></div>';
+        });
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          const id = card.dataset.id;
+          if (id === 'notes') {
+            renderNotesModal();
+            return;
+          }
+          if (id === 'fee_calc') {
+            renderFeeCalcModal();
+            return;
+          }
+          renderCategoryModal(id);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

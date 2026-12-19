@@ -146,6 +146,99 @@ function fallbackFileReader(file: File): Promise<ProcessFileResult> {
   });
 }
 
+export interface ExtractedPdfPage {
+  pageNumber: number;
+  text: string;
+}
+
+export interface ClientPdfExtractionResult {
+  text: string;
+  pages: ExtractedPdfPage[];
+  numPages: number;
+  hasTextLayer: boolean;
+}
+
+let pdfWorkerConfigured = false;
+
+/**
+ * Extracts native selectable text from a PDF completely offline using the locally bundled
+ * `pdfjs-dist` library (no external CDN dependency), preserving line breaks and [Page N] markers.
+ */
+export async function extractPdfTextWithPdfJs(
+  data: ArrayBuffer | Uint8Array
+): Promise<ClientPdfExtractionResult> {
+  const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+
+  if (typeof window !== 'undefined' && !pdfWorkerConfigured) {
+    try {
+      if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+          'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+          import.meta.url
+        ).toString();
+      }
+      pdfWorkerConfigured = true;
+    } catch {
+      pdfWorkerConfigured = true;
+    }
+  }
+
+  const bytes = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data);
+  const loadingTask = pdfjsLib.getDocument({
+    data: bytes,
+    verbosity: 0,
+  });
+
+  const pdfDoc = await loadingTask.promise;
+  try {
+    const numPages = pdfDoc.numPages || 0;
+    const pages: ExtractedPdfPage[] = [];
+    const blocks: string[] = [];
+
+    for (let pageNum = 1; pageNum <= numPages; pageNum += 1) {
+      const page = await pdfDoc.getPage(pageNum);
+      const textContent = await page.getTextContent();
+      let pageBuffer = '';
+
+      for (const item of textContent.items || []) {
+        if (item && typeof item === 'object' && 'str' in item) {
+          const textItem = item as { str?: string; hasEOL?: boolean };
+          pageBuffer += textItem.str || '';
+          pageBuffer += textItem.hasEOL ? '\n' : ' ';
+        }
+      }
+
+      const cleanedPage = pageBuffer
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+        .filter((line, idx, arr) => line.length > 0 || (idx > 0 && arr[idx - 1].length > 0))
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      if (cleanedPage) {
+        pages.push({ pageNumber: pageNum, text: cleanedPage });
+        blocks.push(`[Page ${pageNum}]\n${cleanedPage}`);
+      }
+    }
+
+    const fullText = blocks.join('\n\n').trim();
+    const nonWhitespaceChars = pages.reduce(
+      (sum, p) => sum + p.text.replace(/\s+/g, '').length,
+      0
+    );
+
+    return {
+      text: fullText,
+      pages,
+      numPages,
+      hasTextLayer: nonWhitespaceChars >= 15,
+    };
+  } finally {
+    await pdfDoc.destroy().catch(() => {});
+  }
+}
+
 export interface ExtractedUploadedDocument {
   text: string;
   originalLanguage: Language;
@@ -154,7 +247,9 @@ export interface ExtractedUploadedDocument {
   base64?: string;
   fileName: string;
   fileSizeBytes: number;
-  extractionMethod: 'utf8-text' | 'docx-mammoth' | 'server-ocr' | 'fallback';
+  extractionMethod: 'utf8-text' | 'docx-mammoth' | 'pdfjs-client' | 'server-ocr' | 'fallback';
+  pages?: ExtractedPdfPage[];
+  pageCount?: number;
   error?: string;
 }
 
@@ -214,7 +309,34 @@ export async function extractDocumentPreservingLanguage(
     }
   }
 
-  // 3. PDF / .doc / Scanned Image extraction via off-thread worker + server OCR/parser
+  // 3. Native PDF client-side text-layer extraction (instant, 100% offline, preserves [Page N] markers)
+  let detectedPdfPageCount: number | undefined;
+  if (lowerName.endsWith('.pdf') || mime === 'application/pdf') {
+    try {
+      const pdfBuffer = await file.arrayBuffer();
+      const clientPdf = await extractPdfTextWithPdfJs(pdfBuffer);
+      detectedPdfPageCount = clientPdf.numPages;
+
+      if (clientPdf.hasTextLayer && clientPdf.text.length > 0) {
+        const detection = detectDocumentLanguage(clientPdf.text);
+        return {
+          text: clientPdf.text,
+          originalLanguage: preferredLang !== 'auto' ? preferredLang : detection.language,
+          detection,
+          mimeType: file.type || 'application/pdf',
+          fileName: file.name,
+          fileSizeBytes: file.size,
+          extractionMethod: 'pdfjs-client',
+          pages: clientPdf.pages,
+          pageCount: clientPdf.numPages,
+        };
+      }
+    } catch (pdfClientErr) {
+      console.warn('[DocumentExtraction] Client PDF.js extraction notice, falling back to OCR if needed:', pdfClientErr);
+    }
+  }
+
+  // 4. Scanned PDF / .doc / Scanned Image extraction via off-thread worker + server OCR/parser
   const processed = await processDocumentOffThread(file, {
     maxWidth: 1600,
     maxHeight: 1600,
@@ -275,6 +397,7 @@ export async function extractDocumentPreservingLanguage(
     fileName: file.name,
     fileSizeBytes: file.size,
     extractionMethod,
+    ...(detectedPdfPageCount ? { pageCount: detectedPdfPageCount } : {}),
     ...(extractionError ? { error: extractionError } : {}),
   };
 }

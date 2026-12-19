@@ -9,9 +9,11 @@ import {
   exportRegistryCsvString,
   exportSingleAuditTxtString,
   generateDeterministicSample,
+  parseStructuredPagesFromText,
   runOfflineEvidenceScan,
   verifyAuditEvidenceAgainstSource,
 } from '../src/data/odiitiiFormsQajeelfama14';
+import { extractPdfTextWithPdfJs } from '../src/services/documentExtractionService';
 
 test('1. All 12 Qajeelfama 14/2013 audit forms define 1:1 criteria and statutory laws', () => {
   const keys = Object.keys(AUDIT_FORMS_QAJEELFAMA_14) as AuditFormKey[];
@@ -165,4 +167,66 @@ test('5. Whitespace cleaner, TXT single report, and CSV export preserve evidence
   assert.ok(csv.includes('Guyyaa_Odiitii'));
   assert.ok(csv.includes('Yaada_Sirreeffamaa'));
   assert.ok(csv.includes('Hin xumuramne'));
+});
+
+test('6. Local offline pdfjs-dist extractor preserves [Page N] markers and page evidence attribution works', async () => {
+  const minimalTextPdf = Buffer.from(
+    '%PDF-1.4\n' +
+      '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n' +
+      '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+      '3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n' +
+      '4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n' +
+      '5 0 obj<</Length 56>>stream\n' +
+      'BT /F1 12 Tf 72 720 Td (Mana Murtii Aanaa Doobbaa 04589/17) Tj ET\n' +
+      'endstream\nendobj\nxref\n0 6\n' +
+      '0000000000 65535 f \n0000000009 00000 n \n0000000056 00000 n \n0000000111 00000 n \n0000000229 00000 n \n0000000297 00000 n \n' +
+      'trailer<</Size 6/Root 1 0 R>>\nstartxref\n402\n%%EOF',
+    'latin1'
+  );
+
+  const res = await extractPdfTextWithPdfJs(new Uint8Array(minimalTextPdf));
+  assert.equal(res.numPages, 1);
+  assert.equal(res.hasTextLayer, true);
+  assert.ok(res.text.includes('[Page 1]'));
+  assert.ok(res.text.includes('Mana Murtii Aanaa Doobbaa 04589/17'));
+
+  const multiPageCombined = [
+    res.text,
+    '[Page 2]\nManni murtii ragaa madaalee Qajeelfama Adabbii MMWF bu’uura godhate.',
+  ].join('\n\n');
+
+  const parsedPages = parseStructuredPagesFromText(multiPageCombined);
+  assert.equal(parsedPages.length, 2);
+  assert.equal(parsedPages[0].pageNumber, 1);
+  assert.equal(parsedPages[1].pageNumber, 2);
+
+  const verified = verifyAuditEvidenceAgainstSource(
+    {
+      i: 0,
+      status: 'scored',
+      score: 4,
+      reason: 'Ragaa madaalame',
+      evidence: 'Qajeelfama Adabbii MMWF bu’uura godhate',
+      pages: [2],
+    },
+    multiPageCombined,
+    parsedPages
+  );
+  assert.equal(verified.evidenceVerified, true);
+  assert.deepEqual(verified.pages, [2]);
+
+  // Empty/scanned page PDF with no text operators must report hasTextLayer = false
+  const emptyPdf = Buffer.from(
+    '%PDF-1.4\n' +
+      '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n' +
+      '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+      '3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Contents 4 0 R>>endobj\n' +
+      '4 0 obj<</Length 0>>stream\n\nendstream\nendobj\nxref\n0 5\n' +
+      '0000000000 65535 f \n0000000009 00000 n \n0000000056 00000 n \n0000000111 00000 n \n0000000190 00000 n \n' +
+      'trailer<</Size 5/Root 1 0 R>>\nstartxref\n240\n%%EOF',
+    'latin1'
+  );
+  const emptyRes = await extractPdfTextWithPdfJs(new Uint8Array(emptyPdf));
+  assert.equal(emptyRes.numPages, 1);
+  assert.equal(emptyRes.hasTextLayer, false);
 });

@@ -21,7 +21,9 @@ const CassationBaafata = safeLazy(() => import('../components/CassationBaafata')
 const CassationMasterPortal = safeLazy(() => import('../components/CassationMasterPortal'), 'CassationMasterPortal');
 const CassationIndexImporter = safeLazy(() => import('../components/CassationIndexImporter'), 'CassationIndexImporter');
 const UnifiedCassationMasterHub = safeLazy(() => import('../components/UnifiedCassationMasterHub'), 'UnifiedCassationMasterHub');
+const CassationQuickBaafataPanel = safeLazy(() => import('../components/CassationQuickBaafataPanel'), 'CassationQuickBaafataPanel');
 import { getAllUnifiedCassationCases, type UnifiedCassationCase } from '../services/unifiedCassationService';
+import { Volumes1To28MasterView } from '../components/Volumes1To28MasterView';
 import {
   FullCassationDecisionModal,
   type DirectCassationTarget,
@@ -92,6 +94,7 @@ interface CassationLibraryViewProps {
   onSendToExplain?: (query: string) => void;
   onQueryChange?: (query: string) => void;
   onCaseIdChange?: (caseId: string) => void;
+  onNavigateToTemplates?: () => void;
 }
 
 export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
@@ -101,6 +104,7 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
   onSendToExplain,
   onQueryChange,
   onCaseIdChange,
+  onNavigateToTemplates,
 }) => {
   const t = translations[currentLang];
 
@@ -119,7 +123,7 @@ export const CassationLibraryView: React.FC<CassationLibraryViewProps> = ({
   const [recentKey, setRecentKey] = useState(0);
   const [recentPrecedentQueries, setRecentPrecedentQueries] = useState<RecentSearch[]>([]);
   const [savedSearchBookmarks, setSavedSearchBookmarks] = useState<SavedSearchBookmark[]>([]);
-  const [activeMainTab, setActiveMainTab] = useState<'unifiedHub' | 'hub' | 'precedents' | 'statutoryInterpretations' | 'precedentFinder' | 'telegramArchive' | 'masterIndex' | 'importer'>(
+  const [activeMainTab, setActiveMainTab] = useState<'unifiedHub' | 'hub' | 'quickBaafata' | 'precedents' | 'statutoryInterpretations' | 'precedentFinder' | 'telegramArchive' | 'masterIndex' | 'importer' | 'volumes1to28'>(
     initialCaseId || initialQuery ? 'precedents' : 'unifiedHub'
   );
   const [harvestedTelegramDocs, setHarvestedTelegramDocs] = useState<CassationPrecedent[]>([]);
@@ -1608,6 +1612,19 @@ ${c.statutoryProvisions.join(', ')}`;
 
           <button
             type="button"
+            onClick={() => setActiveMainTab('quickBaafata')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              activeMainTab === 'quickBaafata'
+                ? 'bg-amber-500 text-slate-950 shadow-md'
+                : 'bg-slate-950 text-emerald-300 hover:text-white border border-emerald-500/40'
+            }`}
+          >
+            <span>📂</span>
+            <span>Baafata &amp; PDF Offline</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveMainTab('masterIndex')}
             className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeMainTab === 'masterIndex'
@@ -1713,10 +1730,31 @@ ${c.statutoryProvisions.join(', ')}`;
               1,500+ Files
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveMainTab('volumes1to28')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              activeMainTab === 'volumes1to28'
+                ? 'bg-amber-500 text-slate-950 shadow-md'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+            }`}
+          >
+            <span>📚</span>
+            <span>Jildii 1–28 (Master Kuusaa)</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${activeMainTab === 'volumes1to28' ? 'bg-slate-950 text-amber-300' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
+              28 Volumes
+            </span>
+          </button>
         </div>
       </div>
 
-      {activeMainTab === 'unifiedHub' ? (
+      {activeMainTab === 'volumes1to28' ? (
+        <Volumes1To28MasterView
+          currentLang={currentLang}
+          onSendToExplain={onSendToExplain}
+        />
+      ) : activeMainTab === 'unifiedHub' ? (
         <Suspense fallback={<div className="p-12 text-center text-xs text-amber-300 font-mono animate-pulse">Loading All-in-One Master Cassation Hub ({getAllUnifiedCassationCases().length}+ Precedents)...</div>}>
           <UnifiedCassationMasterHub
             currentLang={currentLang}
@@ -1733,6 +1771,44 @@ ${c.statutoryProvisions.join(', ')}`;
                 preferredFileNumber,
               })
             }
+          />
+        </Suspense>
+      ) : activeMainTab === 'quickBaafata' ? (
+        <Suspense fallback={<div className="p-8 text-center text-xs text-amber-300 font-mono animate-pulse">Loading Baafata &amp; Offline PDF Vault...</div>}>
+          <CassationQuickBaafataPanel
+            currentLang={currentLang}
+            onOpenFullDecision={(c: UnifiedCassationCase) =>
+              setDirectModalTarget({
+                mode: 'case',
+                fileNumber: normalizeCassationFileNumber(c.fileNumber) || c.fileNumber,
+                fallbackMasterCase: {
+                  category: c.categoryLabel.om,
+                  lakk_galmee: c.fileNumber,
+                  falmitoota: c.parties.am,
+                  falmitoota_om: c.parties.om,
+                  guyyaa_murtii: c.decisionDate,
+                  qabxii_ijoo: c.legalIssue.am,
+                  qabxii_ijoo_om: c.bindingPrinciple.om,
+                  seera_caqasame: c.statutoryProvisions.join(', '),
+                  fuula: c.pageNumber || 1,
+                  fuula_jildii: c.volumeLabel,
+                },
+              })
+            }
+            onOpenStatute={(statuteQuery: string, preferredFileNumber?: string) =>
+              setDirectModalTarget({
+                mode: 'statute',
+                statuteQuery,
+                preferredFileNumber,
+              })
+            }
+            onSendToExplain={onSendToExplain}
+            onNavigateToTemplates={onNavigateToTemplates}
+            onNavigateToFeedSearch={(q: string) => {
+              setSearchQuery(q);
+              if (onQueryChange) onQueryChange(q);
+              setActiveMainTab('precedents');
+            }}
           />
         </Suspense>
       ) : activeMainTab === 'importer' ? (

@@ -140,6 +140,19 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
     });
   };
 
+  const handleBatchCopyCitations = () => {
+    if (filteredCases.length === 0) {
+      showToast('Galmeen filatame hin jiru.');
+      return;
+    }
+    const batchText = filteredCases.slice(0, 25).map(c => formatCassationCitation(c, currentLang)).join('\n\n');
+    navigator.clipboard.writeText(batchText).then(() => {
+      showToast(`Galmeewwan ${Math.min(filteredCases.length, 25)} waraabamaniiru! 📋`);
+    }).catch(() => {
+      showToast('Waraabuu hin dandeenye.');
+    });
+  };
+
   const handleDownloadTxt = (c: UnifiedCassationCase, e?: React.MouseEvent, loadedFullText?: ClientOromiaFullText | null) => {
     if (e) e.stopPropagation();
     let content = formatCassationCitation(c, currentLang);
@@ -382,6 +395,17 @@ export const UnifiedCassationMasterHub: React.FC<UnifiedCassationMasterHubProps>
               <option value="file_asc">Lakk. Galmee (A-Z)</option>
               <option value="file_desc">Lakk. Galmee (Z-A)</option>
             </select>
+
+            {/* Batch Copy Button */}
+            <button
+              type="button"
+              onClick={handleBatchCopyCitations}
+              className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow"
+              title="Batch copy filtered citations"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Batch Copy ({filteredCases.length})</span>
+            </button>
           </div>
         </div>
 
