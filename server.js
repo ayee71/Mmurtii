@@ -1464,6 +1464,1370 @@ function searchSDFHH(query) {
   );
 }
 
+// src/data/sdfy1410TranslationDatabase.ts
+var SDFY_1410_METADATA = {
+  id: "sdfy_1410_2018_om_translation",
+  proclamationNumberEC: "1410/2018",
+  titleOm: "Seera Adeemsa Yakkaa fi Seera Ragaa Fooyya'ee Bahe Hiika Afaan Oromoo",
+  titleEn: "Revised Criminal Procedure and Evidence Code (Unofficial Afaan Oromoo Translation)",
+  verificationStatus: "unofficial_translation",
+  translator: "Dirribaa Baqqalaa Uumaa (MMWO)",
+  translationCourt: "Mana Murtii Ol'aanaa Godina Ho/Guduruu Wallaggaa",
+  translationDate: "Eebla 2018 E.C.",
+  sourceLanguage: "am",
+  targetLanguage: "om",
+  pdfPath: "/assets/aistudio/SDFY__fi_seera_Ragaa_hiika_A._oromoo_b6c7797b.pdf",
+  pdfPageCount: 177,
+  printedPageRange: "3-178",
+  articleRange: "1-434",
+  bookCount: 9,
+  watermark: "MMWO",
+  officialVerificationNotice: "Hiika Afaan Oromoo hin mirkanoofne (Unofficial translation from Amharic; MMWO watermark, Eebla 2018 E.C.). Tumaalee seeraa fi lakkoofsa keewwataa murtii mana murtii dura Federal Negarit Gazeta ofiisaa waliin mirkaneessi."
+};
+var SDFY_1410_ARTICLES_DATABASE = [
+  // === BOOK 1: General Provisions, Principles, Jurisdiction & Recusal (Arts. 1-55) ===
+  {
+    number: 1,
+    bookNumber: 1,
+    pdfPage: 3,
+    printedPage: 4,
+    titleOm: "Daangaa hojii irra oolmaa",
+    titleAm: "\u12E8\u1270\u1348\u133B\u121A\u1290\u1275 \u12C8\u1230\u1295",
+    titleEn: "Scope of Application",
+    summaryOm: "Seerri kun dhimma Seera Yakkaa bara 1996 (A.L.I.) Mootummaa Federaalaa Dimokiraatawaa Itoophiyaa fi seerota yakkaa addaa bu'uura Keewwata 3 seerichaa irratti bahan irratti hojii irra oola.",
+    summaryAm: "\u12ED\u1205 \u1215\u130D \u12601996 \u12D3.\u121D. \u1260\u12C8\u1323\u12CD \u12E8\u12A2.\u134C.\u12F2.\u122A. \u12E8\u12C8\u1295\u1300\u120D \u1215\u130D \u12A5\u1293 \u1260\u12A0\u1295\u1240\u133D 3 \u1218\u1220\u1228\u1275 \u1260\u12C8\u1321 \u120D\u12E9 \u12E8\u12C8\u1295\u1300\u120D \u1215\u130E\u127D \u120B\u12ED \u1270\u1348\u133B\u121A \u12ED\u1206\u1293\u120D\u1362",
+    summaryEn: "Applies to matters governed by the 1996 E.C. (2004 G.C.) FDRE Criminal Code, including special criminal laws issued under Article 3 thereof.",
+    keyRulesOm: [
+      "Seera Yakkaa bara 1996 (A.L.I.) irratti hojii irra oola.",
+      "Seerota yakkaa addaa bu'uura Keewwata 3 Seera Yakkaatiin bahan ni hammata."
+    ]
+  },
+  {
+    number: 3,
+    bookNumber: 1,
+    pdfPage: 6,
+    printedPage: 7,
+    titleOm: "Kaayyoo",
+    titleAm: "\u12D3\u120B\u121B",
+    titleEn: "Purpose",
+    summaryOm: "Kaayyoon seera kanaa sadii dha: (1) qorannoo, himannaa, adeemsa murtii fi raawwii murtii keessatti mirgoota namoomaa heeraa kabajuu fi kabachiisuu; (2) sirna haqaa yakkaa dhugaa baasu, bu'a qabeessa fi haqa qabeessa ijaaruu; (3) aangoo mootummaa daangessuu fi ol'aantummaa seeraa diriirsuu.",
+    summaryAm: "\u12E8\u12DA\u1205 \u1215\u130D \u12D3\u120B\u121B\u12CE\u127D\u1361 \u1215\u1308 \u1218\u1295\u130D\u1225\u1273\u12CA \u1218\u1265\u1276\u127D\u1295 \u121B\u12AD\u1260\u122D\u1293 \u121B\u1235\u12A8\u1260\u122D\u1363 \u12A5\u12CD\u1290\u1275\u1295 \u12E8\u121A\u12EB\u12C8\u1323 \u12CD\u1324\u1273\u121B\u1293 \u134D\u1275\u1210\u12CA \u12E8\u12C8\u1295\u1300\u120D \u134D\u1275\u1215 \u1225\u122D\u12D3\u1275 \u1218\u12D8\u122D\u130B\u1275\u1363 \u12A5\u1295\u12F2\u1201\u121D \u12E8\u1218\u1295\u130D\u1225\u1275 \u1225\u120D\u1323\u1295\u1295 \u1218\u1308\u12F0\u1265\u1293 \u12E8\u1215\u130D \u12E8\u1260\u120B\u12ED\u1290\u1275\u1295 \u121B\u1235\u1348\u1295 \u1293\u1278\u12CD\u1362",
+    summaryEn: "Three prongs: (1) respect/enforce constitutional rights throughout investigation, prosecution, trial, and execution; (2) establish an effective, fair, truth-finding criminal justice system; (3) limit state power and uphold the rule of law.",
+    keyRulesOm: [
+      "Mirgoota namoomaa heeraa sadarkaa hundatti kabajuu fi kabachiisuu.",
+      "Sirna haqaa dhugaa baasu, bu'a qabeessa fi haqa qabeessa taasisuu.",
+      "Aangoo mootummaa daangessuu fi ol'aantummaa seeraa diriirsuu."
+    ]
+  },
+  {
+    number: 5,
+    bookNumber: 1,
+    pdfPage: 6,
+    printedPage: 7,
+    titleOm: "Mirga qulqulluu (bilisa) ta'anii tilmaamamuu",
+    titleAm: "\u1295\u1339\u1215 \u1206\u1296 \u12E8\u1218\u1308\u1218\u1275 \u1218\u1265\u1275",
+    titleEn: "Presumption of Innocence",
+    summaryOm: "Namni kamiyyuu hanga manni murtii balleessaa isaa mirkaneessutti akka qulqulluutti tilmaamama; of irratti ragaa bahuuf hin dirqisiifamu. Dirqamni mirkaneessuu kan abbaa alangaa ti.",
+    summaryAm: "\u121B\u1295\u129B\u12CD\u121D \u1230\u12CD \u1260\u134D\u122D\u12F5 \u1264\u1275 \u1325\u134B\u1270\u129B\u1290\u1271 \u12A5\u1235\u12AA\u1228\u130B\u1308\u1325 \u12F5\u1228\u1235 \u1295\u1339\u1215 \u1206\u1296 \u12E8\u1218\u1308\u1218\u1275 \u1218\u1265\u1275 \u12A0\u1208\u12CD\u1364 \u12E8\u121B\u1235\u1228\u12F3\u1275 \u1238\u12AD\u121D \u12E8\u12D3\u1243\u1264 \u1215\u130D \u1290\u12CD\u1362",
+    summaryEn: "Everyone is presumed innocent until proven guilty by a court and cannot be compelled to self-incriminate. Burden of proof rests on the prosecutor.",
+    keyRulesOm: [
+      "Hanga manni murtii balleessaa mirkaneessutti bilisa jedhamee tilmaamama.",
+      "Of irratti ragaa bahuu ykn amanuu hin dirqisiifamu.",
+      "Dirqamni mirkaneessuu kan abbaa alangaa ti; himatamaan mirga of ittisuu qaba."
+    ]
+  },
+  {
+    number: 6,
+    bookNumber: 1,
+    pdfPage: 6,
+    printedPage: 7,
+    titleOm: "Yakka tokko irratti irra deebi'anii himachuu fi adabuu dhorkuu",
+    titleAm: "\u1260\u12A0\u1295\u12F5 \u12C8\u1295\u1300\u120D \u1260\u12F5\u130B\u121A \u1218\u12AD\u1230\u1235\u1293 \u1218\u1245\u1323\u1275 \u1218\u12A8\u120D\u12A8\u120D",
+    titleEn: "Prohibition of Double Jeopardy",
+    summaryOm: "Namni yakka tokko irratti seeraan adabame, bilisa ba'e ykn karaa furmaata birootiin dhimmi isaa xumurame, irra deebi'amee hin himatamu hin adabamus.",
+    summaryAm: "\u1260\u12A0\u1295\u12F5 \u12C8\u1295\u1300\u120D \u12E8\u1270\u1240\u1323\u1363 \u1260\u1290\u1343 \u12E8\u1270\u1208\u1240\u1240 \u12C8\u12ED\u121D \u1260\u12A0\u121B\u122B\u132D \u1218\u1295\u1308\u12F5 \u1309\u12F3\u12E9 \u12E8\u1270\u124B\u1328 \u1230\u12CD \u1260\u12F5\u130B\u121A \u12A0\u12ED\u12A8\u1230\u1235\u121D \u12A0\u12ED\u1240\u1323\u121D\u1362",
+    summaryEn: "A person convicted, acquitted, or whose case is lawfully resolved via alternative means may not be prosecuted or punished again for the same offence.",
+    keyRulesOm: ["Yakka tokkotti irra deebiin himatamuu fi adabamuu ni dhorka."]
+  },
+  {
+    number: 10,
+    bookNumber: 1,
+    pdfPage: 7,
+    printedPage: 8,
+    titleOm: "Abukaattoo bakka buusuu",
+    titleAm: "\u1320\u1260\u1243 \u12E8\u121B\u1246\u121D \u1218\u1265\u1275",
+    titleEn: "Right to Legal Counsel",
+    summaryOm: "Namni qabame, himatame ykn itti murtaa'e jalqaba qabamuu irraa kaasee mirga abukaattoo qaba; kan kaffaluu hin dandeenyeef yoo haqa miidhu mootummaan ni ramada. Dargaggoota, marii balleessaa (plea bargain), fi yakka hidhaa waggaa 10 fi isaa oliif dirqama.",
+    summaryAm: "\u1270\u1320\u122D\u1323\u122A \u12C8\u12ED\u121D \u1270\u12A8\u1233\u123D \u12A8\u1270\u12EB\u12D8\u1260\u1275 \u130A\u12DC \u1300\u121D\u122E \u1320\u1260\u1243 \u12E8\u121B\u1246\u121D \u1218\u1265\u1275 \u12A0\u1208\u12CD\u1362 \u1208\u1273\u12F3\u130A\u12CE\u127D\u1363 \u1208\u12F5\u122D\u12F5\u122D \u12A5\u1293 10 \u12D3\u1218\u1275\u1293 \u12A8\u12DA\u12EB \u1260\u120B\u12ED \u1208\u121A\u12EB\u1235\u1240\u1321 \u12C8\u1295\u1300\u120E\u127D \u1320\u1260\u1243 \u130D\u12F4\u1273 \u1290\u12CD\u1362",
+    summaryEn: "Right to counsel from initial arrest; state-appointed if indigent and justice requires. Mandatory for juveniles, plea bargains, offences carrying \u226510 years imprisonment, or where required by law.",
+    keyRulesOm: [
+      "Jalqaba qabamuu irraa kaasee mirga gorsa abukaattoo qaba.",
+      "Dargaggoota, marii balleessaa (plea bargain), fi yakka waggaa 10+ irratti abukaattoon dirqama."
+    ]
+  },
+  {
+    number: 14,
+    bookNumber: 1,
+    pdfPage: 8,
+    printedPage: 9,
+    titleOm: "Itti fayyadama afaanii",
+    titleAm: "\u12E8\u124B\u1295\u124B \u12A0\u1320\u1243\u1240\u121D",
+    titleEn: "Language and Free Interpreter",
+    summaryOm: "Adeemsi murtii yakkaa afaan hojii mana murtiitiin gaggeeffama; himatamaan afaan mana murtii hin hubanneef kaffaltii malee hiikaa (turjumaana) ni argata, hiika himannaa fi ragaa barreeffamaa ni hammata.",
+    summaryAm: "\u12E8\u134D\u122D\u12F5 \u1264\u1271\u1295 \u124B\u1295\u124B \u12E8\u121B\u12ED\u1228\u12F3 \u1230\u12CD \u12EB\u1208\u12AD\u134D\u12EB \u12A0\u1235\u1270\u122D\u1313\u121A \u12EB\u1308\u129B\u120D\u1364 \u12ED\u1205\u121D \u12E8\u12AD\u1235\u1293 \u12E8\u121B\u1235\u1228\u1303 \u1275\u122D\u1309\u121D\u1295 \u12EB\u12AB\u1275\u1273\u120D\u1362",
+    summaryEn: "Proceedings use the court working language; an accused who does not understand it receives a free interpreter, including translation of charges and written evidence.",
+    keyRulesOm: ["Kaffaltii malee hiikaa afaanii (himannaa fi ragaa barreeffamaa dabalatee)."]
+  },
+  {
+    number: 24,
+    bookNumber: 1,
+    pdfPage: 14,
+    printedPage: 15,
+    titleOm: "Aangoo murtii manneen murtii Itoophiyaa",
+    titleAm: "\u12E8\u12A2\u1275\u12EE\u1335\u12EB \u134D\u122D\u12F5 \u1264\u1276\u127D \u12E8\u12F3\u129D\u1290\u1275 \u1225\u120D\u1323\u1295",
+    titleEn: "Judicial Jurisdiction of Ethiopian Courts",
+    summaryOm: "Manneen murtii Itoophiyaa yakka biyya keessatti, doonii/xiyyaara Itoophiyaa irratti, yakka daangaa ce'ee bu'aan isaa biyya keessatti argame, fi yakka idil-addunyaa/nageenya biyyaa irratti raawwatame irratti aangoo qabu.",
+    summaryAm: "\u12E8\u12A2\u1275\u12EE\u1335\u12EB \u134D\u122D\u12F5 \u1264\u1276\u127D \u1260\u1200\u1308\u122D \u12CD\u1235\u1325\u1363 \u1260\u12A2\u1275\u12EE\u1335\u12EB \u1218\u122D\u12A8\u1265/\u12A0\u12CD\u122E\u1355\u120B\u1295\u1363 \u12F5\u1295\u1260\u122D \u1270\u123B\u130B\u122A \u12A5\u1293 \u1260\u12D3\u1208\u121D \u12A0\u1240\u134D \u12C8\u1295\u1300\u120E\u127D \u120B\u12ED \u12E8\u12F3\u129D\u1290\u1275 \u1225\u120D\u1323\u1295 \u12A0\u120B\u1278\u12CD\u1362",
+    summaryEn: "Defines territorial, flag (ship/aircraft), cross-border, protective, and universal judicial jurisdiction of Ethiopian courts.",
+    keyRulesOm: ["Aangoo idil-addunyaa, lafa/qilleensa/doonii fi yakka nageenya biyyaa irratti raawwatame."]
+  },
+  {
+    number: 31,
+    bookNumber: 1,
+    pdfPage: 18,
+    printedPage: 19,
+    titleOm: "Aangoo Mana Murtii Olaanaa Ijibbaata Federaalaa",
+    titleAm: "\u12E8\u134C\u12F4\u122B\u120D \u1230\u1260\u122D \u1230\u121A \u127D\u120E\u1275 \u1225\u120D\u1323\u1295",
+    titleEn: "Federal Supreme Court Cassation Jurisdiction",
+    summaryOm: "Murtiiwwan dhumaataa dogoggora seeraa bu'uuraa qaban (Mana Murtii Ol'aanaa Federaalaa iyyannoon, Waliigalaa Federaalaa, Waliigalaa Naannoo, fi Waraanaa) irratti aangoo cassation qaba.",
+    summaryAm: "\u1218\u1220\u1228\u1273\u12CA \u12E8\u1215\u130D \u1235\u1215\u1270\u1275 \u1263\u1208\u1263\u1278\u12CD \u12E8\u1218\u1328\u1228\u123B \u12CD\u1233\u1294\u12CE\u127D \u120B\u12ED \u12E8\u134C\u12F4\u122B\u120D \u1230\u1260\u122D \u1230\u121A \u127D\u120E\u1275 \u12E8\u1230\u1260\u122D \u1225\u120D\u1323\u1295 \u12A0\u1208\u12CD\u1362",
+    summaryEn: "Federal Cassation reviews final decisions containing a fundamental error of law from Federal High Court (appellate), Federal Supreme Court, Regional Supreme Courts, and Military Courts.",
+    keyRulesOm: ["Murtii dhumaataa dogoggora seeraa bu'uuraa qabu irratti qofa."]
+  },
+  {
+    number: 50,
+    bookNumber: 1,
+    pdfPage: 24,
+    printedPage: 25,
+    titleOm: "Qorannoo ykn adeemsa murtii irraa of kaajuu (Recusal)",
+    titleAm: "\u12A8\u127D\u120E\u1275 \u12C8\u12ED\u121D \u12A8\u121D\u122D\u1218\u122B \u1218\u1290\u1233\u1275",
+    titleEn: "Grounds for Recusal / Withdrawal",
+    summaryOm: "Abbaan seeraa, abbaan alangaa, qorataan, ykn abukaatoon hariiroo dhiigaa/gaa'elaa, faayidaa dhuunfaa, hirmaannaa duraa, ykn sababa loogii biroo yoo qabaate dhimma irraa kaafama.",
+    summaryAm: "\u12F3\u129B\u1363 \u12D3\u1243\u1264 \u1215\u130D\u1363 \u1218\u122D\u121B\u122A \u12C8\u12ED\u121D \u1320\u1260\u1243 \u12E8\u12DD\u121D\u12F5\u1293\u1363 \u12E8\u130D\u120D \u1325\u1245\u121D \u12C8\u12ED\u121D \u12E8\u12A0\u12F5\u120D\u12A6 \u121D\u12AD\u1295\u12EB\u1275 \u12AB\u1208 \u12A8\u1309\u12F3\u12E9 \u12ED\u1290\u1233\u120D\u1362",
+    summaryEn: "Sets recusal/disqualification grounds for judges, prosecutors, investigators, and defense counsel (relationship, interest, prior role, or impartiality concerns).",
+    keyRulesOm: ["Hariiroo dhiigaa/gaa'elaa, faayidaa dhuunfaa, hirmaannaa duraa fi sababa loogii biroo."]
+  },
+  // === BOOK 2: Criminal Investigation, Search, Special Techniques, Arrest & Preliminary Inquiry (Arts. 56-131) ===
+  {
+    number: 56,
+    bookNumber: 2,
+    pdfPage: 26,
+    printedPage: 27,
+    titleOm: "Waliigala \u2014 Jalqabuu qorannoo yakkaa",
+    titleAm: "\u1320\u1245\u120B\u120B \u2014 \u12E8\u12C8\u1295\u1300\u120D \u121D\u122D\u1218\u122B \u1218\u1300\u1218\u122D",
+    titleEn: "Initiation of Criminal Investigation",
+    summaryOm: "Qorannoon yakkaa poolisii qorataatiin gaggeeffama; garuu abbaan alangaa ni qajeelcha, ni hordofa. Galmeen qorannoo guyyaa guyyaan ajaja mana murtii fi abbaa alangaa ni qabata.",
+    summaryAm: "\u12E8\u12C8\u1295\u1300\u120D \u121D\u122D\u1218\u122B \u1260\u1218\u122D\u121B\u122A \u1356\u120A\u1235 \u12E8\u121A\u12A8\u1293\u12C8\u1295 \u1232\u1206\u1295 \u1260\u12D3\u1243\u1264 \u1215\u130D \u12ED\u1218\u122B\u120D\u1293 \u12AD\u1275\u1275\u120D \u12ED\u12F0\u1228\u130D\u1260\u1273\u120D\u1362",
+    summaryEn: "Investigations are carried out by investigating police under prosecutorial direction and supervision, triggered by discovery, complaint, information, flagrant offence, or prosecutor order.",
+    keyRulesOm: ["Poolisiin qorannoo ni gaggeessa; abbaan alangaa ni qajeelcha fi hordofa."]
+  },
+  {
+    number: 65,
+    bookNumber: 2,
+    pdfPage: 29,
+    printedPage: 30,
+    titleOm: "Yakka yeroo irratti qabamu (In flagrante delicto)",
+    titleAm: "\u12A5\u1305 \u12A8\u134D\u1295\u1305 \u12E8\u1270\u12EB\u12D8 \u12C8\u1295\u1300\u120D",
+    titleEn: "Flagrant Offences",
+    summaryOm: "Yakka yeroo raawwatamu, yaalamu, osoo hin baqatin ykn yeroo baqatu hordoffiin/wacaan adda baafamu irratti poolisiin ragaa walitti qaba, bakka yakkaa eega, hatattamaan abbaa alangaa gabaasa.",
+    summaryAm: "\u12C8\u1295\u1300\u1209 \u1232\u1348\u1338\u121D\u1363 \u1232\u121E\u12A8\u122D \u12C8\u12ED\u121D \u12C8\u12F2\u12EB\u12CD\u1291 \u1260\u12AD\u1275\u1275\u120D \u1232\u12EB\u12DD \u12A5\u1305 \u12A8\u134D\u1295\u1305 \u12ED\u1263\u120B\u120D\u1362",
+    summaryEn: "Defines flagrant offences and immediate police duties to collect/preserve evidence, secure the scene, and report promptly to the prosecutor.",
+    keyRulesOm: ["Yakka raawwatamaa jiru, yaalamu, ykn osoo hin baqatin/hordoffiin qabamu."]
+  },
+  {
+    number: 75,
+    bookNumber: 2,
+    pdfPage: 33,
+    printedPage: 34,
+    titleOm: "Ajaja mana murtiin sakatta'uu ykn ragaa qabachuu",
+    titleAm: "\u1260\u134D\u122D\u12F5 \u1264\u1275 \u1275\u12D5\u12DB\u12DD \u1265\u122D\u1260\u122B\u1293 \u1218\u12EB\u12DD",
+    titleEn: "Search and Seizure With Court Warrant",
+    summaryOm: `Ajaja mana murtii malee sakatta'iinsi fi qabannaan dhorkaadha. "Iddoo" jedhu mana, konkolaataa, xiyyaara, doonii fi kuusaa odeeffannoo elektirooniksii (electronic data storage) ni hammata.`,
+    summaryAm: '\u12EB\u1208\u134D\u122D\u12F5 \u1264\u1275 \u1275\u12D5\u12DB\u12DD \u1265\u122D\u1260\u122B\u1293 \u1218\u12EB\u12DD \u12E8\u1270\u12A8\u1208\u12A8\u1208 \u1290\u12CD\u1362 "\u1266\u1273" \u12E8\u121A\u1208\u12CD \u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u1218\u1228\u1303 \u121B\u12A8\u121B\u127B\u1295 \u12EB\u12AB\u1275\u1273\u120D\u1362',
+    summaryEn: 'Search/seizure generally requires a specific court warrant. "Place" explicitly includes vehicles, vessels, aircraft, and electronic data storage devices (75(4)).',
+    keyRulesOm: [
+      "Ajaja mana murtii malee sakatta'uun dhorkaadha.",
+      "75(4): kuusaa odeeffannoo elektirooniksii ni hammata."
+    ]
+  },
+  {
+    number: 80,
+    bookNumber: 2,
+    pdfPage: 35,
+    printedPage: 36,
+    titleOm: "Meeshaalee garaagaraa (elektirooniksii) irratti sakatta'iinsa",
+    titleAm: "\u1260\u1270\u1208\u12EB\u12E9/\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u1218\u1223\u122A\u12EB\u12CE\u127D \u120B\u12ED \u1265\u122D\u1260\u122B",
+    titleEn: "Search of Complex and Electronic Devices",
+    summaryOm: "Ragaa elektirooniksii meeshaa/sirna kompiitaraa keessatti kuufame qabuu, koppii gochuu fi sirna kompiitaraa walqabate biraa keessa jiru mana murtii beeksisuun barbaachuu ni dandeessisa.",
+    summaryAm: "\u1260\u12AE\u121D\u1352\u12CD\u1270\u122D \u12C8\u12ED\u121D \u1260\u1270\u1308\u1293\u1298 \u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u1225\u122D\u12D3\u1275 \u12E8\u1270\u12A8\u121B\u1278 \u1218\u1228\u1303\u1295 \u1208\u1218\u12EB\u12DD\u1293 \u1208\u1218\u1245\u12F3\u1275 \u1225\u122D\u12D3\u1275 \u12ED\u12F0\u1290\u130D\u130B\u120D\u1362",
+    summaryEn: "Regulates seizing, copying, or securing electronic evidence on devices and extending search to connected computer systems upon notice to the court (80(5)).",
+    keyRulesOm: ["80(5): daataa kompiitaraa sirna biraa keessa jiru mana murtii beeksisuun barbaaduu."]
+  },
+  {
+    number: 99,
+    bookNumber: 2,
+    pdfPage: 43,
+    printedPage: 44,
+    titleOm: "Daangaa yeroo mala addaa qorannoo",
+    titleAm: "\u12E8\u120D\u12E9 \u121D\u122D\u1218\u122B \u12D8\u12F4 \u12E8\u130A\u12DC \u1308\u12F0\u1265",
+    titleEn: "Time Limits for Special Investigative Techniques",
+    summaryOm: "Ajajni mala addaa qorannoo ji'a 3 caaluu hin danda'u; yeroo dabalataa tokkoo tokko ji'a 3n dheerachuu danda'a; garuu waliigalaan ji'a 12 caaluu hin danda'u.",
+    summaryAm: "\u12E8\u120D\u12E9 \u121D\u122D\u1218\u122B \u1275\u12D5\u12DB\u12DD \u12A83 \u12C8\u122D \u1218\u1265\u1208\u1325 \u12A0\u12ED\u127D\u120D\u121D\u1364 \u1260\u1320\u1245\u120B\u120B\u12CD\u121D \u12A812 \u12C8\u122D \u12A0\u12ED\u1260\u120D\u1325\u121D\u1362",
+    summaryEn: "Court authorization for special investigative techniques may not exceed 3 months per order; extensions max 3 months each, absolute cap 12 months.",
+    keyRulesOm: ["Ajaja tokkotti ji'a 3; waliigalaan ji'a 12 caaluu hin danda'u."]
+  },
+  {
+    number: 101,
+    bookNumber: 2,
+    pdfPage: 44,
+    printedPage: 45,
+    titleOm: "Haala ragaan fudhatama itti hin arganne (mala addaa)",
+    titleAm: "\u1270\u1240\u1263\u12ED\u1290\u1275 \u12E8\u120C\u1208\u12CD \u121B\u1235\u1228\u1303 (\u120D\u12E9 \u121D\u122D\u1218\u122B)",
+    titleEn: "Exclusion of Unauthorized Special Investigation Evidence",
+    summaryOm: "Hayyama kennameen alatti ykn seera cabsuun mala addaa fayyadamuun ragaan walitti qabame mana murtiitti fudhatama hin argatu.",
+    summaryAm: "\u12EB\u1208\u1348\u1243\u12F5 \u12C8\u12ED\u121D \u1215\u130D \u1260\u1218\u1323\u1235 \u1260\u120D\u12E9 \u121D\u122D\u1218\u122B \u12E8\u1270\u1230\u1260\u1230\u1260 \u121B\u1235\u1228\u1303 \u1260\u134D\u122D\u12F5 \u1264\u1275 \u1270\u1240\u1263\u12ED\u1290\u1275 \u12E8\u1208\u12CD\u121D\u1362",
+    summaryEn: "Evidence gathered using special investigative techniques unlawfully or without authorization is inadmissible in court.",
+    keyRulesOm: ["Hayyama malee mala addaan ragaan argame fudhatama hin qabu."]
+  },
+  {
+    number: 106,
+    bookNumber: 2,
+    pdfPage: 45,
+    printedPage: 46,
+    titleOm: "Yakka harkaaf harkaan shakkamaa qabuu",
+    titleAm: "\u1260\u12A5\u1305 \u12A8\u134D\u1295\u1305 \u1218\u12EB\u12DD",
+    titleEn: "Warrantless Arrest in Flagrant Offences",
+    summaryOm: "Yakka hidhaa ji'a 3 gadi hin ta'in adabsiisu yeroo harkaaf harkaa irratti ajaja malee qabuun ni danda'ama; yakka iyyannoo dhuunfaatiif garuu iyyannoon miidhamaa barbaachisa.",
+    summaryAm: "\u1262\u12EB\u1295\u1235 3 \u12C8\u122D \u12E8\u121A\u12EB\u1235\u1240\u1323 \u12C8\u1295\u1300\u120D \u12A5\u1305 \u12A8\u134D\u1295\u1305 \u1232\u1348\u1338\u121D \u12EB\u1208\u1275\u12D5\u12DB\u12DD \u1218\u12EB\u12DD \u12ED\u127B\u120B\u120D\u1362",
+    summaryEn: "Allows warrantless arrest for flagrant offences carrying \u22653 months imprisonment; private-complaint flagrant offences require victim complaint.",
+    keyRulesOm: ["Hidhaa \u2265 ji'a 3; yakka dhuunfaatiif iyyannoo abbaa dhimmaa barbaachisa."]
+  },
+  {
+    number: 112,
+    bookNumber: 2,
+    pdfPage: 49,
+    printedPage: 50,
+    titleOm: "Shakkamaa mana murtiitti dhiyeessuu (Sa'aatii 48)",
+    titleAm: "\u1270\u1320\u122D\u1323\u122A\u1295 \u126048 \u1230\u12D3\u1275 \u134D\u122D\u12F5 \u1264\u1275 \u121B\u1245\u1228\u1265",
+    titleEn: "48-Hour Rule \u2014 Bringing Arrested Person to Court",
+    summaryOm: "Namni qabame poolisiin wabiin yoo hin gadi lakkisin, yeroo geejjibaa osoo hin lakkaa'in sa'aatii 48 keessatti mana murtiitti dhiyaachuu qaba.",
+    summaryAm: "\u12E8\u1270\u12EB\u12D8 \u1230\u12CD \u1260\u12CB\u1235 \u12AB\u120D\u1270\u1208\u1240\u1240 \u12E8\u1309\u12DE \u130A\u12DC\u1295 \u1233\u12ED\u1328\u121D\u122D \u126048 \u1230\u12D3\u1275 \u12CD\u1235\u1325 \u134D\u122D\u12F5 \u1264\u1275 \u1218\u1245\u1228\u1265 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "An arrested person not released on police bail must be brought before a court within 48 hours (excluding reasonable travel time).",
+    keyRulesOm: ["Sa'aatii 48 keessatti mana murtiitti dhiyaachuu qaba (geejjibaan alatti)."]
+  },
+  {
+    number: 113,
+    bookNumber: 2,
+    pdfPage: 49,
+    printedPage: 50,
+    titleOm: "Yeroo qorannoo dabalataa (Remand)",
+    titleAm: "\u12E8\u1270\u1328\u121B\u122A \u121D\u122D\u1218\u122B \u130A\u12DC",
+    titleEn: "Remand for Additional Investigation",
+    summaryOm: "Yeroo tokkootti guyyaa 14 hin caalleef, waliigalaan ji'a 4 hin caalleef qorannoo dabalataa kennuun ni danda'ama. Qorannoon erga xumuramee booda himannaa dhiyeessuuf hanga guyyaa 20 hidhaa keessa turuu danda'a (113(4)).",
+    summaryAm: "\u1260\u12A0\u1295\u12F5 \u130A\u12DC \u12A5\u1235\u12A8 14 \u1240\u1295\u1363 \u1260\u1320\u1245\u120B\u120B\u12CD \u12A5\u1235\u12A8 4 \u12C8\u122D \u1270\u1328\u121B\u122A \u121D\u122D\u1218\u122B \u12ED\u1230\u1323\u120D\u1364 \u121D\u122D\u1218\u122B\u12CD \u12AB\u1208\u1240 \u1260\u128B\u120B \u12AD\u1235 \u1208\u1218\u1218\u1225\u1228\u1275 \u12A5\u1235\u12A8 20 \u1240\u1295 \u121B\u1246\u12E8\u1275 \u12ED\u127B\u120B\u120D\u1362",
+    summaryEn: "Up to 14 days per remand, total cap 4 months. After investigation closes, court may authorize up to 20 days custody for filing charges per Art. 196(2).",
+    keyRulesOm: [
+      "Yeroo tokkootti guyyaa 14; waliigalaan ji'a 4.",
+      "113(4): himannaa dhiyeessuuf hanga guyyaa 20."
+    ]
+  },
+  {
+    number: 116,
+    bookNumber: 2,
+    pdfPage: 50,
+    printedPage: 51,
+    titleOm: "Jecha shakkamaan mana murtiitti kennu",
+    titleAm: "\u1270\u1320\u122D\u1323\u122A \u1260\u134D\u122D\u12F5 \u1264\u1275 \u12E8\u121A\u1230\u1320\u12CD \u12E8\u12A5\u121D\u1290\u1275 \u1243\u120D",
+    titleEn: "Confession Recorded Before Court",
+    summaryOm: "Manni murtii fedhii bilisaan kennamuu isaa mirkaneessuun, poolisiin osoo keessa hin argamin jecha amantaa sagalee/viidiyoon galmeessa; dubbifamee erga mirkanaa'ee booda mallatteeffama.",
+    summaryAm: "\u1356\u120A\u1235 \u1233\u12ED\u1296\u122D \u1260\u134D\u1243\u12F0\u129D\u1290\u1275 \u12E8\u1270\u1230\u1320 \u12E8\u12A5\u121D\u1290\u1275 \u1243\u120D \u1260\u12F5\u121D\u133D/\u126A\u12F2\u12EE \u1270\u1218\u12DD\u130D\u1266 \u12ED\u1348\u1228\u121B\u120D\u1362",
+    summaryEn: "Court may record voluntary confession without police present in the courtroom, audio/video recorded, read back, verified, and signed.",
+    keyRulesOm: [
+      "Miseensi poolisii mana murtii keessatti argamuu hin qabu (116(3)).",
+      "Sagalee ykn viidiyoon galmaa'ee dubbifamee mallatteeffama."
+    ]
+  },
+  // === BOOK 3: Bail (Arts. 132-146) ===
+  {
+    number: 132,
+    bookNumber: 3,
+    pdfPage: 56,
+    printedPage: 57,
+    titleOm: "Qajeelfama wabummaa",
+    titleAm: "\u12E8\u12CB\u1235\u1275\u1293 \u1218\u122D\u1205",
+    titleEn: "Principle of Bail",
+    summaryOm: "Namni yakkaan shakkame ykn himatame akka waliigalaatti mirga wabiin gad-lakkifamuu qaba; manni murtii garuu haala addaatiin dhorkuu ykn ulaagaalee kaa'uu danda'a.",
+    summaryAm: "\u1270\u1320\u122D\u1323\u122A \u12C8\u12ED\u121D \u1270\u12A8\u1233\u123D \u1260\u1218\u122D\u1205 \u12F0\u1228\u1303 \u12E8\u12CB\u1235\u1275\u1293 \u1218\u1265\u1275 \u12A0\u1208\u12CD\u1362",
+    summaryEn: "General presumption of bail pending investigation, charging, and trial, subject to statutory denial grounds and protective conditions.",
+    keyRulesOm: ["Wabiin gad-lakkifamuun qajeelfama; dhorkuun adda (exception) dha."]
+  },
+  {
+    number: 133,
+    bookNumber: 3,
+    pdfPage: 56,
+    printedPage: 57,
+    titleOm: "Haalota itti manni murtii wabummaa dhorku",
+    titleAm: "\u12CB\u1235\u1275\u1293 \u12E8\u121A\u12A8\u1208\u12A8\u120D\u1263\u1278\u12CD \u1201\u1294\u1273\u12CE\u127D",
+    titleEn: "Grounds for Denying Bail",
+    summaryOm: "Manni murtii shakkamaan/himatamaan yeroo fi bakka barbaadametti hin dhiyaatu (flight risk) ykn ragaa soodaachisa/balleessa jedhee yoo amane wabii dhorkuu danda'a.",
+    summaryAm: "\u1270\u12A8\u1233\u1239 \u12A0\u12ED\u1240\u122D\u1265\u121D \u12C8\u12ED\u121D \u121B\u1235\u1228\u1303 \u12EB\u1320\u134B\u120D \u1270\u1265\u120E \u1232\u1273\u1218\u1295 \u12CB\u1235\u1275\u1293 \u120A\u12A8\u1208\u12A8\u120D \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Court may deny bail if satisfied the suspect/accused is likely to abscond or intimidate witnesses / destroy evidence.",
+    keyRulesOm: ["Yeroo fi bakka barbaadametti dhiyaachuu dhabuu ykn ragaa soodaachisuu/balleessuu."]
+  },
+  {
+    number: 135,
+    bookNumber: 3,
+    pdfPage: 57,
+    printedPage: 58,
+    titleOm: "Murtii iyyata wabii irratti kennamu (Sa'aatii 48)",
+    titleAm: "\u1260\u12CB\u1235\u1275\u1293 \u1325\u12EB\u1244 \u120B\u12ED \u12E8\u121A\u1230\u1325 \u12CD\u1233\u1294",
+    titleEn: "Bail Decision Deadline (48 Hours)",
+    summaryOm: "Manni murtii yaada abbaa alangaa ykn poolisii erga fudhateen booda sa'aatii 48 keessatti murtii barreeffamaa sababa isaa ibsu kennuu qaba.",
+    summaryAm: "\u134D\u122D\u12F5 \u1264\u1271 \u12A0\u1235\u1270\u12EB\u12E8\u1271\u1295 \u12A8\u1270\u1240\u1260\u1208 \u126048 \u1230\u12D3\u1275 \u12CD\u1235\u1325 \u1260\u133D\u1211\u134D \u12E8\u1270\u1218\u1220\u1228\u1270 \u12CD\u1233\u1294 \u12ED\u1230\u1323\u120D\u1362",
+    summaryEn: "After receiving prosecutor/police comments, court must issue a reasoned written bail decision within 48 hours.",
+    keyRulesOm: ["Sa'aatii 48 keessatti murtii barreeffamaa sababa qabu kennuu qaba."]
+  },
+  {
+    number: 136,
+    bookNumber: 3,
+    pdfPage: 57,
+    printedPage: 58,
+    titleOm: "Wabii hayyamuu fi eegumsa addaa",
+    titleAm: "\u12CB\u1235\u1275\u1293 \u1218\u134D\u1240\u12F5\u1293 \u120D\u12E9 \u1325\u1260\u1243",
+    titleEn: "Granting Bail and Special Family Protections",
+    summaryOm: "Ilmi umrii 18 gadii yoo qaban abbaa fi haadha walfaana qabaman keessaa tokkoof, dubartii ulfaaf, ykn abbaa/haadha qofaa daa'ima waggaa 9 gadii guddisuuf mirgi wabii kennameera (136(2)).",
+    summaryAm: "\u12A818 \u12D3\u1218\u1275 \u1260\u1273\u127D \u120D\u1305 \u12EB\u120B\u1278\u12CD \u12C8\u120B\u1306\u127D \u1260\u12A0\u1295\u12F5\u1290\u1275 \u1232\u12EB\u12D9 \u1208\u12A0\u1295\u12F1\u1363 \u1208\u1290\u134D\u1230 \u1321\u122D \u1234\u1275 \u12A5\u1293 \u12A89 \u12D3\u1218\u1275 \u1260\u1273\u127D \u120D\u1305\u1295 \u1265\u127B \u1208\u121A\u12EB\u1233\u12F5\u130D \u12C8\u120B\u1305 \u12E8\u12CB\u1235\u1275\u1293 \u1218\u1265\u1275 \u1270\u1230\u1325\u1277\u120D\u1362",
+    summaryEn: "Covers bail types (self-bail, cash, surety, property) and special bail entitlement for one co-arrested parent of child <18, pregnant women, and single parents of child <9 (136(2)).",
+    keyRulesOm: [
+      "136(2): Abbaa/haadha daa'ima <18 (tokko), dubartii ulfaa, ykn abbaa/haadha qofaa daa'ima <9.",
+      "136(3): Wabii ofii, maallaqaan, amaan, ykn qabeenyaan."
+    ],
+    discrepancyNote: 'PDF p. 57 ([58]) prints "fiamala" in Art. 136(4)(a) (spacing typo for "fi amala").'
+  },
+  {
+    number: 141,
+    printedArticleLabel: "131",
+    bookNumber: 3,
+    pdfPage: 59,
+    printedPage: 60,
+    titleOm: "Haala haaraa (new fact) \u2014 [PDF: Keewata 131]",
+    titleAm: "\u12A0\u12F2\u1235 \u1201\u1294\u1273",
+    titleEn: "New Facts Affecting Bail (Printed as Art. 131)",
+    summaryOm: "Wabiin erga hayyamamee ykn dhorkamee booda haalli haaraan yoo uumame, manni murtii yaada gareewan lameenii dhaga'ee murtii wabii irra deebi'ee ilaaluu danda'a.",
+    summaryAm: "\u12A8\u12CB\u1235\u1275\u1293 \u12CD\u1233\u1294 \u1260\u128B\u120B \u12A0\u12F2\u1235 \u1201\u1294\u1273 \u12A8\u1270\u1348\u1320\u1228 \u134D\u122D\u12F5 \u1264\u1271 \u12CD\u1233\u1294\u12CD\u1295 \u12A5\u1295\u12F0\u1308\u1293 \u120A\u1218\u1228\u121D\u122D \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Allows reconsideration of bail grant or denial upon newly discovered or changed circumstances after hearing both parties.",
+    keyRulesOm: ["Haalli haaraan yoo uumame murtii wabii irra deebiin ilaaluun ni danda'ama."],
+    discrepancyNote: 'Misnumbered in PDF p. 59 ([60]) as "Keewata 131" between Articles 140 and 142. Authentic Article 131 is on PDF p. 55 ([56]).'
+  },
+  {
+    number: 146,
+    bookNumber: 3,
+    pdfPage: 62,
+    printedPage: 63,
+    titleOm: "Iyyannoo ol-iyyannoo wabii",
+    titleAm: "\u12E8\u12CB\u1235\u1275\u1293 \u12ED\u130D\u1263\u129D",
+    titleEn: "Bail Appeal (20 Days)",
+    summaryOm: "Namni wabiin irraa dhorkame guyyaa 20 keessatti ol-iyyannoo dhiyeessuu danda'a; manni murtii ol-iyyannoo yeroo gabaabaa keessatti murteessa.",
+    summaryAm: "\u12CB\u1235\u1275\u1293 \u12E8\u1270\u12A8\u1208\u12A8\u1208 \u1230\u12CD \u126020 \u1240\u1295 \u12CD\u1235\u1325 \u12ED\u130D\u1263\u129D \u121B\u1245\u1228\u1265 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Person denied bail may appeal within 20 days; appellate court decides promptly.",
+    keyRulesOm: ["Guyyaa 20 keessatti ol-iyyannoo dhiyeessuu ni danda'a."]
+  },
+  // === BOOK 4: Prosecution, Alternative Resolutions, Charging, Private Prosecution & Civil Joinder (Arts. 147-210) ===
+  {
+    number: 149,
+    bookNumber: 4,
+    pdfPage: 63,
+    printedPage: 64,
+    titleOm: "Galmee qorannoo cufuu",
+    titleAm: "\u12E8\u121D\u122D\u1218\u122B \u1218\u12DD\u1308\u1265 \u1218\u12DD\u130B\u1275",
+    titleEn: "Closing Investigation File",
+    summaryOm: "Shakkamaan du'e, umuriin itti gaafatamummaa hin geenyee, gochi yakka hin ta'in, darbiinsa yeroo/dhiifamaan/araaraan haqame, duraan bilisa ba'e, ykn mala filannoon xumurame galmeen ni cufama.",
+    summaryAm: "\u1260\u121E\u1275\u1363 \u12D5\u12F5\u121C\u1363 \u12C8\u1295\u1300\u120D \u12A0\u1208\u1218\u1206\u1295\u1363 \u12ED\u122D\u130B/\u12ED\u1245\u122D\u1273/\u12D5\u122D\u1245\u1363 \u12F5\u130B\u121A \u12AD\u1235 \u12C8\u12ED\u121D \u12A0\u121B\u122B\u132D \u1218\u1295\u1308\u12F5 \u1218\u12DD\u1308\u1261 \u12ED\u12D8\u130B\u120D\u1362",
+    summaryEn: "Mandatory grounds for closing an investigation file (death, age of criminal non-responsibility, non-offence, limitation/pardon/mediation, prior judgment, alternative resolution).",
+    keyRulesOm: ["Sababoota ja'a jalatti abbaan alangaa galmee qorannoo ni cufa."]
+  },
+  {
+    number: 150,
+    bookNumber: 4,
+    pdfPage: 64,
+    printedPage: 65,
+    titleOm: "Haalota himanni hin banamne",
+    titleAm: "\u12AD\u1235 \u12E8\u121B\u12ED\u1218\u1220\u1228\u1275\u1263\u1278\u12CD \u1201\u1294\u1273\u12CE\u127D",
+    titleEn: "Grounds for Non-Prosecution",
+    summaryOm: "Ragaan gahaa yoo hin jiraatin, faayidaa uummataaf yoo dhiifame (151), ulaagaan yakkaa yoo hin guutamin, shakkamaan argamuu yoo hin dandeenye, mirga hin himatamuu yoo qabaate, ykn dhukkuba sammuun falmachuu hin dandeenye.",
+    summaryAm: "\u1260\u1242 \u121B\u1235\u1228\u1303 \u12A8\u120C\u1208\u1363 \u1208\u1215\u12DD\u1265 \u1325\u1245\u121D\u1363 \u12E8\u12C8\u1295\u1300\u120D \u1218\u1235\u1348\u122D\u1275 \u12AB\u120D\u1270\u121F\u120B\u1363 \u1270\u12A8\u1233\u1239 \u12AB\u120D\u1270\u1308\u1298 \u12C8\u12ED\u121D \u12EB\u1208\u1218\u12A8\u1230\u1235 \u1218\u1265\u1275 \u12AB\u1208 \u12AD\u1235 \u12A0\u12ED\u1218\u1220\u1228\u1275\u121D\u1362",
+    summaryEn: "Enumerates grounds upon which the prosecutor declines to institute charges.",
+    keyRulesOm: ["Ragaa gahaa dhabuu, faayidaa uummataa (151), ulaagaa yakkaa hanqachuu, mirga hin himatamuu."]
+  },
+  {
+    number: 154,
+    bookNumber: 4,
+    pdfPage: 65,
+    printedPage: 66,
+    titleOm: "Murtii abbaa alangaa irratti iyyannoo dhiyeessuu",
+    titleAm: "\u1260\u12D3\u1243\u1264 \u1215\u130D \u12CD\u1233\u1294 \u120B\u12ED \u12A0\u1264\u1271\u1273",
+    titleEn: "Review of Prosecutor Decision",
+    summaryOm: "Namni murtii abbaa alangaa irratti komii qabu (poolisii, miidhamaa, shakkamaa) sadarkaa isaa eeggatee abbaa alangaa ol'aanaatti iyyannoo dhiyeessuu danda'a; murtiin sun dhumaataa ta'a.",
+    summaryAm: "\u1260\u12D3\u1243\u1264 \u1215\u130D \u12CD\u1233\u1294 \u1245\u122D \u12E8\u1270\u1230\u1298 \u12A0\u12AB\u120D \u1208\u1260\u120B\u12ED \u12D3\u1243\u1264 \u1215\u130D \u12A0\u1264\u1271\u1273 \u121B\u1245\u1228\u1265 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Permits hierarchical administrative review of prosecution decisions by a superior prosecutor, whose decision is final.",
+    keyRulesOm: ["Abbaa alangaa ol'aanaatti iyyannoo dhiyeessuu; murtiin isaa dhumaataa dha."]
+  },
+  {
+    number: 157,
+    bookNumber: 4,
+    pdfPage: 66,
+    printedPage: 67,
+    titleOm: "Araara \u2014 Kaayyoo",
+    titleAm: "\u12D5\u122D\u1245 \u2014 \u12D3\u120B\u121B",
+    titleEn: "Mediation Purpose",
+    summaryOm: "Yakki irra deebi'ee fi himatoonni walitti dabalaman akka hir'atan, miidhamtuu fi shakkamaa/hawaasa gidduutti nagaa fi araara buusuuf tajaajila.",
+    summaryAm: "\u12E8\u12C8\u1295\u1300\u120D \u12F5\u130D\u130D\u121E\u123D\u1295 \u1208\u1218\u1240\u1290\u1235\u1293 \u1260\u1270\u130E\u1302\u1293 \u1260\u1270\u1320\u122D\u1323\u122A/\u121B\u1285\u1260\u1228\u1230\u1265 \u1218\u12AB\u12A8\u120D \u1230\u120B\u121D \u1208\u121B\u1235\u1348\u1295 \u12EB\u1308\u1208\u130D\u120B\u120D\u1362",
+    summaryEn: "Alternative dispute resolution via mediation to reduce recidivism/caseload and restore peace between victim, offender, and community.",
+    keyRulesOm: ["Yakka salphaa fi yakka iyyannoo dhuunfaa irratti araarri ni gaggeeffama (158)."]
+  },
+  {
+    number: 162,
+    bookNumber: 4,
+    pdfPage: 67,
+    printedPage: 68,
+    titleOm: "Marii balleessaa (yakka) irratti waliigaluu \u2014 Kaayyoo",
+    titleAm: "\u1260\u1325\u134B\u1270\u129D\u1290\u1275 \u120B\u12ED \u1218\u12F0\u122B\u12F0\u122D (Plea Bargaining)",
+    titleEn: "Plea Bargaining Purpose",
+    summaryOm: "Himatamaan fedhii isaan gaabbee akka sirraa'u carraa kennuu fi dhimma yakkaa saffisaan xumuruuf tajaajila.",
+    summaryAm: "\u1270\u12A8\u1233\u1239 \u1260\u1348\u1243\u12F0\u129D\u1290\u1275 \u12A5\u1295\u12F2\u1338\u1338\u1275\u1293 \u12A5\u1295\u12F2\u1273\u1228\u121D \u12A5\u1295\u12F2\u1201\u121D \u1309\u12F3\u12EE\u127D\u1295 \u1260\u134D\u1325\u1290\u1275 \u1208\u1218\u1328\u1228\u1235 \u12EB\u1308\u1208\u130D\u120B\u120D\u1362",
+    summaryEn: "Plea bargaining framework enabling voluntary admission, rehabilitation opportunity, and expedited resolution.",
+    keyRulesOm: ["Waliigalteen ragaa gahaa fi mirkanaa'ina mana murtii barbaada (166, 170)."]
+  },
+  {
+    number: 168,
+    bookNumber: 4,
+    pdfPage: 70,
+    printedPage: 71,
+    titleOm: "Sirna marii balleessaa (Daangaa guyyaa 45)",
+    titleAm: "\u12E8\u12F5\u122D\u12F5\u122D \u1225\u1290 \u1225\u122D\u12D3\u1275 (45 \u1240\u1295 \u1308\u12F0\u1265)",
+    titleEn: "Plea Bargaining Procedure (45-Day Limit)",
+    summaryOm: "Sababa humnaa olii malee, mariin balleessaa guyyaa waliigalteen marii jalqabe irraa guyyaa 45 keessatti xumuramuu qaba (168(4)).",
+    summaryAm: "\u12A8\u12A0\u1245\u121D \u1260\u120B\u12ED \u12E8\u1206\u1290 \u121D\u12AD\u1295\u12EB\u1275 \u12A8\u120C\u1208 \u12F5\u122D\u12F5\u1229 \u12A8\u1270\u1300\u1218\u1228\u1260\u1275 \u126045 \u1240\u1293\u1275 \u12CD\u1235\u1325 \u1218\u1320\u1293\u1240\u1245 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Plea negotiations must conclude within 45 days from initiation absent force majeure (168(4)).",
+    keyRulesOm: ["168(4): guyyaa marii jalqabee irraa guyyaa 45 keessatti xumurama."]
+  },
+  {
+    number: 174,
+    bookNumber: 4,
+    pdfPage: 71,
+    printedPage: 72,
+    titleOm: "Sirna aadaa \u2014 Yakkoolee hin hammatamne",
+    titleAm: "\u1263\u1205\u120B\u12CA \u12E8\u134D\u1275\u1215 \u1225\u122D\u12D3\u1275 \u2014 \u12EB\u120D\u1270\u12AB\u1270\u1271 \u12C8\u1295\u1300\u120E\u127D",
+    titleEn: "Customary Dispute Resolution Exclusions",
+    summaryOm: "Yakkooleen butuu (abduction), dirqamaan gudeeddii (rape), gochaalee aadaa miidhaa geessisan, fi yakkooleen walfakkaatan dubartoota fi daa'imman irratti raawwataman sirna aadaatiin hin ilaalaman (174(2)).",
+    summaryAm: "\u1320\u1208\u134B\u1363 \u12A0\u1235\u1308\u12F5\u12F6 \u1218\u12F5\u1348\u122D \u12A5\u1293 \u130E\u1302 \u1263\u1205\u120B\u12CA \u12F5\u122D\u130A\u1276\u127D \u12A5\u1295\u12F2\u1201\u121D \u1260\u1234\u1276\u127D\u1293 \u1260\u1215\u1343\u1293\u1275 \u120B\u12ED \u12E8\u121A\u1348\u1338\u1219 \u1270\u1218\u1233\u1233\u12ED \u12C8\u1295\u1300\u120E\u127D \u1260\u1263\u1205\u120B\u12CA \u1225\u122D\u12D3\u1275 \u12A0\u12ED\u1273\u12E9\u121D\u1362",
+    summaryEn: "Expressly excludes abduction, rape, harmful traditional practices, and similar offences against women and children from customary resolution (174(2)).",
+    keyRulesOm: ["174(2): butuu, gudeeddii, gochaa aadaa miidhaa fi yakka dubartoota/daa'imman irratti dhorkaadha."]
+  },
+  {
+    number: 179,
+    bookNumber: 4,
+    pdfPage: 72,
+    printedPage: 73,
+    titleOm: "Kenninsa murtii sirna aadaa (Guyyaa 30)",
+    titleAm: "\u12E8\u1263\u1205\u120B\u12CA \u1225\u122D\u12D3\u1275 \u12CD\u1233\u1294 (30 \u1240\u1295)",
+    titleEn: "Customary Decision Deadline (30 Days)",
+    summaryOm: "Sirni aadaa dhimma guyyaa 30 keessatti xumuree murtii barreeffamaa mana murtiif dhiyeessa; manni murtii seeraa fi safuu hin faallessine mirkaneessa.",
+    summaryAm: "\u1263\u1205\u120B\u12CA \u1225\u122D\u12D3\u1271 \u126030 \u1240\u1295 \u12CD\u1235\u1325 \u12CD\u1233\u1294\u12CD\u1295 \u1260\u133D\u1211\u134D \u1208\u134D\u122D\u12F5 \u1264\u1275 \u12EB\u1240\u122D\u1263\u120D\u1364 \u134D\u122D\u12F5 \u1264\u1271\u121D \u12EB\u1338\u12F5\u1243\u120D\u1362",
+    summaryEn: "Customary institution renders its written decision within 30 days for court review and endorsement ensuring legality and morality.",
+    keyRulesOm: ["Guyyaa 30 keessatti xumuramee mana murtiin mirkanaa'a."]
+  },
+  {
+    number: 181,
+    bookNumber: 4,
+    pdfPage: 73,
+    printedPage: 74,
+    titleOm: "Namoota furmaanni filannoo irratti hojii irra oolu",
+    titleAm: "\u12A0\u121B\u122B\u132D \u12A5\u122D\u121D\u1303\u12CE\u127D \u12E8\u121A\u1270\u1308\u1260\u1229\u1263\u1278\u12CD \u1230\u12CE\u127D",
+    titleEn: "Eligibility for Alternative Measures",
+    summaryOm: "Sababa dhukkuba qaamaa/sammuu, dulloomaa, araada alkoolii/qorichaa, ykn rakkoo sammuu/hanqina ogummaatiin dogoggora deddeebisee raawwatu irratti hojii irra oola.",
+    summaryAm: "\u1260\u1215\u1218\u121D\u1363 \u1260\u12A5\u122D\u1305\u1293\u1363 \u1260\u1231\u1235 \u12C8\u12ED\u121D \u1260\u12A0\u12A5\u121D\u122E \u127D\u130D\u122D \u121D\u12AD\u1295\u12EB\u1275 \u1260\u1270\u12F0\u130B\u130B\u121A \u1235\u1215\u1270\u1275 \u1208\u121A\u1348\u133D\u1219 \u1270\u12A8\u1233\u123E\u127D \u12ED\u1270\u1308\u1260\u122B\u120D\u1362",
+    summaryEn: "Alternative measures apply to defendants unable to follow trial due to illness, elderly age, alcohol/substance dependency, or mental/intellectual condition.",
+    keyRulesOm: ["Dhukkuba, dullooma, araada alkoolii/qorichaa, fi rakkoo sammuu."]
+  },
+  {
+    number: 189,
+    bookNumber: 4,
+    pdfPage: 76,
+    printedPage: 77,
+    titleOm: "Qabiyyee himannaa",
+    titleAm: "\u12E8\u12AD\u1235 \u12ED\u12D8\u1275",
+    titleEn: "Required Contents of a Charge Sheet",
+    summaryOm: "Himannaan guyyaa, maqaa mana murtii, mallattoo abbaa alangaa, eenyummaa himatamaa, yeroo/bakka yakkaa, keewwata seeraa cabsame, fi tarree ragaa qabaachuu qaba.",
+    summaryAm: "\u12AD\u1231 \u1240\u1295\u1363 \u134D\u122D\u12F5 \u1264\u1275\u1363 \u12E8\u12D3\u1243\u1264 \u1215\u130D \u134A\u122D\u121B\u1363 \u12E8\u1270\u12A8\u1233\u123D \u121B\u1295\u1290\u1275\u1363 \u12E8\u12C8\u1295\u1300\u1209\u1295 \u130A\u12DC\u1293 \u1266\u1273\u1363 \u12E8\u1270\u1323\u1230\u12CD\u1295 \u1215\u130D\u1293 \u12E8\u121B\u1235\u1228\u1303 \u12DD\u122D\u12DD\u122D \u1218\u12EB\u12DD \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Details mandatory formal and substantive elements of every criminal charge sheet, including date, court, prosecutor signature, defendant identity, facts, violated law, and witness/evidence list.",
+    keyRulesOm: ["Qabiyyee 189(2)(a)-(h) guutuu qabaachuu qaba."]
+  },
+  {
+    number: 196,
+    bookNumber: 4,
+    pdfPage: 78,
+    printedPage: 79,
+    titleOm: "Yeroo himannaan itti kaafamu (Guyyaa 20)",
+    titleAm: "\u12AD\u1235 \u12E8\u121A\u1218\u1220\u1228\u1275\u1260\u1275 \u12E8\u130A\u12DC \u1308\u12F0\u1265 (20 \u1240\u1295)",
+    titleEn: "20-Day Time Limit for Filing Charges",
+    summaryOm: "Abbaan alangaa galmeen qorannoo erga isa dhaqqabee booda guyyaa 20 keessatti himannaa kaasuu qaba; shakkamaan wabii dhorkame yoo jiraate hanga himannaan dhiyaatu hidhaa keessa tura.",
+    summaryAm: "\u12D3\u1243\u1264 \u1215\u130D \u12E8\u121D\u122D\u1218\u122B \u1218\u12DD\u1308\u1265 \u12A8\u12F0\u1228\u1230\u12CD \u126020 \u1240\u1293\u1275 \u12CD\u1235\u1325 \u12AD\u1235 \u1218\u1218\u1225\u1228\u1275 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Prosecutor must file charges within 20 days of receiving the completed investigation file.",
+    keyRulesOm: ["Guyyaa 20 keessatti himannaa kaasuu qaba (qabiyyee fi walxaxiinsa irratti hundaa'uun)."]
+  },
+  {
+    number: 197,
+    bookNumber: 4,
+    pdfPage: 78,
+    printedPage: 79,
+    titleOm: "Himannaan yeroo murtaa'e keessatti hin dhiyaatin",
+    titleAm: "\u12AD\u1235 \u1260\u130A\u12DC \u1308\u12F0\u1261 \u12AB\u120D\u1240\u1228\u1260",
+    titleEn: "Extension and Remedy for Late Filing (+10 Working Days)",
+    summaryOm: "Sababa gahaa yoo dhiyeessan manni murtii hanga guyyaa hojii 10 dabalataa kennuu danda'a; yoo sababa hin ibsin ykn guyyaa 10 keessatti hin kaasin shakkamaa wabiin ykn wabii malee ni hiika.",
+    summaryAm: "\u1260\u1242 \u121D\u12AD\u1295\u12EB\u1275 \u12A8\u1240\u1228\u1260 \u12A5\u1235\u12A8 10 \u12E8\u1225\u122B \u1240\u1295 \u12ED\u122B\u12D8\u121B\u120D\u1364 \u12AB\u120D\u1206\u1290 \u1270\u1320\u122D\u1323\u122A\u12CD \u12ED\u1208\u1240\u1243\u120D\u1362",
+    summaryEn: "Court may grant up to 10 additional working days for good cause; otherwise, or after lapse, releases detained suspect with or without bail.",
+    keyRulesOm: ["Dheerina hanga guyyaa hojii 10; hanqannaan gadi lakkisuu (197(3))."]
+  },
+  {
+    number: 199,
+    bookNumber: 4,
+    pdfPage: 79,
+    printedPage: 80,
+    titleOm: "Sirna himannaa dhuunfaa (Guyyaa hojii 15)",
+    titleAm: "\u12E8\u130D\u120D \u12AD\u1235 \u1225\u122D\u12D3\u1275",
+    titleEn: "Private Prosecution (15 Working Days)",
+    summaryOm: "Yakka iyyannoo dhuunfaa qofaan adabsiisu, ragaa gahaa jiraatee fi abbaan alangaa eeyyama barreeffamaan kenne guyyaa hojii 15 keessatti mana murtiitti dhiyaachuu qaba.",
+    summaryAm: "\u1260\u130D\u120D \u12A0\u1264\u1271\u1273 \u1260\u121A\u12EB\u1235\u1240\u1321 \u12C8\u1295\u1300\u120E\u127D \u12E8\u12D3\u1243\u1264 \u1215\u130D \u1348\u1243\u12F5 \u12A8\u1270\u1308\u1298 \u126015 \u12E8\u1225\u122B \u1240\u1295 \u12CD\u1235\u1325 \u1218\u1245\u1228\u1265 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Private prosecution requires complaint-only offence, sufficient evidence, and written prosecutor authorization; must be filed within 15 working days (199(3)).",
+    keyRulesOm: ["Eeyyama abbaa alangaa booda guyyaa hojii 15 keessatti dhiyeessuu qaba."]
+  },
+  {
+    number: 206,
+    bookNumber: 4,
+    pdfPage: 81,
+    printedPage: 82,
+    titleOm: "Dhimma himata hariiroo hawaasaa abbaan alangaa dhiyeessu",
+    titleAm: "\u12E8\u134D\u1275\u1210 \u1265\u1214\u122D \u1325\u12EB\u1244\u1295 \u12A8\u12C8\u1295\u1300\u120D \u12AD\u1235 \u130B\u122D \u121B\u1323\u1218\u122D",
+    titleEn: "Civil Claim Joinder by Prosecutor",
+    summaryOm: "Mootummaa, uummata, ykn namoota mirga isaanii eegsifachuu hin dandeenye irratti miidhaan yoo gahe (ykn daa'ima/dubartii miidhaa saalaa eeyyama waliin), abbaan alangaa himata siviilii yakkaan walitti makee dhiyeessuu danda'a.",
+    summaryAm: "\u1260\u1218\u1295\u130D\u1225\u1275\u1363 \u1260\u1215\u12DD\u1265 \u12C8\u12ED\u121D \u1218\u1265\u1273\u1278\u12CD\u1295 \u121B\u1235\u12A8\u1260\u122D \u1260\u121B\u12ED\u127D\u1209 \u1230\u12CE\u127D \u120B\u12ED \u1208\u12F0\u1228\u1230 \u1309\u12F3\u1275 \u12E8\u134D\u1275\u1210 \u1265\u1214\u122D \u12AD\u1235 \u12A8\u12C8\u1295\u1300\u120D \u12AD\u1235 \u130B\u122D \u120A\u1240\u122D\u1265 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Prosecutor may join civil compensation claims to criminal prosecution on behalf of state, public, or vulnerable victims (sexual violence claims against women/children with consent).",
+    keyRulesOm: ["Adeemsa himata siviilii walitti makame irratti seerri adeemsa siviilii hojii irra oola (206(4))."]
+  },
+  // === BOOK 5: Ordinary Trial Procedure, Evidence (245-297), Judgment & Execution (Arts. 211-325) ===
+  {
+    number: 213,
+    bookNumber: 5,
+    pdfPage: 84,
+    printedPage: 85,
+    titleOm: "Waraqaa waamichaa qopheessuu fi geessuu (Guyyaa 10 dura)",
+    titleAm: "\u12E8\u134D\u122D\u12F5 \u1264\u1275 \u1218\u1325\u122A\u12EB \u121B\u12F5\u1228\u1235",
+    titleEn: "Service of Summons (10 Days Prior)",
+    summaryOm: "Waamichi barreeffamaa guyyaa beellamaa irraa guyyaa 10 dura nama itti ergamuuf harka isaa ga'uu qaba; daa'ima waggaa 15 gadiif abbaa eegdummaa isaatti kennama.",
+    summaryAm: "\u12E8\u133D\u1211\u134D \u1218\u1325\u122A\u12EB \u12A8\u1240\u1320\u122E\u12CD \u1240\u1295 \u1262\u12EB\u1295\u1235 10 \u1240\u1293\u1275 \u1260\u134A\u1275 \u1218\u12F5\u1228\u1235 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Written summons must be personally served at least 10 days before the scheduled hearing date (213(3)).",
+    keyRulesOm: ["Guyyaa beellamaa irraa guyyaa 10 dura harka isaa ga'uu qaba."]
+  },
+  {
+    number: 217,
+    bookNumber: 5,
+    pdfPage: 85,
+    printedPage: 86,
+    titleOm: "Himata himatamaan osoo hin argamin ilaalamuu (In absentia)",
+    titleAm: "\u1270\u12A8\u1233\u123D \u1260\u120C\u1208\u1260\u1275 \u12AD\u1235\u1295 \u1218\u1235\u121B\u1275",
+    titleEn: "Trial in Absentia (\u22657 Years Penalty)",
+    summaryOm: "Yakka adabbii waggaa 7 fi isaa olii adabsiisu irratti, waamichi erga didee beeksisa gaazexaa/raadiyoo/TVn bahee booda himatamaan osoo hin argamin ilaalamuu danda'a.",
+    summaryAm: "7 \u12D3\u1218\u1275\u1293 \u12A8\u12DA\u12EB \u1260\u120B\u12ED \u12E8\u121A\u12EB\u1235\u1240\u1321 \u12C8\u1295\u1300\u120E\u127D \u1260\u130B\u12DC\u1323/\u121A\u12F2\u12EB \u12A8\u1270\u1320\u1229 \u1260\u128B\u120B \u1270\u12A8\u1233\u1239 \u1260\u120C\u1208\u1260\u1275 \u120A\u1273\u12E9 \u12ED\u127D\u120B\u1209\u1362",
+    summaryEn: "Permits trial in absentia for offences punishable by \u22657 years imprisonment after failed summons/arrest and public notice via newspaper, radio, or TV.",
+    keyRulesOm: ["Adabbii \u2265 waggaa 7 qofa; beeksisni miidiyaa dirqama."]
+  },
+  {
+    number: 220,
+    bookNumber: 5,
+    pdfPage: 86,
+    printedPage: 87,
+    titleOm: "Yeroo iyyanni himannaa irra deebi'ee ilaalamuu itti dhiyaatu",
+    titleAm: "\u1260\u120C\u1208\u1260\u1275 \u12E8\u1270\u1230\u1320 \u12CD\u1233\u1294\u1295 \u1208\u121B\u1295\u1233\u1275 \u12E8\u121A\u1240\u122D\u1265 \u121B\u1218\u120D\u12A8\u127B",
+    titleEn: "1-Month Petition Deadline for Absentia Cases",
+    summaryOm: "Sababni humnaa olii erga dhumee ykn yeroon erga kaafamee booda ji'a 1 keessatti iyyanni dhiyaachuu qaba.",
+    summaryAm: "\u121D\u12AD\u1295\u12EB\u1271 \u12AB\u1208\u1240 \u1260\u128B\u120B \u12601 \u12C8\u122D \u12CD\u1235\u1325 \u121B\u1218\u120D\u12A8\u127B \u1218\u1245\u1228\u1265 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Application to reopen ongoing absentia proceedings must be filed within 1 month after the impediment ends.",
+    keyRulesOm: ["Ji'a 1 keessatti iyyanni dhiyaachuu qaba."]
+  },
+  {
+    number: 221,
+    bookNumber: 5,
+    pdfPage: 86,
+    printedPage: 87,
+    titleOm: "Dhimma himatamaan osoo hin argamin ilaalamuu hin dandeenye",
+    titleAm: "\u1260\u120C\u1208\u1260\u1275 \u1218\u1273\u12E8\u1275 \u12E8\u121B\u12ED\u127D\u120D \u1309\u12F3\u12ED",
+    titleEn: "Juveniles Excluded from Trial in Absentia",
+    summaryOm: "Dhimmi hirmaannaa daa'imaa (dargaggeessa umurii xiqqa) ilaallatu himatamaan osoo hin argamin hin ilaalamu.",
+    summaryAm: "\u12E8\u1273\u12F3\u130A\u12CE\u127D \u1309\u12F3\u12ED \u1270\u12A8\u1233\u1239 \u1260\u120C\u1208\u1260\u1275 \u12A0\u12ED\u1273\u12ED\u121D\u1362",
+    summaryEn: "Prohibits trial in absentia where the accused is a juvenile.",
+    keyRulesOm: ["Dargaggeessa/daa'ima irratti himanni bakka hin jirretti hin ilaalamu."]
+  },
+  {
+    number: 234,
+    bookNumber: 5,
+    pdfPage: 91,
+    printedPage: 92,
+    titleOm: "Daangaa yeroo adeemsa falmii idilee",
+    titleAm: "\u12E8\u1218\u12F0\u1260\u129B \u12AD\u122D\u12AD\u122D \u12E8\u130A\u12DC \u1308\u12F0\u1265",
+    titleEn: "Trial Disposition Time Limits (3 / 6 / 12 Months)",
+    summaryOm: "Yakka salphaa ji'a 3, giddugaleessaa ji'a 6, ulfaataa ji'a 12 keessatti xumuramuu qaba; sababa gahaan hanga walakkaatti dheerachuu danda'a.",
+    summaryAm: "\u1240\u120B\u120D \u12C8\u1295\u1300\u120D \u12603 \u12C8\u122D\u1363 \u1218\u12AB\u12A8\u1208\u129B \u12606 \u12C8\u122D\u1363 \u12A8\u1263\u12F5 \u126012 \u12C8\u122D \u1218\u1320\u1293\u1240\u1245 \u12A0\u1208\u1260\u1275\u1364 \u12A5\u1235\u12A8 \u130D\u121B\u123D \u120A\u122B\u12D8\u121D \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Timeframes: simple 3 months, medium 6 months, serious 12 months; extendable by up to half for sufficient cause.",
+    keyRulesOm: ["Salphaa ji'a 3, giddugaleessaa ji'a 6, ulfaataa ji'a 12 (+50% sababa gahaan)."]
+  },
+  {
+    number: 237,
+    bookNumber: 5,
+    pdfPage: 93,
+    printedPage: 94,
+    titleOm: "Himannaa mormuu (Preliminary Objections)",
+    titleAm: "\u12E8\u12AD\u1235 \u1218\u1243\u12C8\u121A\u12EB\u12CE\u127D",
+    titleEn: "Preliminary Objections to Charge",
+    summaryOm: "Aangoo dhabuu, duraan himatamuu, araaraan/dhiifamaan/darbiinsa yeroon xumuramuu, mirga hin himatamuu, bakka biraatti ilaalamuu, himannaa dogoggoraa fi sababoota biroo (a)-(n) jalatti mormuu ni danda'ama.",
+    summaryAm: "\u1225\u120D\u1323\u1295 \u121B\u1323\u1275\u1363 \u12F5\u130B\u121A \u12AD\u1235\u1363 \u12ED\u122D\u130B/\u12ED\u1245\u122D\u1273\u1363 \u12EB\u1208\u1218\u12A8\u1230\u1235 \u1218\u1265\u1275\u1293 \u120C\u120E\u127D \u12E8\u12AD\u1235 \u1218\u1243\u12C8\u121A\u12EB\u12CE\u127D\u1295 \u12ED\u12D8\u1228\u12DD\u122B\u120D\u1362",
+    summaryEn: "Enumerates 14 grounds (a)-(n) for preliminary objections to the charge; bars on fundamental legality may be raised by the court sua sponte.",
+    keyRulesOm: ["Qabxiilee (a)-(n); manni murtii ofumaanis ilaaluu danda'a (237(3))."]
+  },
+  {
+    number: 240,
+    bookNumber: 5,
+    pdfPage: 95,
+    printedPage: 96,
+    titleOm: "Himaticha jijjiiruu, itti dabaluu ykn fooyyessuu",
+    titleAm: "\u12AD\u1235\u1295 \u1218\u1208\u12C8\u1325\u1363 \u1218\u1328\u1218\u122D \u12C8\u12ED\u121D \u121B\u123B\u123B\u120D",
+    titleEn: "Amendment, Addition, or Correction of Charge",
+    summaryOm: "Murtii dura yeroo kamiyyuu dogoggora bu'uuraa himannaa sirreessuuf/jijjiiruuf/dabaluuf ajajuun ni danda'ama; himatamaan mirga deebii fi mormii qaba.",
+    summaryAm: "\u12A8\u12CD\u1233\u1294 \u1260\u134A\u1275 \u1260\u121B\u1295\u129B\u12CD\u121D \u130A\u12DC \u12E8\u12AD\u1235 \u1235\u1215\u1270\u1275 \u12A5\u1295\u12F2\u1273\u1228\u121D \u12C8\u12ED\u121D \u12A5\u1295\u12F2\u123B\u123B\u120D \u121B\u12D8\u12DD \u12ED\u127B\u120B\u120D\u1362",
+    summaryEn: "Allows court-ordered or party-requested amendment/correction of defective charges before judgment, ensuring notice and defense opportunity.",
+    keyRulesOm: ["Murtii dura yeroo kamiyyuu; barreeffamaan himatamaaf ga'uu qaba (240(4))."]
+  },
+  {
+    number: 242,
+    bookNumber: 5,
+    pdfPage: 96,
+    printedPage: 97,
+    titleOm: "Jecha amantaa fi waakkii himatamaa",
+    titleAm: "\u12E8\u1270\u12A8\u1233\u123D \u12E8\u12A5\u121D\u1290\u1275 \u12C8\u12ED\u121D \u12E8\u12AD\u1205\u12F0\u1275 \u1243\u120D",
+    titleEn: "Plea of Guilty or Not Guilty",
+    summaryOm: "Himatamaan guutummaatti yoo amane manni murtii galmeessuu danda'a; garuu murtii haqa qabeessa kennuuf abbaan alangaa ragaa akka dhiyeessu ajajuu ni danda'a (242(2)).",
+    summaryAm: "\u1270\u12A8\u1233\u1239 \u1325\u134B\u1270\u129D\u1290\u1271\u1295 \u1262\u12EB\u121D\u1295\u121D \u134D\u122D\u12F5 \u1264\u1271 \u121B\u1235\u1228\u1303 \u12A5\u1295\u12F2\u1240\u122D\u1265 \u120A\u12EB\u12DD \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Records unequivocal guilty plea or not-guilty plea; court retains discretion to require corroborating evidence even after guilty plea (242(2)).",
+    keyRulesOm: ["242(2): amantaa boodas ragaa akka dhiyaatu ajajuun ni danda'ama."]
+  },
+  {
+    number: 245,
+    bookNumber: 5,
+    pdfPage: 98,
+    printedPage: 99,
+    titleOm: "Ijoo dubbii abbaan alangaa ragaan mirkaneessuu qabu",
+    titleAm: "\u12D3\u1243\u1264 \u1215\u130D \u1260\u121B\u1235\u1228\u1303 \u121B\u1235\u1228\u12F3\u1275 \u12EB\u1208\u1260\u1275 \u132D\u1265\u1325",
+    titleEn: "Material Issues to Be Proved by Prosecution",
+    summaryOm: "Abbaan alangaa dhimmoota murteessaa (ijoo dubbii) himannaa keessatti qabaman ragaa seera qabeessa, fudhatama qabu fi sirriin mirkaneessuu qaba.",
+    summaryAm: "\u12D3\u1243\u1264 \u1215\u130D \u1260\u12AD\u1231 \u12CD\u1235\u1325 \u12EB\u1209\u1275\u1295 \u12CB\u1293 \u12CB\u1293 \u132D\u1265\u1326\u127D \u1260\u1270\u1308\u1262\u12CD\u1293 \u1270\u1240\u1263\u12ED\u1290\u1275 \u1263\u1208\u12CD \u121B\u1235\u1228\u1303 \u121B\u1235\u1228\u12F3\u1275 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Opening rule of Evidence Chapter: prosecutor must prove all material facts in issue with lawful, admissible, reliable evidence.",
+    keyRulesOm: ["Ragaa seera qabeessa, fudhatama qabu fi sirriin mirkaneessuu qaba."]
+  },
+  {
+    number: 246,
+    bookNumber: 5,
+    pdfPage: 98,
+    printedPage: 99,
+    titleOm: "Ragaa rogummaa qabu (Relevant Evidence)",
+    titleAm: "\u12A0\u130D\u1263\u1265\u1290\u1275 \u12EB\u1208\u12CD \u121B\u1235\u1228\u1303",
+    titleEn: "Relevant Evidence",
+    summaryOm: "Ragaan ijoo dubbii ykn dhimma walqabatu mirkaneessuuf/mormuuf gargaaru (sababa, kaayyoo, carraa, qophii, bu'aa, haala naannoo, amala kkf) ragaa walqabatu jedhama.",
+    summaryAm: "\u1260\u12AD\u122D\u12AD\u122D \u12CD\u1235\u1325 \u12EB\u1208\u1295 \u132D\u1265\u1325 \u1208\u121B\u1235\u1228\u12F3\u1275 \u12C8\u12ED\u121D \u1208\u121B\u1235\u1270\u1263\u1260\u120D \u12E8\u121A\u1228\u12F3 \u121B\u1235\u1228\u1303 \u12A0\u130D\u1263\u1265\u1290\u1275 \u12EB\u1208\u12CD \u12ED\u1263\u120B\u120D\u1362",
+    summaryEn: "Defines relevant evidence (causation/timing, motive/intent, opportunity, preparation, prior/subsequent conduct, consequences, similarity).",
+    keyRulesOm: ["Qabxiilee 246(2)(a)-(j) ragaa walqabatu ibsu."]
+  },
+  {
+    number: 248,
+    bookNumber: 5,
+    pdfPage: 99,
+    printedPage: 100,
+    titleOm: "Ijoo amaname (Facts Admitted)",
+    titleAm: "\u12E8\u1273\u1218\u1291 \u134D\u122C \u1290\u1308\u122E\u127D",
+    titleEn: "Admitted Facts (Police Statement Excluded)",
+    summaryOm: "Amantaan adeemsa mana murtii keessatti (242/116) taasifame ragaa dabalataa hin barbaadu; garuu jechi qorannoo poolisiif kenname akka ijoo amanameetti hin lakkaa'amu (248(3)).",
+    summaryAm: "\u1260\u134D\u122D\u12F5 \u1264\u1275 \u12E8\u1273\u1218\u1290 \u134D\u122C \u1290\u1308\u122D \u121B\u1235\u1228\u1303 \u12A0\u12ED\u1348\u120D\u130D\u121D\u1364 \u1208\u1356\u120A\u1235 \u12E8\u1270\u1230\u1320 \u1243\u120D \u130D\u1295 \u12A5\u1295\u12F0\u1273\u1218\u1290 \u12A0\u12ED\u1246\u1320\u122D\u121D\u1362",
+    summaryEn: "Court admissions relieve proof burden; critically, statements given to police during investigation do NOT count as admitted facts (248(3)).",
+    keyRulesOm: ["248(3): jechi poolisiif kenname akka ijoo amanameetti hin lakkaa'amu."]
+  },
+  {
+    number: 249,
+    bookNumber: 5,
+    pdfPage: 99,
+    printedPage: 100,
+    titleOm: "Ijoo dubbii manni murtii tilmaama itti fudhatu (Judicial Notice)",
+    titleAm: "\u134D\u122D\u12F5 \u1264\u1275 \u1260\u130D\u1295\u12DB\u1264 \u12E8\u121A\u12C8\u1235\u12F3\u1278\u12CD \u134D\u122C \u1290\u1308\u122E\u127D",
+    titleEn: "Judicial Notice",
+    summaryOm: "Seerota Federal Negarit Gazeta / gaazexaa naannoo irratti maxxanfaman, murtiiwwan hiika seeraa dirqisiisaa maxxanfaman, fi dhimmoota beekumsa waliigalaa irratti ragaan hin barbaachisu.",
+    summaryAm: "\u1260\u1290\u130B\u122A\u1275 \u130B\u12DC\u1323\u1293 \u1260\u12AD\u120D\u120D \u130B\u12DC\u1323 \u12E8\u12C8\u1321 \u1215\u130E\u127D\u1363 \u12E8\u1273\u1270\u1219 \u12A0\u1235\u1308\u12F3\u1305 \u12E8\u1215\u130D \u1275\u122D\u1309\u121E\u127D\u1293 \u12E8\u130B\u122B \u12A5\u12CD\u1240\u1275 \u121B\u1235\u1228\u1303 \u12A0\u12ED\u1348\u120D\u1309\u121D\u1362",
+    summaryEn: "Judicial notice covers Federal Negarit Gazeta and regional gazette enactments, published binding interpretations, and notorious common-knowledge facts.",
+    keyRulesOm: ["Federal Negarit Gazeta, gaazexaa naannoo, hiika dirqisiisaa maxxanfame fi beekumsa waliigalaa."]
+  },
+  {
+    number: 251,
+    bookNumber: 5,
+    pdfPage: 100,
+    printedPage: 101,
+    titleOm: "Ragaa fudhatama qabu (Admissibility)",
+    titleAm: "\u1270\u1240\u1263\u12ED\u1290\u1275 \u12EB\u1208\u12CD \u121B\u1235\u1228\u1303",
+    titleEn: "General Rule of Admissibility",
+    summaryOm: "Heeraan, seera kanaan ykn seera birootiin addaan yoo dhorkame malee, ragaan dhimma falmii waliin walqabatu hundi fudhatama qaba.",
+    summaryAm: "\u1260\u1215\u1308 \u1218\u1295\u130D\u1225\u1275 \u12C8\u12ED\u121D \u1260\u1215\u130D \u12AB\u120D\u1270\u12A8\u1208\u12A8\u1208 \u1260\u1235\u1270\u1240\u122D \u12A0\u130D\u1263\u1265\u1290\u1275 \u12EB\u1208\u12CD \u121B\u1235\u1228\u1303 \u1201\u1209 \u1270\u1240\u1263\u12ED\u1290\u1275 \u12A0\u1208\u12CD\u1362",
+    summaryEn: "All relevant evidence is admissible unless excluded by the Constitution, this Code, or another law.",
+    keyRulesOm: ["Qajeelfama: ragaan walqabatu hundi fudhatama qaba (dhorkaan alatti)."]
+  },
+  {
+    number: 252,
+    bookNumber: 5,
+    pdfPage: 101,
+    printedPage: 102,
+    titleOm: "Ragaa abbaa alangaa fudhatama hin qabne (Exclusionary Rule)",
+    titleAm: "\u1270\u1240\u1263\u12ED\u1290\u1275 \u12E8\u120C\u120B\u1278\u12CD \u12E8\u12D3\u1243\u1264 \u1215\u130D \u121B\u1235\u1228\u1303\u12CE\u127D",
+    titleEn: "Inadmissible Prosecution Evidence / Exclusionary Rule",
+    summaryOm: "Ragaan/amantaan humnaan argame, seera addaa walitti qabuu cabsuun argame, adeemsa filannoo keessatti kenname, miidhamaa gargaaruuf godhame, himatamaa biroo irraa jecha amantaa, ykn ragaan sirrummaan isaa hin mirkanoofne fudhatama hin qabu.",
+    summaryAm: "\u1260\u121B\u1235\u1308\u12F0\u12F5\u1363 \u120D\u12E9 \u12E8\u12A0\u1230\u1263\u1230\u1265 \u1225\u122D\u12D3\u1275\u1295 \u1260\u1218\u1323\u1235\u1363 \u1260\u12A0\u121B\u122B\u132D \u1218\u1295\u1308\u12F5\u1363 \u12A8\u120C\u120B \u1270\u12A8\u1233\u123D \u12E8\u12A5\u121D\u1290\u1275 \u1243\u120D \u12C8\u12ED\u121D \u1275\u12AD\u12AD\u1208\u129B\u1290\u1271 \u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u121B\u1235\u1228\u1303 \u1270\u1240\u1263\u12ED\u1290\u1275 \u12E8\u1208\u12CD\u121D\u1362",
+    summaryEn: "Excludes: (a) coerced evidence/confessions, (b) evidence violating special collection rules, (c) alternative-procedure statements, (d) remedial/aid actions for victim, (e) co-accused confessions, (f) unverified evidence.",
+    keyRulesOm: [
+      "252(1)(a): humnaan dirqisiifamee argame.",
+      "252(1)(b): sirna addaa cabsuun argame.",
+      "252(1)(e): jecha amantaa himatamaa biroo.",
+      "252(1)(f): sirrummaan isaa hin mirkanoofne."
+    ]
+  },
+  {
+    number: 254,
+    bookNumber: 5,
+    pdfPage: 101,
+    printedPage: 102,
+    titleOm: "Balleessaa durii fi gocha walfakkaataa",
+    titleAm: "\u12E8\u1240\u12F5\u121E \u1325\u134B\u1270\u129D\u1290\u1275\u1293 \u1270\u1218\u1233\u1233\u12ED \u12F5\u122D\u130A\u1275",
+    titleEn: "Prior Convictions and Bad Acts",
+    summaryOm: "Balleessaan durii yakka ammaa mirkaneessuuf fudhatama hin qabu; garuu kaayyoo, carraa, qophii, yaada, ykn akka tasaa hin ta'in agarsiisuuf fudhatama qabaachuu danda'a.",
+    summaryAm: "\u12E8\u1240\u12F5\u121E \u1325\u134B\u1270\u129D\u1290\u1275 \u12E8\u12A0\u1201\u1291\u1295 \u12C8\u1295\u1300\u120D \u1208\u121B\u1235\u1228\u12F3\u1275 \u1270\u1240\u1263\u12ED\u1290\u1275 \u12E8\u1208\u12CD\u121D\u1364 \u1206\u1296\u121D \u12D3\u120B\u121B\u1295/\u12A5\u1245\u12F5\u1295/\u12F5\u1295\u1308\u1270\u129B \u12A0\u1208\u1218\u1206\u1291\u1295 \u1208\u121B\u1233\u12E8\u1275 \u12ED\u1348\u1240\u12F3\u120D\u1362",
+    summaryEn: "Prior convictions/bad acts are inadmissible to prove guilt generally, but admissible to show motive, intent, opportunity, preparation, or absence of accident.",
+    keyRulesOm: ["Akka waliigalaatti dhorkaadha; kaayyoo/carraa/qophii/tasaa dhabuu agarsiisuuf ni danda'ama."]
+  },
+  {
+    number: 256,
+    bookNumber: 5,
+    pdfPage: 102,
+    printedPage: 103,
+    titleOm: "Mirga addaa ragaa kennuuf hin dirqamne (Privilege)",
+    titleAm: "\u12E8\u1218\u1218\u1235\u12A8\u122D \u130D\u12F4\u1273 \u12E8\u120C\u1208\u1263\u1278\u12CD (Privilege)",
+    titleEn: "Privileged Communications",
+    summaryOm: "Abbaa amantii, abukaatoo fi doktara tajaajila ogummaa irratti; akkasumas hiriyaa gaa'elaa, abbaa, haadha fi ilma irratti dirqamni ragaa bahuu hin jiru \u2014 yakka isaan keessaa tokko irratti raawwatame irraa kan hafe.",
+    summaryAm: "\u12E8\u1203\u12ED\u121B\u1296\u1275 \u12A0\u1263\u1275\u1363 \u1320\u1260\u1243\u1363 \u1210\u12AA\u121D \u12A5\u1295\u12F2\u1201\u121D \u12E8\u1275\u12F3\u122D \u1313\u12F0\u129B/\u12C8\u120B\u1305/\u120D\u1305 \u1208\u1218\u1218\u1235\u12A8\u122D \u12A0\u12ED\u1308\u12F0\u12F1\u121D\u1364 \u12A5\u122D\u1235 \u1260\u122D\u1235 \u12A8\u1270\u1348\u1338\u1218 \u12C8\u1295\u1300\u120D \u1260\u1235\u1270\u1240\u122D\u1362",
+    summaryEn: "Protects clergy, legal counsel, medical doctors, and close family (spouses, parents, children) from compelled testimony, except for offences committed against those family members.",
+    keyRulesOm: ["Abbaa amantii, abukaatoo, doktara, maatii dhihoo (yakka wal irratti raawwatameen alatti)."]
+  },
+  {
+    number: 266,
+    bookNumber: 5,
+    pdfPage: 106,
+    printedPage: 107,
+    titleOm: "Gaaffii ijoo raga-baatuuf dhiyaatu (Examination-in-chief)",
+    titleAm: "\u12CB\u1293 \u121D\u122D\u1218\u122B",
+    titleEn: "Examination-in-Chief and Leading Questions",
+    summaryOm: "Gaaffii ijoo keessatti gaaffii hogganaa (leading question) gaafachuun dhorkaadha; raga-baatuu mormisiisaa (hostile), yaadachiisuuf, ykn daa'ima/dulloomaa/hanqina sammuuf eeyyama mana murtiin ni danda'ama.",
+    summaryAm: "\u1260\u12CB\u1293 \u121D\u122D\u1218\u122B \u1218\u122A \u1325\u12EB\u1244 \u12E8\u1270\u12A8\u1208\u12A8\u1208 \u1290\u12CD\u1364 \u12A8\u1320\u120B\u1275 \u121D\u1235\u12AD\u122D\u1363 \u1208\u121B\u1235\u1273\u12C8\u1235\u1293 \u1208\u1215\u1343\u1295/\u12A0\u1228\u130B\u12CA \u1260\u1235\u1270\u1240\u122D\u1362",
+    summaryEn: "Bars leading questions in direct examination except for hostile witnesses, refreshing memory, or vulnerable witnesses (children, elderly, impaired) with court permission.",
+    keyRulesOm: ["Leading question dhorkaadha; hostile witness fi eeyyama mana murtiin adda."]
+  },
+  {
+    number: 267,
+    bookNumber: 5,
+    pdfPage: 107,
+    printedPage: 108,
+    titleOm: "Gaaffii qaxxaamuraa (Cross-examination)",
+    titleAm: "\u1218\u1235\u1240\u1208\u129B \u121D\u122D\u1218\u122B",
+    titleEn: "Cross-Examination",
+    summaryOm: "Himatamaan ykn abukaatoon isaa dogoggora, wal-faallessuu fi amanamummaa dhabuu ragaa agarsiisuuf gaaffii hogganaa (leading question) fayyadamuu danda'a; gaafachuu dhiisuun amanuu hin ta'u (267(4)).",
+    summaryAm: "\u1260\u1218\u1235\u1240\u1208\u129B \u121D\u122D\u1218\u122B \u1218\u122A \u1325\u12EB\u1244 \u12ED\u1348\u1240\u12F3\u120D\u1364 \u12A0\u1208\u1218\u1320\u12E8\u1245\u121D \u12A5\u1295\u12F0\u121B\u1218\u1295 \u12A0\u12ED\u1246\u1320\u122D\u121D\u1362",
+    summaryEn: "Permits leading questions to test credibility, errors, and contradictions. Declining to cross-examine does not constitute admission of the testimony (267(4)).",
+    keyRulesOm: ["Leading question ni hayyamama; gaafachuu dhiisuun amanuu miti."]
+  },
+  {
+    number: 274,
+    bookNumber: 5,
+    pdfPage: 109,
+    printedPage: 110,
+    titleOm: "Ijoo dubbii ragaa sanadaatiin mirkaneessuu",
+    titleAm: "\u1260\u1230\u1290\u12F5 \u121B\u1235\u1228\u1303 \u121B\u1235\u1228\u12F3\u1275",
+    titleEn: "Documentary Evidence (Best Evidence Rule)",
+    summaryOm: "Ragaan sanadaa sanada jalqabaa (original) ykn garagalcha qaama mootummaa aangoo qabuun mirkanaa'een dhiyaachuu qaba; yoo bade/gubate garagalcha ykn raga-baatuun ni danda'ama.",
+    summaryAm: "\u12E8\u1230\u1290\u12F5 \u121B\u1235\u1228\u1303 \u12CB\u1293\u12CD \u12C8\u12ED\u121D \u1260\u1270\u1348\u1240\u12F0\u1208\u1275 \u12A0\u12AB\u120D \u12E8\u1270\u1228\u130B\u1308\u1320 \u1245\u1302 \u1218\u1245\u1228\u1265 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Requires original or officially authenticated copy of documentary evidence; allows secondary proof where lost, destroyed, voluminous, or unreadable.",
+    keyRulesOm: ["Original ykn garagalcha mirkanaa'e; haala addaan (274(3)-(6)) raga-baatuun ni danda'ama."]
+  },
+  {
+    number: 283,
+    bookNumber: 5,
+    pdfPage: 113,
+    printedPage: 114,
+    titleOm: "Ijoo dhugummaa ragaa elektirooniksii mirkaneessuu",
+    titleAm: "\u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u121B\u1235\u1228\u1303",
+    titleEn: "Electronic Evidence Scope",
+    summaryOm: "Ragaan elektirooniksii daataa, galmee elektirooniksii, sirna fi appilikeeshinii meeshaa kamiyyuu irratti kuufamee kompiitaraan dubbifamuu danda'u kamiyyuu ni hammata.",
+    summaryAm: "\u1260\u121B\u1295\u129B\u12CD\u121D \u1218\u1223\u122A\u12EB \u12E8\u1270\u12A8\u121B\u1278\u1293 \u1260\u12AE\u121D\u1352\u12CD\u1270\u122D \u120A\u1290\u1260\u1265 \u12E8\u121A\u127D\u120D \u12F3\u1273\u1363 \u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u1218\u12DD\u1308\u1265\u1293 \u1218\u1270\u130D\u1260\u122A\u12EB\u1295 \u12EB\u12AB\u1275\u1273\u120D\u1362",
+    summaryEn: "Defines electronic evidence broadly (data, electronic records, systems, applications stored on any readable device) admissible to prove relevant facts.",
+    keyRulesOm: ["Daataa, galmee, sirna fi appilikeeshinii kompiitaraan/meeshaan dubbifaman."]
+  },
+  {
+    number: 284,
+    bookNumber: 5,
+    pdfPage: 113,
+    printedPage: 114,
+    titleOm: "Dhugummaa ragaa elektirooniksii",
+    titleAm: "\u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u121B\u1235\u1228\u1303 \u1275\u12AD\u12AD\u1208\u129B\u1290\u1275",
+    titleEn: "Authenticity and Reliability of Electronic Evidence",
+    summaryOm: "Sirna amanamaa keessatti galmaa'ee/kuufamee argame akka ragaa sirriitti lakkaa'ama; print-out/waraqaa ta'ee dhiyaachuu danda'a; sirni amanamaa ta'uu fi loogii irraa bilisa ta'uun ni madaalama; gareen faallaa ogeessaan mormuu danda'a.",
+    summaryAm: "\u12A8\u1273\u121B\u129D \u1225\u122D\u12D3\u1275 \u12E8\u1270\u1308\u1298 \u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u1218\u12DD\u1308\u1265 \u1275\u12AD\u12AD\u1208\u129B \u1270\u1265\u120E \u12ED\u1308\u1218\u1273\u120D\u1364 \u1260\u1263\u1208\u1219\u12EB \u120A\u1348\u1270\u1295 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Establishes authenticity criteria for electronic records (system reliability, adverse-party source, ordinary-course creation) and right of opposing party/expert inspection.",
+    keyRulesOm: ["284(3)(a)-(c): ulaagaa amanamummaa sirnaa; 284(4): sakatta'iinsa ogeessaan mormuu."]
+  },
+  {
+    number: 286,
+    bookNumber: 5,
+    pdfPage: 114,
+    printedPage: 115,
+    titleOm: "Sirrummaa ekzibitii mirkaneessuu",
+    titleAm: "\u12E8\u12A4\u130D\u12DA\u1262\u1275 \u1275\u12AD\u12AD\u1208\u129B\u1290\u1275 \u121B\u1228\u130B\u1308\u1325",
+    titleEn: "Authentication and Chain of Custody of Exhibits",
+    summaryOm: "Abbaan alangaa ekzibitiin soba/jijjiirama malee sirrii ta'uu isaa mallattoo addaa, lakkoofsa oomishaa (serial number), walitti qabuu fi kunuunsaan mirkaneessuu qaba.",
+    summaryAm: "\u12A4\u130D\u12DA\u1262\u1271 \u1275\u12AD\u12AD\u1208\u129B \u1218\u1206\u1291 \u1260\u120D\u12E9 \u121D\u120D\u12AD\u1275\u1363 \u1260\u1270\u12A8\u1273\u1273\u12ED \u1241\u1325\u122D \u12A5\u1293 \u1260\u12A0\u12EB\u12EB\u12DD \u1230\u1295\u1230\u1208\u1275 \u12ED\u1228\u130B\u1308\u1323\u120D\u1362",
+    summaryEn: "Prosecution must prove exhibits are genuine and unaltered via unique markings, serial numbers, and chain-of-custody witness testimony.",
+    keyRulesOm: ["Serial number, mallattoo addaa fi chain of custody mirkaneessuu."]
+  },
+  {
+    number: 288,
+    bookNumber: 5,
+    pdfPage: 114,
+    printedPage: 115,
+    titleOm: "Sadarkaa ragaa mirkaneessuu (Beyond Reasonable Doubt)",
+    titleAm: "\u12E8\u121B\u1235\u1228\u1303 \u1218\u1320\u1295 (\u12A8\u121D\u12AD\u1295\u12EB\u1273\u12CA \u1325\u122D\u1323\u122C \u1260\u120B\u12ED)",
+    titleEn: "Burden and Standard of Proof \u2014 Beyond Reasonable Doubt",
+    summaryOm: "Abbaan alangaa kutaa sammuu (mens rea), kutaa gochaa (actus reus) fi wantoota himata keessatti hammataman hunda shakkina sababa qabeessa hunda olitti (beyond reasonable doubt) mirkaneessuu qaba.",
+    summaryAm: "\u12D3\u1243\u1264 \u1215\u130D \u12E8\u12C8\u1295\u1300\u1209\u1295 \u1201\u1209\u1295\u121D \u134D\u122C \u1290\u1308\u122E\u127D \u12A8\u121D\u12AD\u1295\u12EB\u1273\u12CA \u1325\u122D\u1323\u122C \u1260\u120B\u12ED \u121B\u1235\u1228\u12F3\u1275 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Prosecutor bears the burden to prove mens rea, actus reus, and all charged elements beyond reasonable doubt.",
+    keyRulesOm: ["Shakkina sababa qabeessa hunda olitti (beyond reasonable doubt)."]
+  },
+  {
+    number: 289,
+    bookNumber: 5,
+    pdfPage: 115,
+    printedPage: 116,
+    titleOm: "Murtii ykn jal-murtii (No Case vs Defense)",
+    titleAm: "\u1265\u12ED\u1295 (\u1290\u1343 \u1218\u120D\u1240\u1245 \u12C8\u12ED\u121D \u1218\u12A8\u120B\u12A8\u12EB \u121B\u1245\u1228\u1265)",
+    titleEn: "No Case / Acquittal vs Call to Defend",
+    summaryOm: "Abbaan alangaa shakkina sababa qabeessa olitti yoo hin mirkaneessin himatamaan ittisa malee bilisaan gad-lakkifama; yoo mirkaneesse qabxii ittisuu qabu adda baasee akka ittisu ajaja.",
+    summaryAm: "\u121B\u1235\u1228\u1303\u12CD \u12AB\u120D\u1260\u1243 \u12EB\u1208\u1218\u12A8\u120B\u12A8\u12EB \u1290\u1343 \u12ED\u1208\u1240\u1243\u120D\u1364 \u12A8\u1260\u1243 \u1218\u12A8\u120B\u12A8\u12EB \u12A5\u1295\u12F2\u12EB\u1240\u122D\u1265 \u12ED\u1273\u12D8\u12DB\u120D\u1362",
+    summaryEn: "Court acquits without defense if prosecution fails to meet standard; otherwise specifies issues defendant must answer.",
+    keyRulesOm: ["Hin mirkaneessine -> bilisa; mirkaneesse -> qabxii ittisaa adda baasee ajaja."]
+  },
+  {
+    number: 290,
+    bookNumber: 5,
+    pdfPage: 115,
+    printedPage: 116,
+    titleOm: "Haasaa baniinsa falmii himatamaa (Guyyaa 10 dura)",
+    titleAm: "\u12E8\u1270\u12A8\u1233\u123D \u1218\u12AD\u1348\u127B \u1295\u130D\u130D\u122D\u1293 \u12E8\u121B\u1235\u1228\u1303 \u120D\u12CD\u12CD\u1325",
+    titleEn: "Defense Opening and 10-Day Evidence Disclosure",
+    summaryOm: "Ibsi ittisaa fi ragaan himatamaa barreeffamaan ta'ee, dhaga'uu dura guyyaa 10 abbaa alangaaf ga'uu qaba (290(2)).",
+    summaryAm: "\u12E8\u1270\u12A8\u1233\u123D \u12E8\u1218\u12A8\u120B\u12A8\u12EB \u1218\u130D\u1208\u132B\u1293 \u121B\u1235\u1228\u1303 \u12A8\u1218\u1230\u121B\u1271 10 \u1240\u1295 \u1260\u134A\u1275 \u1208\u12D3\u1243\u1264 \u1215\u130D \u1218\u12F5\u1228\u1235 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Written defense statement and evidence list must be served on the prosecutor 10 days before defense hearing (290(2)).",
+    keyRulesOm: ["290(2): ragaa ittisaa guyyaa 10 dura abbaa alangaaf erguu."]
+  },
+  {
+    number: 293,
+    bookNumber: 5,
+    pdfPage: 117,
+    printedPage: 118,
+    titleOm: "Itti gaafatamummaa mirkaneessuu himatamaa",
+    titleAm: "\u12E8\u1270\u12A8\u1233\u123D \u12E8\u121B\u1235\u1228\u12F3\u1275 \u1283\u120B\u134A\u1290\u1275",
+    titleEn: "Defense Evidentiary Standard",
+    summaryOm: "Himatamaan gochaa mormuuf shakkina sirrii (reasonable doubt) uumuu qaba; gochaa amanee garuu sababa bilisa taasisu yoo dhiyeessu sadarkaa ragaa seera siviiliitiin (preponderance) mirkaneessuu qaba.",
+    summaryAm: "\u12F5\u122D\u130A\u1271\u1295 \u1208\u1218\u12AB\u12F5 \u121D\u12AD\u1295\u12EB\u1273\u12CA \u1325\u122D\u1323\u122C \u1218\u134D\u1320\u122D \u12ED\u1260\u1243\u120D\u1364 \u1290\u1343 \u12E8\u121A\u12EB\u12F0\u122D\u130D \u120D\u12E9 \u121D\u12AD\u1295\u12EB\u1275 \u130D\u1295 \u1260\u134D\u1275\u1210 \u1265\u1214\u122D \u12F0\u1228\u1303 \u12ED\u1235\u1228\u12F3\u120D\u1362",
+    summaryEn: "To rebut elements, defendant raises reasonable doubt; for affirmative defenses admitting the act, defendant proves facts on the civil standard.",
+    keyRulesOm: ["Mormuuf: reasonable doubt; sababa bilisa taasisuuf: sadarkaa siviilii (293(2))."]
+  },
+  {
+    number: 295,
+    bookNumber: 5,
+    pdfPage: 117,
+    printedPage: 118,
+    titleOm: "Ragaa dabalataa",
+    titleAm: "\u1270\u1328\u121B\u122A \u121B\u1235\u1228\u1303",
+    titleEn: "Additional / Newly Discovered Evidence Before Judgment",
+    summaryOm: "Murtii dura yeroo kamiyyuu ragaan duraan hin beekamne ykn hin argamne yoo haqa kennuuf barbaachise (yeroo dheereessuuf osoo hin ta'in) dhiyaachuu ni danda'a.",
+    summaryAm: "\u12A8\u12CD\u1233\u1294 \u1260\u134A\u1275 \u1260\u121B\u1295\u129B\u12CD\u121D \u130A\u12DC \u1208\u134D\u1275\u1215 \u12A0\u1235\u1348\u120B\u130A \u12E8\u1206\u1290 \u12A0\u12F2\u1235 \u121B\u1235\u1228\u1303 \u120A\u1240\u122D\u1265 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Permits additional/late evidence before judgment where genuinely unavailable earlier and needed for justice, not to delay proceedings.",
+    keyRulesOm: ["Yeroo dheereessuuf osoo hin ta'in, haqa kennuuf barbaachisaa yoo ta'e."]
+  },
+  {
+    number: 300,
+    bookNumber: 5,
+    pdfPage: 119,
+    printedPage: 120,
+    titleOm: "Murtii (Judgment)",
+    titleAm: "\u134D\u122D\u12F5",
+    titleEn: "Rendering Judgment",
+    summaryOm: "Falmii xumuraa booda manni murtii balleessummaa (guilty) ykn bilisa murteessa; murtiin barreeffamaan qophaa'ee mallatteeffamee dhaaddacha irratti dubbifama.",
+    summaryAm: "\u134D\u122D\u12F1 \u12E8\u1325\u134B\u1270\u129D\u1290\u1275 \u12C8\u12ED\u121D \u12E8\u1290\u1343\u1290\u1275 \u1206\u1296 \u1260\u133D\u1211\u134D \u1270\u12D8\u130B\u1305\u1276\u1293 \u1270\u1348\u122D\u121E \u1260\u127D\u120E\u1275 \u12ED\u1290\u1260\u1263\u120D\u1362",
+    summaryEn: "Following closing arguments, court enters written, signed, openly read judgment of conviction or acquittal.",
+    keyRulesOm: ["Barreeffamaan, mallatteeffamee, dhaaddacha irratti ifatti dubbifama."]
+  },
+  {
+    number: 303,
+    bookNumber: 5,
+    pdfPage: 120,
+    printedPage: 121,
+    titleOm: "Murtii adabbii (Hanga guyyaa 15)",
+    titleAm: "\u12E8\u1245\u1323\u1275 \u12CD\u1233\u1294 (\u12A5\u1235\u12A8 15 \u1240\u1295)",
+    titleEn: "Sentencing Decision Deadline (Max 15 Days)",
+    summaryOm: "Beellamni ragaa dhaga'uu fi adabbii murteessuuf kennamu guyyaa 15 caaluu hin qabu; adabbii addaa ulfaachisaa/salphisaa dursaan madaalama.",
+    summaryAm: "\u1208\u1245\u1323\u1275 \u12CD\u1233\u1294 \u12E8\u121A\u1230\u1325 \u1240\u1320\u122E \u12A815 \u1240\u1293\u1275 \u1218\u1265\u1208\u1325 \u12E8\u1208\u1260\u1275\u121D\u1362",
+    summaryEn: "Adjournment for sentencing evidence/decision may not exceed 15 days; special aggravating/mitigating factors are applied before general ones.",
+    keyRulesOm: ["Guyyaa 15 caaluu hin qabu (303(1))."]
+  },
+  {
+    number: 306,
+    bookNumber: 5,
+    pdfPage: 122,
+    printedPage: 123,
+    titleOm: "Haala itti murtiin adabbii du'aa raawwatamu",
+    titleAm: "\u12E8\u121E\u1275 \u1245\u1323\u1275 \u12A0\u1348\u133B\u1338\u121D",
+    titleEn: "Confirmation and Commutation of Death Sentence",
+    summaryOm: "Adabbiin du'aa ol-iyyannoo malees abbootii seeraa 5n ilaalamuu fi pirezidaantiin raggaasisuu barbaada; waggaa 2 osoo hin raawwatamin yoo ture gara hidhaa cimaa umrii guutuutti jijjiirama.",
+    summaryAm: "\u12E8\u121E\u1275 \u1245\u1323\u1275 \u12605 \u12F3\u129E\u127D \u1270\u1228\u130B\u130D\u1326 \u1260\u1355\u122C\u12DA\u12F3\u1295\u1271 \u12ED\u1338\u12F5\u1243\u120D\u1364 \u12602 \u12D3\u1218\u1275 \u12AB\u120D\u1270\u1348\u1338\u1218 \u12C8\u12F0 \u12A5\u12F5\u121C \u120D\u12AD \u12ED\u1240\u12E8\u122B\u120D\u1362",
+    summaryEn: "Death sentences require 5-judge review even without appeal plus Presidential confirmation; automatically commuted to life if unexecuted for 2 years.",
+    keyRulesOm: ["Abbootii seeraa 5n mirkaneessuu; waggaa 2 booda hidhaa umrii guutuutti jijjiirama."],
+    discrepancyNote: `PDF p. 122 ([123]) translates "(Supreme Court)" as "mana murtii ol'aanaa" (normally High Court).`
+  },
+  {
+    number: 310,
+    bookNumber: 5,
+    pdfPage: 123,
+    printedPage: 124,
+    titleOm: "Tursiisuu ykn dabarsuu raawwii adabbii hidhaa",
+    titleAm: "\u12E8\u12A5\u1225\u122B\u1275 \u1245\u1323\u1275 \u12A0\u1348\u133B\u1338\u121D \u121B\u12D8\u130D\u12E8\u1275",
+    titleEn: "Deferral of Imprisonment Execution",
+    summaryOm: "Dhukkuba cimaa, dubartii daa'ima < ji'a 18 qabdu (hanga ji'a 30), dubartii ulfaa (hanga daa'imni ji'a 30 guutu), fi sababoota biroo (a)-(i) jalatti hidhaa waggaa 5 hin caalleef tursiisuun ni danda'ama.",
+    summaryAm: "\u1260\u12A8\u1263\u12F5 \u1215\u1218\u121D\u1363 \u12A818 \u12C8\u122D \u1260\u1273\u127D \u120D\u1305 \u120B\u120B\u1275 \u12A5\u1293\u1275\u1363 \u1208\u1290\u134D\u1230 \u1321\u122D \u1234\u1275\u1293 \u1260\u120C\u120E\u127D \u121D\u12AD\u1295\u12EB\u1276\u127D \u12A5\u1235\u12A8 5 \u12D3\u1218\u1275 \u120B\u120D\u1260\u1208\u1320 \u12A5\u1235\u122B\u1275 \u120A\u12D8\u1308\u12ED \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Allows deferring imprisonment sentences \u22645 years for serious illness, mothers of children <18 mo (until 30 mo), pregnancy, bereavement, harvest, or exams.",
+    keyRulesOm: ["310(2): adabbii waggaa 5 hin caalle irratti qofa hojii irra oola."]
+  },
+  {
+    number: 312,
+    bookNumber: 5,
+    pdfPage: 125,
+    printedPage: 126,
+    titleOm: "Raawwii adabbii maallaqaa",
+    titleAm: "\u12E8\u1308\u1295\u12D8\u1265 \u1218\u1240\u132E \u12A0\u1348\u133B\u1338\u121D",
+    titleEn: "Execution of Fines",
+    summaryOm: "Adabbii maallaqaa qofa murtaa'e kaffaluu dhabuu qofaaf hin hidhamu (312(5)); yoo kaffaluu hin dandeenye gara hojii dirqamaatti jijjiiramuu danda'a.",
+    summaryAm: "\u12E8\u1308\u1295\u12D8\u1265 \u1218\u1240\u132E \u1265\u127B \u12E8\u1270\u1348\u1228\u12F0\u1260\u1275 \u1230\u12CD \u1218\u12AD\u1348\u120D \u1263\u1208\u1218\u127B\u1209 \u1265\u127B \u12A0\u12ED\u1273\u1230\u122D\u121D\u1362",
+    summaryEn: "No imprisonment solely for inability to pay a fine-only sentence (312(5)); court may convert to community work.",
+    keyRulesOm: ["312(5): maallaqa kaffaluu dhabuu qofaaf hin hidhamu."]
+  },
+  {
+    number: 313,
+    bookNumber: 5,
+    pdfPage: 125,
+    printedPage: 126,
+    titleOm: "Tartiiba kaffaltii (Duraduuba)",
+    titleAm: "\u12E8\u12AD\u134D\u12EB \u1245\u12F0\u121D \u1270\u12A8\u1270\u120D",
+    titleEn: "Priority of Payments from Seized Property Sale",
+    summaryOm: "Gurgurtaa qabeenyaa irraa: (1) baasii bulchuu fi gurguruu, (2) beenyaa miidhamtootaa, (3) kaffaltii adabbii maallaqaa.",
+    summaryAm: "\u1245\u12F0\u121D \u1270\u12A8\u1270\u120D\u1361 1) \u12E8\u12A0\u1235\u1270\u12F3\u12F0\u122D\u1293 \u123D\u12EB\u132D \u12C8\u132A\u1363 2) \u1208\u1270\u130E\u1302 \u12AB\u1223\u1363 3) \u12E8\u1218\u1240\u132E \u12AD\u134D\u12EB\u1362",
+    summaryEn: "Sale proceeds pay in strict order: (1) management/sale expenses, (2) victim compensation, (3) criminal fine.",
+    keyRulesOm: ["Baasii gurgurtaa -> beenyaa miidhamaa -> adabbii maallaqaa."]
+  },
+  {
+    number: 320,
+    bookNumber: 5,
+    pdfPage: 128,
+    printedPage: 129,
+    titleOm: "Adabbii filannoo (Alternative Punishment)",
+    titleAm: "\u12A0\u121B\u122B\u132D \u1245\u1323\u1275",
+    titleEn: "Alternative Punishment (\u22643 Years)",
+    summaryOm: "Yakka hidhaa salphaa waggaa 3 hin caalle, maallaqa qofa, ykn waliin waggaa 3 hin caalle irratti namoota uumamaa qofaaf hojii/tajaajila hawaasaa murteessuun ni danda'ama.",
+    summaryAm: "\u12A83 \u12D3\u1218\u1275 \u120B\u120D\u1260\u1208\u1320 \u1240\u120B\u120D \u12A5\u1225\u122B\u1275 \u12C8\u12ED\u121D \u1218\u1240\u132E \u1208\u1270\u1348\u1325\u122E \u1230\u12CE\u127D \u1265\u127B \u12A0\u121B\u122B\u132D \u1245\u1323\u1275 \u120A\u12C8\u1230\u1295 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Authorizes community service/work as alternative punishment for natural persons facing simple imprisonment \u22643 years or fine.",
+    keyRulesOm: ["Hidhaa salphaa \u2264 waggaa 3 fi namoota uumamaa qofaaf."]
+  },
+  {
+    number: 325,
+    bookNumber: 5,
+    pdfPage: 130,
+    printedPage: 131,
+    titleOm: "Adeemsa moggaasuu (qulqulleessuu / rehabilitation)",
+    titleAm: "\u12E8\u1218\u120D\u12AB\u121D \u1235\u121D \u1218\u1218\u1208\u1235 (Rehabilitation)",
+    titleEn: "Rehabilitation / Expungement Procedure",
+    summaryOm: "Namni adabbii xumure ykn dhiifama argate maqaan isaa galmee yakkaa irraa akka haqamu iyyachuu danda'a (Seera Yakkaa Keewwata 233 fi 234 eera).",
+    summaryAm: "\u1245\u1323\u1271\u1295 \u12E8\u1348\u1338\u1218 \u12C8\u12ED\u121D \u12ED\u1245\u122D\u1273 \u12EB\u1308\u1298 \u1230\u12CD \u1218\u12DD\u1308\u1261 \u12A5\u1295\u12F2\u1230\u1228\u12DD \u121B\u1218\u120D\u12A8\u1275 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Court procedure for reputation restoration and expungement of criminal record, citing Criminal Code Arts. 233 and 234.",
+    keyRulesOm: ["Maqaa galmee yakkaa irraa haqisiisuu; murtii barreeffamaa sababa qabu."],
+    discrepancyNote: "PDF cites Criminal Code Arts. 233 and 234 \u2014 confirm against official FDRE Criminal Code (Proc. 414/2004)."
+  },
+  // === BOOK 6: Default Set-Aside, Appeal, Cassation, Review & Compensation (Arts. 326-360) ===
+  {
+    number: 326,
+    bookNumber: 6,
+    pdfPage: 130,
+    printedPage: 131,
+    titleOm: "Murtii bakka hin jirretti kenname haqisiisuuf iyyachuu (Guyyaa 30)",
+    titleAm: "\u1260\u120C\u1208\u1260\u1275 \u12E8\u1270\u1230\u1320 \u134D\u122D\u12F5\u1295 \u1208\u121B\u1295\u1233\u1275 \u121B\u1218\u120D\u12A8\u127B",
+    titleEn: "Setting Aside Default Judgment (30 Days)",
+    summaryOm: "Namni osoo hin argamin murtaa'e murticha beekee ykn sababni humnaa olii irraa ka'ee guyyaa 30 keessatti mana murtii murtii kenneetti iyyachuu danda'a.",
+    summaryAm: "\u1260\u120C\u1208\u1260\u1275 \u12E8\u1270\u1348\u1228\u12F0\u1260\u1275 \u1230\u12CD \u12CD\u1233\u1294\u12CD\u1295 \u12AB\u12C8\u1240\u1260\u1275 \u126030 \u1240\u1295 \u12CD\u1235\u1325 \u1208\u12C8\u1230\u1290\u12CD \u134D\u122D\u12F5 \u1264\u1275 \u121B\u1218\u120D\u12A8\u1275 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Allows petitioning the rendering court within 30 days of knowledge or end of force majeure to set aside default judgment.",
+    keyRulesOm: ["Guyyaa 30 keessatti mana murtii murticha kenneetti dhiyaata."]
+  },
+  {
+    number: 333,
+    bookNumber: 6,
+    pdfPage: 133,
+    printedPage: 134,
+    titleOm: "Dhorka murtii adabbii (Ol-iyyannoo dura)",
+    titleAm: "\u12E8\u1245\u1323\u1275 \u12A0\u1348\u133B\u1338\u121D \u12A5\u130D\u12F5",
+    titleEn: "Stay of Execution Pending Appeal",
+    summaryOm: "Ol-iyyannoo dura guyyaa hojii 5 keessatti iyyachuun ni danda'ama; dhorkaan guyyaa walitti aanan 7 caaluu hin danda'u. Beenyamni/baasiin hin dhaabbatu (333(4)).",
+    summaryAm: "\u12A8\u12ED\u130D\u1263\u129D \u1260\u134A\u1275 \u12605 \u12E8\u1225\u122B \u1240\u1295 \u121B\u1218\u120D\u12A8\u1275 \u12ED\u127B\u120B\u120D\u1364 \u12A5\u130D\u12F1 \u12A87 \u1270\u12A8\u1273\u1273\u12ED \u1240\u1295 \u12A0\u12ED\u1260\u120D\u1325\u121D\u1362",
+    summaryEn: "Trial court may grant stay up to 7 consecutive days if requested within 5 working days of judgment; does not stay victim compensation/costs.",
+    keyRulesOm: ["Guyyaa hojii 5 keessatti iyyachuu; dhorkaa max guyyaa 7."]
+  },
+  {
+    number: 336,
+    bookNumber: 6,
+    pdfPage: 134,
+    printedPage: 135,
+    titleOm: "Yeroo ol-iyyannoo itti dhiyaatu (Guyyaa 60)",
+    titleAm: "\u12E8\u12ED\u130D\u1263\u129D \u121B\u1245\u1228\u1262\u12EB \u130A\u12DC (60 \u1240\u1295)",
+    titleEn: "Appeal Filing Deadline (60 Consecutive Days)",
+    summaryOm: "Iyyannoon ol-iyyannoo guyyaa murtiin kenname irraa eegalee guyyaa 60 walitti aanan keessatti dhiyaachuu qaba; yeroon garagalcha murtii qopheessuuf fudhatame hin lakkaa'amu (336(5)).",
+    summaryAm: "\u12ED\u130D\u1263\u129D \u12A8\u134D\u122D\u12F1 \u1240\u1295 \u1300\u121D\u122E \u126060 \u1270\u12A8\u1273\u1273\u12ED \u1240\u1293\u1275 \u12CD\u1235\u1325 \u1218\u1245\u1228\u1265 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Appeal must be filed within 60 consecutive days of judgment/order/decision, excluding time spent preparing certified judgment copy (336(5)).",
+    keyRulesOm: ["Guyyaa 60 walitti aanan; yeroon garagalcha murtii qopheessuuf fudhatame hin lakkaa'amu."]
+  },
+  {
+    number: 348,
+    bookNumber: 6,
+    pdfPage: 140,
+    printedPage: 141,
+    titleOm: "Iyyannoo ijibbaataatti dhiyeessuu (Guyyaa 90)",
+    titleAm: "\u12E8\u1230\u1260\u122D \u12A0\u1264\u1271\u1273 \u121B\u1245\u1228\u1262\u12EB (90 \u1240\u1295)",
+    titleEn: "Cassation Application Deadline (90 Days)",
+    summaryOm: "Adeemsa ol-iyyannoo erga xumurameen booda, murtii dhumaataa dogoggora seeraa bu'uuraa qabu irratti guyyaa 90 keessatti dhiyaachuu qaba.",
+    summaryAm: "\u12E8\u1218\u1328\u1228\u123B \u12CD\u1233\u1294 \u120B\u12ED \u1218\u1220\u1228\u1273\u12CA \u12E8\u1215\u130D \u1235\u1215\u1270\u1275 \u12AB\u1208 \u126090 \u1240\u1293\u1275 \u12CD\u1235\u1325 \u12E8\u1230\u1260\u122D \u12A0\u1264\u1271\u1273 \u12ED\u1240\u122D\u1263\u120D\u1362",
+    summaryEn: "Cassation petition requires exhaustion of appeal, final decision, fundamental error of law, and filing within 90 days of final judgment.",
+    keyRulesOm: ["Guyyaa 90 keessatti; murtii dhumaataa fi dogoggora seeraa bu'uuraa qabu irratti."]
+  },
+  {
+    number: 349,
+    bookNumber: 6,
+    pdfPage: 140,
+    printedPage: 141,
+    titleOm: "Dogoggora seeraa bu'uuraa (Fundamental error of law)",
+    titleAm: "\u1218\u1220\u1228\u1273\u12CA \u12E8\u1215\u130D \u1235\u1215\u1270\u1275",
+    titleEn: "Definition of Fundamental Error of Law",
+    summaryOm: "Heera/seera bu'uuraa/hiika dirqisiisaa cabsuu, seera haqame fayyadamuu, dambii waliigalaa Seera Yakkaa cabsuu, hiika dogoggoraa, aangoo malee murteessuu, ykn dhimmoota walfakkaatoo irratti.",
+    summaryAm: "\u1215\u1308 \u1218\u1295\u130D\u1225\u1275/\u12A0\u1235\u1308\u12F3\u1305 \u1275\u122D\u1309\u121D \u1218\u1323\u1235\u1363 \u12E8\u1270\u123B\u1228 \u1215\u130D \u1218\u1320\u1240\u121D\u1363 \u12E8\u1225\u120D\u1323\u1295 \u1308\u12F0\u1265 \u121B\u1208\u134D\u1293 \u12E8\u1270\u1233\u1233\u1270 \u1275\u122D\u1309\u121D \u12EB\u12AB\u1275\u1273\u120D\u1362",
+    summaryEn: "Lists six statutory categories constituting fundamental error of law justifying cassation review.",
+    keyRulesOm: ["Qabxiilee 349(1)-(6) dogoggora seeraa bu'uuraa ibsu."]
+  },
+  {
+    number: 350,
+    bookNumber: 6,
+    pdfPage: 140,
+    printedPage: 141,
+    titleOm: "Dhimmoota ijibbaatatti hin dhiyaanne",
+    titleAm: "\u1208\u1230\u1260\u122D \u12E8\u121B\u12ED\u1240\u122D\u1261 \u1309\u12F3\u12EE\u127D",
+    titleEn: "Matters Excluded from Cassation",
+    summaryOm: "Dogoggora seeraa bu'uuraa hin taane, dogoggora dhugaa (odeeffannoo), ykn nama sirna seeraa sirriin bilisa baafame irratti iyyannoon ijibbaataa hin fudhatamu.",
+    summaryAm: "\u1218\u1220\u1228\u1273\u12CA \u12EB\u120D\u1206\u1290 \u12E8\u1215\u130D \u1235\u1215\u1270\u1275\u1363 \u12E8\u134D\u122C \u1290\u1308\u122D \u1235\u1215\u1270\u1275\u1293 \u1260\u1215\u130D \u1260\u1290\u1343 \u12E8\u1270\u1208\u1240\u1240 \u1230\u12CD \u120B\u12ED \u1230\u1260\u122D \u12A0\u12ED\u1240\u122D\u1265\u121D\u1362",
+    summaryEn: "Excludes non-fundamental legal errors, factual errors, and acquittals reached via proper legal procedure.",
+    keyRulesOm: ["Dogoggora dhugaa fi dogoggora seeraa bu'uuraa hin taane irratti hin dhiyaatu."]
+  },
+  {
+    number: 351,
+    bookNumber: 6,
+    pdfPage: 141,
+    printedPage: 142,
+    titleOm: "Murtii/ajaja dhaabsisuu (Stay pending cassation)",
+    titleAm: "\u12E8\u1230\u1260\u122D \u12A5\u130D\u12F5 (\u12A5\u1235\u12A8 7 \u1240\u1295)",
+    titleEn: "Stay of Execution Pending Cassation",
+    summaryOm: "Pirezidaantiin Mana Murtii murtii kennee hanga guyyaa 7 qofaaf dhaabuu danda'a (351(2)); ykn ijibbaataatti yoo dhiyaate dhaddachi ajaja dhaabuu kennuu danda'a.",
+    summaryAm: "\u12E8\u134D\u122D\u12F5 \u1264\u1271 \u1355\u122C\u12DA\u12F3\u1295\u1275 \u12A5\u1235\u12A8 7 \u1240\u1295 \u121B\u1308\u12F5 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "President of the rendering Supreme Court may issue a stay order not exceeding 7 days (351(2)) pending cassation filing.",
+    keyRulesOm: ["351(2): Pirezidaantiin hanga guyyaa 7 qofa."]
+  },
+  {
+    number: 354,
+    bookNumber: 6,
+    pdfPage: 141,
+    printedPage: 142,
+    titleOm: "Murtii ijibbaataa kennuu",
+    titleAm: "\u12E8\u1230\u1260\u122D \u12CD\u1233\u1294 \u1218\u1235\u1320\u1275",
+    titleEn: "Cassation Judgment",
+    summaryOm: "Dhaddachi ijibbaataa murtii darbe haquu, mirkaneessuu, fooyyessuu, ykn irra deebi'amee akka ilaalamu deebisuu danda'a.",
+    summaryAm: "\u12E8\u1230\u1260\u122D \u127D\u120E\u1275 \u12CD\u1233\u1294\u12CD\u1295 \u1218\u123B\u122D\u1363 \u121B\u133D\u1293\u1275\u1363 \u121B\u123B\u123B\u120D \u12C8\u12ED\u121D \u1218\u1218\u1208\u1235 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Cassation Division may quash, confirm, vary, or remand the impugned final judgment.",
+    keyRulesOm: ["Haquu, mirkaneessuu, fooyyessuu, ykn irra deebiin akka ilaalamu deebisuu."]
+  },
+  {
+    number: 355,
+    printedArticleLabel: "354 (dup)",
+    bookNumber: 6,
+    pdfPage: 142,
+    printedPage: 143,
+    titleOm: "Bu'aa murtii ijibbaataa \u2014 [PDF: Keewata 354 (irra-deebii)]",
+    titleAm: "\u12E8\u1230\u1260\u122D \u12CD\u1233\u1294 \u12CD\u1324\u1275 (\u12A0\u1235\u1308\u12F3\u1305\u1290\u1275)",
+    titleEn: "Binding Effect of Cassation Interpretation (Printed as Dup. Art. 354)",
+    summaryOm: "Hiikni seeraa Dhaddacha Ijibbaataa Federaalaa hanga murtii ijibbaataa biroo ykn seeraan jijjiiramutti manneen murtii hundatti dirqisiisaadha; guyyaa murtiin maxxanfame irraa hojii irra oola.",
+    summaryAm: "\u12E8\u134C\u12F4\u122B\u120D \u1230\u1260\u122D \u1230\u121A \u127D\u120E\u1275 \u12E8\u1215\u130D \u1275\u122D\u1309\u121D \u1260\u1201\u1209\u121D \u134D\u122D\u12F5 \u1264\u1276\u127D \u12A0\u1235\u1308\u12F3\u1305 \u1290\u12CD\u1364 \u12A8\u1273\u1270\u1218\u1260\u1275 \u1240\u1295 \u1300\u121D\u122E \u1270\u1348\u133B\u121A \u12ED\u1206\u1293\u120D\u1362",
+    summaryEn: "Federal Supreme Court Cassation legal interpretations are binding on all lower courts unless changed by law or later cassation ruling, effective from publication date.",
+    keyRulesOm: ["Manneen murtii sadarkaa hundaa irratti dirqisiisaa dha."],
+    discrepancyNote: 'Printed as a SECOND "Keewata 354" on PDF p. 142 ([143]) instead of sequential Article 355. Sub-art (2) states "guyyaa murtiin maxxanfame irraa eegalee" \u2014 confirm against official text.'
+  },
+  {
+    number: 357,
+    bookNumber: 6,
+    pdfPage: 142,
+    printedPage: 143,
+    titleOm: "Iyyannoo murtii yakkaa irra deebi'anii ilaaluu (Review)",
+    titleAm: "\u12E8\u1218\u1328\u1228\u123B \u12E8\u12C8\u1295\u1300\u120D \u134D\u122D\u12F5 \u12F3\u130D\u121D \u1218\u1273\u12E8\u1275",
+    titleEn: "Reopening / Review of Final Criminal Judgment",
+    summaryOm: "Ragaa haaraa bilisa baasu, mirkaneessa saayinsawaa haaraa, yakka abbaa seeraa, nama biraa amanu, ykn ragaa sobaa mirkanaa'een murtii dhumaataa irra deebiin ilaaluuf iyyachuun ni danda'ama.",
+    summaryAm: "\u1260\u12A0\u12F2\u1235 \u121B\u1235\u1228\u1303\u1363 \u1233\u12ED\u1295\u1233\u12CA \u121D\u122D\u1218\u122B\u1363 \u12E8\u12F3\u129B \u1325\u134B\u1275 \u12C8\u12ED\u121D \u12E8\u1210\u1230\u1275 \u121B\u1235\u1228\u1303 \u12E8\u1218\u1328\u1228\u123B \u134D\u122D\u12F5 \u12F3\u130D\u121D \u12A5\u1295\u12F2\u1273\u12ED \u121B\u1218\u120D\u12A8\u1275 \u12ED\u127B\u120B\u120D\u1362",
+    summaryEn: "Permits reopening a final criminal conviction upon newly discovered exonerating evidence, scientific proof, judicial misconduct, confession of another, or proven false evidence.",
+    keyRulesOm: ["357(2)(a)-(e): sababoota shanan irra deebiin ilaaluu."]
+  },
+  {
+    number: 360,
+    bookNumber: 6,
+    pdfPage: 143,
+    printedPage: 144,
+    titleOm: "Kaffaltii miidhaa ykn beenyaa (State Compensation)",
+    titleAm: "\u12E8\u1218\u1295\u130D\u1225\u1275 \u12AB\u1223\u1293 \u12ED\u1245\u122D\u1273",
+    titleEn: "State Compensation and Apology",
+    summaryOm: "Murtiin irra deebi'amee yoo diigame/fooyya'e, miidhaa qabeenyaa fi hamileef mootummaan beenyaa madaalawaa kaffala fi dhiifama gaafata.",
+    summaryAm: "\u12CD\u1233\u1294\u12CD \u1260\u12F5\u130B\u121A \u1273\u12ED\u1276 \u1232\u123B\u122D/\u1232\u123B\u123B\u120D \u1218\u1295\u130D\u1225\u1275 \u12AB\u1223 \u12ED\u12A8\u134D\u120B\u120D\u1363 \u12ED\u1245\u122D\u1273\u121D \u12ED\u1320\u12ED\u1243\u120D\u1362",
+    summaryEn: "Mandates reasonable state compensation (material and moral) and official apology when a conviction is reversed/modified upon reopening.",
+    keyRulesOm: ["Beenyaa qabeenyaa fi hamilee + dhiifama mootummaa (360(3))."]
+  },
+  // === BOOK 7: Juveniles & Petty Offences (Arts. 361-383) ===
+  {
+    number: 363,
+    bookNumber: 7,
+    pdfPage: 145,
+    printedPage: 146,
+    titleOm: "Dargaggoota \u2014 Hojii irra oolmaa (Umurii 9-15 / 15-18)",
+    titleAm: "\u1273\u12F3\u130A \u12C8\u1323\u1276\u127D \u2014 \u12E8\u1270\u1348\u133B\u121A\u1290\u1275 \u12C8\u1230\u1295",
+    titleEn: "Juvenile Procedure Age Brackets",
+    summaryOm: "Dargaggoota umurii 9\u201315 irratti sirna addaa dirqamaan hojii irra oola; umurii 15\u201318 akka haalaatti sirna addaan ilaalamuu danda'a; waggaa 18 guute idileen ilaalamuu itti fufa.",
+    summaryAm: "9\u201315 \u12D3\u1218\u1275 \u1260\u120D\u12E9 \u1225\u1290 \u1225\u122D\u12D3\u1275\u1364 15\u201318 \u12D3\u1218\u1275 \u12A5\u1295\u12F0\u1201\u1294\u1273\u12CD \u1260\u120D\u12E9 \u1225\u1290 \u1225\u122D\u12D3\u1275 \u120A\u1273\u12ED \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Mandatory juvenile procedure for ages 9\u201315; discretionary for ages 15\u201318 not treated as full adults; ordinary procedure at 18+.",
+    keyRulesOm: ["9\u201315 dirqama sirna addaa; 15\u201318 akka haalaatti."]
+  },
+  {
+    number: 370,
+    bookNumber: 7,
+    pdfPage: 148,
+    printedPage: 149,
+    titleOm: "Ijaarsa himannaa dargaggootaa",
+    titleAm: "\u1260\u1273\u12F3\u130A\u12CE\u127D \u120B\u12ED \u12E8\u121A\u1240\u122D\u1265 \u12AD\u1235",
+    titleEn: "Framing Charges Against Juveniles",
+    summaryOm: "Yakka waggaa 10 fi isaa olii, umrii guutuu, ykn du'a adabsiisu qofaaf himannaan barreeffamaan dhiyaata; nama ga'eessa waliin hin makamu.",
+    summaryAm: "10 \u12D3\u1218\u1275\u1293 \u12A8\u12DA\u12EB \u1260\u120B\u12ED/\u12A5\u12F5\u121C \u120D\u12AD/\u121E\u1275 \u1208\u121A\u12EB\u1235\u1240\u1321 \u1265\u127B \u1260\u133D\u1211\u134D \u12AD\u1235 \u12ED\u1240\u122D\u1263\u120D\u1364 \u12A8\u12A0\u12CB\u1242\u12CE\u127D \u130B\u122D \u12A0\u12ED\u1323\u1218\u122D\u121D\u1362",
+    summaryEn: "Formal written charge only for offences carrying \u226510 years, life, or death; strictly separated from adult defendants.",
+    keyRulesOm: ["Himannaan dargaggeessaa nama ga'eessa waliin walitti hin makamu (370(2))."]
+  },
+  {
+    number: 376,
+    bookNumber: 7,
+    pdfPage: 151,
+    printedPage: 152,
+    titleOm: "Qajeelfama dambii cabsuu (Petty Offences)",
+    titleAm: "\u12E8\u12F0\u1295\u1265 \u1218\u1270\u120B\u1208\u134D \u1225\u1290 \u1225\u122D\u12D3\u1275",
+    titleEn: "Petty Offences / Contraventions Procedure",
+    summaryOm: "Dhimmi dambii cabsuu (seera/duudhaa) sirna salphaa kutaa kanaan gaggeeffama; himatamaan osoo hin dhiyaatin barreeffamaan amanuu danda'a (379).",
+    summaryAm: "\u12E8\u12F0\u1295\u1265 \u1218\u1270\u120B\u1208\u134D \u1309\u12F3\u12EE\u127D \u1260\u1240\u120B\u120D \u1225\u1290 \u1225\u122D\u12D3\u1275 \u12ED\u1273\u12EB\u1209\u1362",
+    summaryEn: "Summary procedure governing contraventions/petty offences, including written guilty pleas without court attendance (Art. 379).",
+    keyRulesOm: ["Sirna salphaa; dambii cabsuun addatti yoo seera addaan hin ibsamin."]
+  },
+  // === BOOK 8: International Cooperation & Extradition (Arts. 384-427) ===
+  {
+    number: 384,
+    bookNumber: 8,
+    pdfPage: 154,
+    printedPage: 155,
+    titleOm: "Tumsa idil-addunyaa \u2014 Kaayyoo",
+    titleAm: "\u12D3\u1208\u121D \u12A0\u1240\u134D \u1275\u1265\u1265\u122D \u2014 \u12D3\u120B\u121B",
+    titleEn: "International Cooperation Purpose",
+    summaryOm: `Waliigaltee fi walii galtee walii kennuu (mutual assistance) irratti hundaa'uun qorannoo, himannaa fi murtii yakkaa irratti tumsa idil-addunyaa gaggeessuuf; "mana murtii" jedhu Mana Murtii Ol'aanaa Federaalaa ti.`,
+    summaryAm: '\u1260\u12C8\u1295\u1300\u120D \u1309\u12F3\u12ED \u12D3\u1208\u121D \u12A0\u1240\u134D \u1275\u1265\u1265\u122D\u1295 \u1208\u121B\u1218\u127B\u1278\u1275\u1364 "\u134D\u122D\u12F5 \u1264\u1275" \u121B\u1208\u1275 \u12E8\u134C\u12F4\u122B\u120D \u12A8\u134D\u1270\u129B \u134D\u122D\u12F5 \u1264\u1275 \u1290\u12CD\u1362',
+    summaryEn: 'Governs mutual legal assistance under treaties or reciprocity; designated "court" for Book 8 Chapter 1 is Federal High Court.',
+    keyRulesOm: [`384(3): "manni murtii" = Mana Murtii Ol'aanaa Federaalaa.`]
+  },
+  {
+    number: 386,
+    bookNumber: 8,
+    pdfPage: 155,
+    printedPage: 156,
+    titleOm: "Haala tumsaan hin hayyamamne",
+    titleAm: "\u1275\u1265\u1265\u122D \u12E8\u121B\u12ED\u1348\u1240\u12F5\u1263\u1278\u12CD \u1201\u1294\u1273\u12CE\u127D",
+    titleEn: "Grounds for Refusing Cooperation",
+    summaryOm: "Sarbama mirga namoomaa/reebichaa, loogii sanyii/amantii/siyaasaa, yakka waraanaa qofa, double jeopardy/yeroon darbuu, ykn birmadummaa fi nageenya biyyaa kan miidhu yoo ta'e tumsi hin kennamu.",
+    summaryAm: "\u1230\u1265\u12A0\u12CA \u1218\u1265\u1275 \u1325\u1230\u1275\u1363 \u12A0\u12F5\u120D\u12A6\u1363 \u12E8\u1326\u122D \u1215\u130D \u12C8\u1295\u1300\u120D \u1265\u127B\u1363 \u12F5\u130B\u121A \u12AD\u1235/\u12ED\u122D\u130B \u12C8\u12ED\u121D \u12E8\u1200\u1308\u122D \u1209\u12D3\u120B\u12CA\u1290\u1275 \u1235\u130B\u1275 \u12AB\u1208 \u1275\u1265\u1265\u122D \u12ED\u12A8\u1208\u12A8\u120B\u120D\u1362",
+    summaryEn: "Refusal grounds include risk of torture/rights violation, discrimination, purely military offences, ne bis in idem/limitation, or sovereignty/security harm.",
+    keyRulesOm: ["386(1)(a)-(e): sababoota tumsa dhorkuuf gahan."]
+  },
+  {
+    number: 409,
+    bookNumber: 8,
+    pdfPage: 166,
+    printedPage: 167,
+    titleOm: "Haalota dabarsanii kennuun itti hin hayyamamne",
+    titleAm: "\u1270\u120B\u120D\u134E \u1218\u1235\u1320\u1275 \u12E8\u121B\u12ED\u1348\u1240\u12F5\u1263\u1278\u12CD \u1201\u1294\u1273\u12CE\u127D",
+    titleEn: "Bars to Extradition (Ethiopian Nationals Barred)",
+    summaryOm: "Lammii Itoophiyaa (409(1)), murtii dhumaataa/adabbii xumurame, dhiifama/araara/darbiinsa yeroo (Heera 28(1) kabajamee), ykn yakka aangoo Itoophiyaa jala jiru irratti dabarsanii kennuun dhorkaadha.",
+    summaryAm: "\u12E8\u12A2\u1275\u12EE\u1335\u12EB \u12DC\u130B \u1270\u120B\u120D\u134E \u12A0\u12ED\u1230\u1325\u121D (409(1))\u1364 \u12E8\u1218\u1328\u1228\u123B \u12CD\u1233\u1294\u1363 \u12ED\u1245\u122D\u1273/\u12ED\u122D\u130B \u12C8\u12ED\u121D \u12E8\u12A2\u1275\u12EE\u1335\u12EB \u1225\u120D\u1323\u1295 \u12AB\u1208\u121D \u12ED\u12A8\u1208\u12A8\u120B\u120D\u1362",
+    summaryEn: "Strictly prohibits extraditing Ethiopian nationals (409(1)); also bars extradition for double jeopardy, pardon/amnesty/limitation (respecting Const. Art. 28(1)), or pending Ethiopian jurisdiction.",
+    keyRulesOm: ["409(1): Lammii Itoophiyaa dabarsanii kennuun dhorkaadha."]
+  },
+  {
+    number: 412,
+    bookNumber: 8,
+    pdfPage: 168,
+    printedPage: 169,
+    titleOm: "Hidhaa yeroo murtahaa / gabaabaa (Guyyaa 28)",
+    titleAm: "\u130A\u12DC\u12EB\u12CA \u12A5\u1235\u122B\u1275 (28 \u1240\u1295)",
+    titleEn: "Provisional Arrest Pending Extradition (28 Days)",
+    summaryOm: "Gaaffiin dabarsanii kennuu guyyaa 28 keessatti yoo hin dhiyaatin, namni qabame ni hiikama; garuu irra deebiin qabamuu hin dhorku (412(4)).",
+    summaryAm: "\u12E8\u1270\u120B\u120D\u134E \u1218\u1235\u1320\u1275 \u1325\u12EB\u1244 \u126028 \u1240\u1295 \u12AB\u120D\u1240\u1228\u1260 \u1270\u12EB\u12E5\u12CD \u12ED\u1208\u1240\u1243\u120D\u1362",
+    summaryEn: "Detainee must be released if formal extradition request does not arrive within 28 days of provisional arrest (412(4)).",
+    keyRulesOm: ["412(4): Guyyaa 28 keessatti gaaffiin yoo hin dhiyaanne ni hiikama."]
+  },
+  {
+    number: 413,
+    bookNumber: 8,
+    pdfPage: 168,
+    printedPage: 169,
+    titleOm: "Gaaffii dabarsanii kennuu mana murtiitti dhiyeessuu (Guyyaa hojii 5)",
+    titleAm: "\u12E8\u1270\u120B\u120D\u134E \u1218\u1235\u1320\u1275 \u1325\u12EB\u1244\u1295 \u134D\u122D\u12F5 \u1264\u1275 \u121B\u1245\u1228\u1265",
+    titleEn: "Court Filing of Extradition Request (5 Working Days)",
+    summaryOm: "Abbaan Alangaa Waliigalaa gaaffii erga qoratee fudhateen booda guyyaa hojii 5 keessatti mana murtiitti dhiyeessuu qaba.",
+    summaryAm: "\u1320\u1245\u120B\u12ED \u12D3\u1243\u1264 \u1215\u130D \u1325\u12EB\u1244\u12CD\u1295 \u12A8\u1270\u1240\u1260\u1208 \u12605 \u12E8\u1225\u122B \u1240\u1295 \u12CD\u1235\u1325 \u1208\u134D\u122D\u12F5 \u1264\u1275 \u12EB\u1240\u122D\u1263\u120D\u1362",
+    summaryEn: "Attorney General must file accepted extradition request with the competent court within 5 working days (413(1)).",
+    keyRulesOm: ["Guyyaa hojii 5 keessatti mana murtiitti dhiyaata."]
+  },
+  {
+    number: 415,
+    bookNumber: 8,
+    pdfPage: 169,
+    printedPage: 170,
+    titleOm: "Nama barbaadamu mana murtiitti dhiyeessuu (Sa'aatii 48 / Guyyaa 15)",
+    titleAm: "\u1270\u1348\u120B\u130A\u12CD\u1295 \u134D\u122D\u12F5 \u1264\u1275 \u121B\u1245\u1228\u1265",
+    titleEn: "Production and Decision Timeline in Extradition",
+    summaryOm: "Namni qabame sa'aatii 48 keessatti mana murtiitti dhiyaata; yoo hin amanne guyyaa 15 keessatti dhaga'amee murtaa'a (415(2)(a)).",
+    summaryAm: "\u12E8\u1270\u12EB\u12D8\u12CD \u1230\u12CD \u126048 \u1230\u12D3\u1275 \u134D\u122D\u12F5 \u1264\u1275 \u1240\u122D\u1266 \u12AB\u120D\u1270\u1235\u121B\u121B \u126015 \u1240\u1295 \u12CD\u1235\u1325 \u12ED\u12C8\u1230\u1293\u120D\u1362",
+    summaryEn: "48-hour court production and 15-day decision deadline if extradition is contested.",
+    keyRulesOm: ["Sa'aatii 48 keessatti dhiyeessuu; yoo morme guyyaa 15 keessatti murtii."],
+    discrepancyNote: 'PDF p. 169 ([170]) cites "keewata 118" (property freeze) instead of provisional arrest Art. 412.'
+  },
+  {
+    number: 426,
+    bookNumber: 8,
+    pdfPage: 173,
+    printedPage: 174,
+    titleOm: "Nama barbaadamaa karaa giddugaleessaa (transit) keessa jiru hidhuu",
+    titleAm: "\u1260\u1275\u122B\u1295\u12DA\u1275 \u120B\u12ED \u12EB\u1208\u1295 \u1230\u12CD \u121B\u1246\u12E8\u1275 (48 \u1230\u12D3\u1275)",
+    titleEn: "Transit Detention (48 Hours)",
+    summaryOm: "Hanga geejjibni xumuramutti ykn sa'aatii 48 hin caalleef to'annoo Poolisii Federaalaa jala turuu danda'a; sa'aatii 48 ol yoo barbaachise mana murtiitti beeksifama.",
+    summaryAm: "\u1260\u1275\u122B\u1295\u12DA\u1275 \u12C8\u1245\u1275 \u12A5\u1235\u12A8 48 \u1230\u12D3\u1275 \u121B\u1246\u12E8\u1275 \u12ED\u127B\u120B\u120D\u1364 \u12A8\u12DA\u12EB \u1260\u120B\u12ED \u1208\u134D\u122D\u12F5 \u1264\u1275 \u121B\u1233\u12C8\u1245 \u12A0\u1208\u1260\u1275\u1362",
+    summaryEn: "Transit detention limited to 48 hours without court notification.",
+    keyRulesOm: ["Sa'aatii 48 ol yoo ta'e mana murtiitti beeksisuun dirqama."]
+  },
+  // === BOOK 9: Miscellaneous (Arts. 428-434) ===
+  {
+    number: 428,
+    bookNumber: 9,
+    pdfPage: 174,
+    printedPage: 175,
+    titleOm: "Baasii himannaa abbaa alangaa",
+    titleAm: "\u12E8\u12D3\u1243\u1264 \u1215\u130D \u12AD\u1235 \u12C8\u132A",
+    titleEn: "Prosecution Costs and Fees",
+    summaryOm: "Baasii himannaa, ol-iyyannoo fi ijibbaataa abbaa alangaa mootummaan kaffala; sababa waliigalteen/falmiin uumameen garuu namni itti murtaa'e baasii addaa akka kaffalu ajajamuu danda'a.",
+    summaryAm: "\u12E8\u12D3\u1243\u1264 \u1215\u130D \u12E8\u12AD\u1235\u1363 \u12ED\u130D\u1263\u129D\u1293 \u1230\u1260\u122D \u12C8\u132A \u1260\u1218\u1295\u130D\u1225\u1275 \u12ED\u1238\u1348\u1293\u120D\u1362",
+    summaryEn: "State bears ordinary prosecution, appeal, and cassation costs, subject to discretionary extraordinary-cost recovery against convicted persons.",
+    keyRulesOm: ["Mootummaan baasii idilee ni kaffala."]
+  },
+  {
+    number: 432,
+    bookNumber: 9,
+    pdfPage: 175,
+    printedPage: 176,
+    titleOm: "Aangoo dambii baasuu",
+    titleAm: "\u12F0\u1295\u1265 \u12E8\u121B\u12CD\u1323\u1275 \u1225\u120D\u1323\u1295",
+    titleEn: "Power to Issue Regulations",
+    summaryOm: "Manni Maree Ministirootaa ykn Manni Maree Bulchiinsa Naannoo dhimma mala filannoo, boordii adabbii, baasii ragaa fi dhaabbata abukaattoo ittisaa irratti dambii baasuu danda'a.",
+    summaryAm: "\u12E8\u121A\u1292\u1235\u1275\u122E\u127D \u121D\u12AD\u122D \u1264\u1275 \u12C8\u12ED\u121D \u12E8\u12AD\u120D\u120D \u1218\u1235\u1270\u12F3\u12F5\u122D \u121D\u12AD\u122D \u1264\u1275 \u12F0\u1295\u1265 \u120A\u12EB\u12C8\u1323 \u12ED\u127D\u120B\u120D\u1362",
+    summaryEn: "Authorizes Council of Ministers or Regional Council to enact implementing regulations.",
+    keyRulesOm: ["Mala filannoo, boordii adabbii, baasii ragaa fi dhaabbata abukaattoo ittisaa."]
+  },
+  {
+    number: 433,
+    bookNumber: 9,
+    pdfPage: 176,
+    printedPage: 177,
+    titleOm: "Aangoo qajeelfama baasuu",
+    titleAm: "\u1218\u1218\u122A\u12EB \u12E8\u121B\u12CD\u1323\u1275 \u1225\u120D\u1323\u1295",
+    titleEn: "Power to Issue Directives (Contains Blank Clauses in Source PDF)",
+    summaryOm: "Manni Murtii Ol'aanaa Federaalaa, Abbaan Alangaa Waliigalaa, fi Komishiniin Poolisii Federaalaa qajeelfama ni baasu. HUBACHIISA: Qabxiileen 1(c), 2(a), 2(e), fi 2(f) madda PDF keessatti duwwaa (____) dha \u2014 tilmaamaan hin guutamne.",
+    summaryAm: "\u12E8\u134C\u12F4\u122B\u120D \u1320\u1245\u120B\u12ED \u134D\u122D\u12F5 \u1264\u1275\u1363 \u1320\u1245\u120B\u12ED \u12D3\u1243\u1264 \u1215\u130D\u1293 \u1356\u120A\u1235 \u1218\u1218\u122A\u12EB \u12EB\u12C8\u1323\u1209\u1362 \u121B\u1233\u1230\u1262\u12EB\u1361 1(c)\u1363 2(a)\u1363 2(e) \u12A5\u1293 2(f) \u1260PDF \u12CD\u1235\u1325 \u1263\u12F6 \u1293\u1278\u12CD\u1362",
+    summaryEn: "Empowers Federal Supreme Court, Attorney General, and Federal Police Commission to issue directives. IMPORTANT: sub-clauses 1(c), 2(a), 2(e), and 2(f) are BLANK (____) in the source PDF and are NOT fabricated.",
+    keyRulesOm: [
+      "1(c) [DUWWAA / BLANK IN SOURCE PDF]",
+      "2(a) [DUWWAA / BLANK IN SOURCE PDF]",
+      "2(e) [DUWWAA / BLANK IN SOURCE PDF]",
+      "2(f) [DUWWAA / BLANK IN SOURCE PDF]"
+    ],
+    discrepancyNote: 'Four sub-clauses (1(c), 2(a), 2(e), 2(f)) are blank in PDF p. 176 ([177]); 1(d) prints "(civil court proceedings)" inside a criminal directive provision.'
+  },
+  {
+    number: 434,
+    bookNumber: 9,
+    pdfPage: 177,
+    printedPage: 178,
+    titleOm: "Seera fooyyessuu",
+    titleAm: "\u1215\u1309\u1295 \u12E8\u121B\u123B\u123B\u120D \u1225\u1290 \u1225\u122D\u12D3\u1275",
+    titleEn: "Amendment Procedure",
+    summaryOm: "Yaadni fooyya'iinsaa qaamolee haqaa waliin mari'atamee, karaa Abbaa Alangaa Waliigalaa Federaalaatiin Koree Ministirootaatti mirkanaa'ee Mana Maree Bakka Bu'oota Uummataatiif dhiyaata.",
+    summaryAm: "\u12E8\u121B\u123B\u123B\u12EB \u1200\u1233\u1265 \u1260\u134D\u1275\u1215 \u12A0\u12AB\u120B\u1275 \u121D\u12AD\u12AD\u122D\u1363 \u1260\u1320\u1245\u120B\u12ED \u12D3\u1243\u1264 \u1215\u130D\u1293 \u1260\u121A\u1292\u1235\u1275\u122E\u127D \u121D\u12AD\u122D \u1264\u1275 \u1338\u12F5\u1246 \u1208\u1215\u12DD\u1265 \u1270\u12C8\u12AB\u12EE\u127D \u121D\u12AD\u122D \u1264\u1275 \u12ED\u1240\u122D\u1263\u120D\u1362",
+    summaryEn: "Amendments proceed through justice-sector consultation, Federal Attorney General submission, Council of Ministers approval, and House of Peoples' Representatives enactment.",
+    keyRulesOm: ["Marii qaamolee haqaa -> Abbaa Alangaa -> Koree Ministirootaa -> HPR."]
+  }
+];
+
 // src/shared/federalReferenceDatabase.ts
 var FEDERAL_REFERENCE_INSTRUMENTS = [
   // 1. FDRE CONSTITUTION (1995 / 1987 E.C.)
@@ -1940,9 +3304,9 @@ var FEDERAL_REFERENCE_INSTRUMENTS = [
       en: "Criminal Procedure Code of Ethiopia (Proclamation No. 185/1961)"
     },
     summary: {
-      om: "Qorannoo poolisii, beellama qorannoo (Art. 59), mirga wabii fi haala itti dhorkamu (Art. 63 & 67), himannaa abbaa alangaa, dhaddachaa fi ol-iyyannoo yakkaa bulcha.",
-      am: "\u12E8\u1356\u120A\u1235 \u121D\u122D\u1218\u122B\u1363 \u12E8\u121D\u122D\u1218\u122B \u130A\u12DC \u1240\u1320\u122E\u1363 \u12E8\u12CB\u1235\u1275\u1293 \u1218\u1265\u1275\u1293 \u1218\u12A8\u120D\u12A8\u12EB \u121D\u12AD\u1295\u12EB\u1276\u127D (\u12A0\u1295\u1240\u133D 63 \u12A5\u1293 67)\u1363 \u12E8\u12AD\u1235 \u12A0\u1240\u122B\u1228\u1265\u1293 \u12E8\u12ED\u130D\u1263\u129D \u1225\u1290-\u1225\u122D\u12D3\u1275\u1295 \u12ED\u1308\u12DB\u120D\u1362",
-      en: "Governs police investigation, remand (Art. 59), bail eligibility and refusal grounds (Arts. 63 & 67), criminal charges, trial, and appeals."
+      om: "Qorannoo poolisii, beellama qorannoo (Art. 59), mirga wabii fi haala itti dhorkamu (Art. 63 & 67), himannaa abbaa alangaa, dhaddachaa fi ol-iyyannoo yakkaa bulcha. [Hubachiisa: Seera Adeemsa Yakkaa 185/1961 (CPC) kun Labsii haaraa 1410/2018 A.L.I. irraa adda; Tumaan Ce'umsaa fi Seensaa 2(1) Labsii 1410/2018 guyyaa labsichi hojii irra oolu (Gaazeexaa Nagaariitii Federaalaa irratti maxxanfamee guyyaa 180 booda) Seera Adeemsa Yakkaa 1/1954 A.L.I. (1961 A.L.A.) ni haqa; qabiyyeen JLSRI Bitootessa 2009 barruu barnootaa sadarkaa lammaffaa qofa malee seera dirqisiisaa miti.]",
+      am: "\u12E8\u1356\u120A\u1235 \u121D\u122D\u1218\u122B\u1363 \u12E8\u121D\u122D\u1218\u122B \u130A\u12DC \u1240\u1320\u122E\u1363 \u12E8\u12CB\u1235\u1275\u1293 \u1218\u1265\u1275\u1293 \u1218\u12A8\u120D\u12A8\u12EB \u121D\u12AD\u1295\u12EB\u1276\u127D (\u12A0\u1295\u1240\u133D 63 \u12A5\u1293 67)\u1363 \u12E8\u12AD\u1235 \u12A0\u1240\u122B\u1228\u1265\u1293 \u12E8\u12ED\u130D\u1263\u129D \u1225\u1290-\u1225\u122D\u12D3\u1275\u1295 \u12ED\u1308\u12DB\u120D\u1362 [\u121B\u1235\u1273\u12C8\u123B\u1361 \u12E81961 \u1225\u1290-\u1225\u122D\u12D3\u1275 \u1215\u130D (\u12A0\u12CB\u1305 185/1961) \u12A8\u12A0\u12F2\u1231 \u12A0\u12CB\u1305 1410/2018 \u12D3.\u121D. \u12E8\u1270\u1208\u12E8 \u1290\u12CD\u1364 \u12E8\u12A0\u12CB\u1305 1410/2018 \u1218\u130D\u1262\u12EB \u12F5\u1295\u130B\u130C 2(1) \u12A0\u12CB\u1301 \u1260\u1225\u122B \u120B\u12ED \u12A8\u121A\u12CD\u120D\u1260\u1275 \u1240\u1295 (\u1260\u134C\u12F4\u122B\u120D \u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12A8\u1273\u1270\u1218 \u12A8180 \u1240\u1293\u1275 \u1260\u128B\u120B) \u1300\u121D\u122E \u12E81954 \u12D3.\u121D. \u1225\u1290-\u1225\u122D\u12D3\u1275 \u1215\u130D\u1295 \u12ED\u123D\u122B\u120D\u1364 \u12E8JLSRI 2009 \u121B\u1274\u122A\u12EB\u120D \u12A0\u1235\u1308\u12F3\u1305 \u1215\u130D \u1233\u12ED\u1206\u1295 \u12E8\u1275\u121D\u1205\u122D\u1275 \u121B\u1323\u1240\u123B \u1290\u12CD\u1362]",
+      en: "Governs police investigation, remand (Art. 59), bail eligibility and refusal grounds (Arts. 63 & 67), criminal charges, trial, and appeals. [Provenance note: 1961 CPC (Proc. No. 185/1961) is strictly distinct from Proclamation No. 1410/2018 E.C., whose Introductory Provision 2(1) repeals the 1954 E.C. (1961 G.C.) CPC upon its effective date (180 days after Federal Negarit Gazeta publication); the March 2009 JLSRI Teaching Material is secondary academic commentary, not binding law.]"
     },
     keywords: ["sdfy", "criminal procedure", "bail", "wabii", "\u12CB\u1235\u1275\u1293", "remand", "beellama qorannoo", "185/1961", "63", "67", "59"],
     verifiedArticles: [
@@ -1983,10 +3347,10 @@ var FEDERAL_REFERENCE_INSTRUMENTS = [
     id: "fed_proc_1410_2018",
     instrumentType: "proclamation",
     jurisdiction: "federal",
-    canonicalNumber: "1410/2025",
+    canonicalNumber: "1410/2026",
     numberEC: "1410/2018",
-    aliases: ["1410/2018", "1410/2025", "1410", "Labsii 1410/2018", "\u12A0\u12CB\u1305 1410/2018"],
-    yearGC: 2025,
+    aliases: ["1410/2018", "1410/2026", "1410/2025", "1410", "Labsii 1410/2018", "\u12A0\u12CB\u1305 1410/2018"],
+    yearGC: 2026,
     yearEC: 2018,
     domain: "criminal_procedure",
     status: "active",
@@ -1995,19 +3359,56 @@ var FEDERAL_REFERENCE_INSTRUMENTS = [
       am: "\u12E8\u12A2\u134C\u12F4\u122A \u12E8\u1215\u12DD\u1265 \u1270\u12C8\u12AB\u12EE\u127D \u121D\u12AD\u122D \u1264\u1275",
       en: "FDRE House of Peoples' Representatives"
     },
-    officialSource: "Federal Negarit Gazeta Proclamation No. 1410/2018 E.C.",
+    officialSource: "Amharic extracted text of Proclamation No. 1410/2018 E.C. (452 file pp., signed Sene 17, 2018 E.C. / June 24, 2026 G.C.; legacy font-encoded text extraction \u2014 official Federal Negarit Gazeta volume/issue and 180-day effective date require verification) cross-referenced with unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., no Schedule).",
     title: {
       om: "Labsii Seera Adeemsa Falmii Yakkaa fi Ragaa FDRE Lakk. 1410/2018",
       am: "\u12E8\u12A2\u134C\u12F4\u122A \u12E8\u12C8\u1295\u1300\u120D \u1225\u1290-\u1225\u122D\u12D3\u1275\u1293 \u12E8\u121B\u1235\u1228\u1303 \u1215\u130D \u12A0\u12CB\u1305 \u1241\u1325\u122D 1410/2018",
       en: "FDRE Criminal Procedure and Evidence Code Proclamation No. 1410/2018 (E.C.)"
     },
     summary: {
-      om: "Seera adeemsa falmii yakkaa fi ragaa haarawaa: mirga wabii, ragaa dijitaalaa, qorannoo teeknooloojii, araara yakkaa fi eegumsa ragaalee mirkaneessa.",
-      am: "\u12A0\u12F2\u1231 \u12E8\u12C8\u1295\u1300\u120D \u1225\u1290-\u1225\u122D\u12D3\u1275\u1293 \u12E8\u121B\u1235\u1228\u1303 \u12A0\u12CB\u1305\u1366 \u12E8\u12CB\u1235\u1275\u1293\u1363 \u12E8\u12F2\u1302\u1273\u120D \u121B\u1235\u1228\u1303\u1363 \u12E8\u121D\u1235\u12AD\u122D \u1325\u1260\u1243\u1293 \u12E8\u12F5\u122D\u12F5\u122D (Plea Bargaining) \u1225\u122D\u12D3\u1276\u127D\u1295 \u12EB\u12AB\u1270\u1270\u1362",
-      en: "Modernized Ethiopian Criminal Procedure and Evidence Code regulating digital evidence, witness protection, bail standards, and plea bargaining."
+      om: "Barruu Amaariffaa (452 fuula faayilii, Kitaabota 10, Keewwata 1\u2013424 fi Gabatee Aangoo Mana Murtii fuula 339\u2013421) kan Waxabajjii 24, 2026 / Waxabajjii 17, 2018 A.L.I. mallattaa'e fi hiika Afaan Oromoo hin mirkanoofne (MMWO, Eebla 2018 A.L.I., Kitaabota 9, Keewwata 1\u2013434, gabatee malee) waliin walitti madaalame. Dhimma seeraa gurguddoo: wabii fi eegumsa maatii, karaalee filannoo fi marii balleessaa, seera ragaa fi ragaa elektirooniksii, ol-iyyannoo (guyyaa 60), ijibbaata (guyyaa 90), dargaggoota, tumsa idil-addunyaa fi dabarsanii kennuu. [Akeekkachiisa: Tumaan hojii irra oolmaa Nagaarit Gaazexaa Federaalaa irratti erga maxxanfamee guyyaa 180 jedha; barruun Amaariffaa kun qubee durii irraa kan baafame waan ta'eef maxxansa Nagaarit Gaazexaa isa sirriin mirkaneessi.]",
+      am: "\u12A8\u12A0\u121B\u122D\u129B \u12E8\u12C8\u1323 \u133D\u1211\u134D (452 \u12E8\u134B\u12ED\u120D \u1308\u133E\u127D\u1363 10 \u1218\u133B\u1215\u134D\u1275\u1363 \u12A0\u1295\u1240\u133D 1\u2013424 \u12A5\u1293 \u12E8\u134D\u122D\u12F5 \u1264\u1275 \u1225\u120D\u1323\u1295 \u1220\u1295\u1320\u1228\u12E5 \u1308\u133D 339\u2013421\u1363 \u1230\u1294 17 \u1240\u1295 2018 \u12D3.\u121D. / \u1301\u1295 24\u1363 2026 \u12E8\u1270\u1348\u1228\u1218) \u12A5\u1293 \u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A0\u134B\u1295 \u12A6\u122E\u121E \u1275\u122D\u1309\u121D (MMWO 2018 \u12D3.\u121D.\u1363 9 \u1218\u133B\u1215\u134D\u1275\u1363 \u12A0\u1295\u1240\u133D 1\u2013434\u1363 \u1220\u1295\u1320\u1228\u12E5 \u12E8\u120C\u1208\u12CD) \u130B\u122D \u1270\u1218\u1233\u12AD\u122F\u120D\u1362 \u12CB\u1235\u1275\u1293\u1363 \u12A0\u121B\u122B\u132D \u1218\u134D\u1275\u1214\u12CE\u127D\u1293 \u12F5\u122D\u12F5\u122D\u1363 \u12E8\u121B\u1235\u1228\u1303 \u1215\u130D\u1293 \u12E8\u12A4\u120C\u12AD\u1275\u122E\u1292\u12AD\u1235 \u121B\u1235\u1228\u1303\u1363 \u12ED\u130D\u1263\u129D (60 \u1240\u1293\u1275)\u1363 \u1230\u1260\u122D (90 \u1240\u1293\u1275)\u1363 \u12C8\u1323\u1276\u127D\u1293 \u12D3\u1208\u121D \u12A0\u1240\u134D \u1275\u1265\u1265\u122D\u1295 \u12EB\u12AB\u1275\u1273\u120D\u1362 [\u121B\u1235\u1320\u1295\u1240\u1242\u12EB\u1361 \u1260\u134C\u12F4\u122B\u120D \u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12A8\u1273\u1270\u1218 \u12A8180 \u1240\u1293\u1275 \u1260\u128B\u120B \u12E8\u121A\u1338\u1293 \u1232\u1206\u1295\u1363 \u12E8\u12A0\u121B\u122D\u129B\u12CD \u133D\u1211\u134D \u12A8\u12F5\u122E \u134E\u1295\u1275 \u12E8\u1270\u12C8\u1230\u12F0 \u1235\u1208\u1206\u1290 \u12A8\u12A6\u134A\u1234\u120B\u12CA \u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12EB\u1228\u130B\u130D\u1321\u1362]",
+      en: "Reconciles the extracted Amharic text of Proclamation No. 1410/2018 E.C. (452 file pp., 4 introductory/transitional provisions, 10 Books, Arts. 1\u2013424, plus Court Criminal Jurisdiction Schedule printed pp. 339\u2013421; signed Sene 17, 2018 E.C. / June 24, 2026 G.C.) with the unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., 9 Books, Arts. 1\u2013434, no Schedule). Covers bail and family protection, alternative resolutions and plea bargaining, evidence and electronic evidence, appeal (60 days), cassation (90 days), juveniles, international cooperation, and extradition. [Caution: Effective clause specifies 180 days after publication in the Federal Negarit Gazeta; the Amharic text is a legacy font-encoded extraction and indexed article summaries derive from the unofficial Afaan Oromoo translation \u2014 verify against the official published Negarit Gazeta.]"
     },
-    keywords: ["1410/2018", "criminal procedure", "evidence", "digital evidence", "plea bargaining", "ragaa"],
-    verifiedArticles: []
+    keywords: [
+      "1410/2018",
+      "1410/2026",
+      "1410/2025",
+      "amharic",
+      "sdfy",
+      "seera ragaa",
+      "criminal procedure",
+      "evidence",
+      "electronic evidence",
+      "digital evidence",
+      "exclusionary rule",
+      "plea bargaining",
+      "ragaa",
+      "appeal",
+      "cassation",
+      "juvenile",
+      "extradition",
+      "schedule"
+    ],
+    verifiedArticles: SDFY_1410_ARTICLES_DATABASE.map((entry) => ({
+      articleNumber: entry.printedArticleLabel ? `${entry.number} (PDF: ${entry.printedArticleLabel})` : String(entry.number),
+      label: {
+        om: `Keewwata ${entry.number}`,
+        am: `\u12A0\u1295\u1240\u133D ${entry.number}`,
+        en: `Article ${entry.number}`
+      },
+      title: {
+        om: entry.titleOm,
+        am: entry.titleAm,
+        en: entry.titleEn
+      },
+      ruleSummary: {
+        om: `${entry.summaryOm}${entry.discrepancyNote ? ` [Hubachiisa PDF: ${entry.discrepancyNote}]` : ""} [Hiika Afaan Oromoo hin mirkanoofne \u2014 MMWO, ${SDFY_1410_METADATA.translationDate}]`,
+        am: `${entry.summaryAm}${entry.discrepancyNote ? ` [\u12E8PDF \u121B\u1235\u1273\u12C8\u123B: ${entry.discrepancyNote}]` : ""} [\u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A0\u134B\u1295 \u12A6\u122E\u121E \u1275\u122D\u1309\u121D \u2014 MMWO 2018]`,
+        en: `${entry.summaryEn}${entry.discrepancyNote ? ` [PDF note: ${entry.discrepancyNote}]` : ""} [Unofficial Afaan Oromoo translation summary \u2014 MMWO, ${SDFY_1410_METADATA.translationDate}; verify against official Negarit Gazeta]`
+      },
+      keyElements: entry.keyRulesOm
+    }))
   },
   // 7. REVISED FAMILY CODE (PROC. 213/2000 / 213/1992 E.C.)
   {
@@ -3868,33 +5269,33 @@ var OROMIA_AND_FEDERAL_LEGISLATION_DB = [
     yearGC: 2026,
     category: "criminal",
     summary: {
-      om: "Seerri haaraan deemsa falmii yakkaa fi sirna ragaa Nagaarit Gazeta irratti bahe.",
-      am: "\u1260\u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12E8\u1273\u1270\u1218\u12CD \u12A0\u12F2\u1231 \u12E8\u12C8\u1295\u1300\u1208\u129B \u1218\u1245\u132B \u1225\u1290-\u1225\u122D\u12D3\u1275\u1293 \u121B\u1235\u1228\u1303 \u1215\u130D\u1362",
-      en: "New criminal procedure and evidence legislation published in Nagarit Gazeta."
+      om: "Labsii Seera Adeemsa Yakkaa fi Seera Ragaa Fooyya'ee Bahe Lakk. 1410/2018 A.L.I. (Sene 17, 2018 / June 24, 2026 G.C. mallattaa'e). Qabiyyeen keessatti galmaa'e madda lama irraa walitti qabame: (1) Barreeffama Afaan Amaaraa baafame (fuula faayilii 452, kitaabota 10, Keewwata 1\u2013424 + Gabatee Aangoo Mana Murtii fuula 339\u2013421; dogoggora qophii qubee durii / legacy font-encoding qabaachuu danda'a), fi (2) Hiika Afaan Oromoo hin mirkanoofne (MMWO, Eebla 2018 A.L.I., kitaabota 9, Keewwata 1\u2013434, gabatee malee). [Akeekkachiisa: Guyyaan hojii irra oolmaa Federal Negarit Gazeta irratti maxxanfamee booda guyyaa 180 yoo ta'u, lakkoofsa fooyya'iinsa/maxxansa Nagaarit Gaazexaa isaa sirrii irraa mirkaneessi.]",
+      am: "\u12E8\u1270\u123B\u123B\u1208\u12CD \u12E8\u12C8\u1295\u1300\u120D \u1225\u1290-\u1225\u122D\u12D3\u1275\u1293 \u12E8\u121B\u1235\u1228\u1303 \u1215\u130D \u12A0\u12CB\u1305 \u1241\u1325\u122D 1410/2018 \u12D3.\u121D. (\u1230\u1294 17 \u1240\u1295 2018 / June 24, 2026 G.C. \u12E8\u1270\u1348\u1228\u1218)\u1362 \u12E8\u1270\u12D8\u1228\u12D8\u1229\u1275 \u121B\u1320\u1243\u1208\u12EB\u12CE\u127D \u12A8\u1201\u1208\u1275 \u121D\u1295\u132E\u127D \u12E8\u1270\u1240\u1293\u1301 \u1293\u1278\u12CD\u1361 (1) \u12A8\u12A0\u121B\u122D\u129B \u133D\u1211\u134D \u121B\u12CD\u1323\u1275 (452 \u134B\u12ED\u120D \u1308\u133E\u127D\u1363 10 \u1218\u133B\u1215\u134D\u1275\u1363 \u12A0\u1295\u1240\u133D 1\u2013424 \u12A5\u1293 \u12E8\u134D\u122D\u12F5 \u1264\u1275 \u12E8\u12C8\u1295\u1300\u120D \u1235\u120D\u1323\u1295 \u1220\u1295\u1320\u1228\u12E5 \u1308\u133D 339\u2013421\u1364 \u12E8\u1240\u12F5\u121E \u134A\u12F0\u120D \u12A2\u1295\u12AE\u12F2\u1295\u130D \u1235\u1205\u1270\u1276\u127D \u120A\u1296\u1229\u1275 \u12ED\u127D\u120B\u120D)\u1363 \u12A5\u1293 (2) \u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A0\u134B\u1295 \u12A6\u122E\u121E \u1275\u122D\u1309\u121D (MMWO, \u121A\u12EB\u12DD\u12EB 2018\u1363 9 \u1218\u133B\u1215\u134D\u1275\u1363 \u12A0\u1295\u1240\u133D 1\u2013434)\u1362 [\u121B\u1235\u1320\u1295\u1240\u1242\u12EB\u1361 \u1270\u1348\u133B\u121A\u1290\u1271 \u1260\u134C\u12F4\u122B\u120D \u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12A8\u1273\u1270\u1218\u1260\u1275 \u1240\u1295 \u1300\u121D\u122E \u1260180 \u1240\u1293\u1275 \u1232\u1206\u1295 \u1275\u12AD\u12AD\u1208\u129B\u12CD\u1295 \u12E8\u1290\u130B\u122A\u1275 \u130B\u12DC\u1323 \u12D5\u1275\u121D \u12EB\u1228\u130B\u130D\u1321\u1362]",
+      en: "Revised Criminal Procedure and Evidence Proclamation No. 1410/2018 E.C. (signed Sene 17, 2018 E.C. / June 24, 2026 G.C.). Indexed reference combines two sources: (1) Extracted Amharic text (452 file pages, 10 Books, Arts. 1\u2013424 + Court Criminal Jurisdiction Schedule printed pp. 339\u2013421; legacy font-encoding artifacts possible), and (2) Unofficial Afaan Oromoo translation (MMWO, Eebla 2018 E.C., 9 Books, Arts. 1\u2013434, no Schedule). [Caution: Effective 180 days after publication in the Federal Negarit Gazeta; official Gazeta volume/issue and final text require verification.]"
     },
     fullTextArticles: [
       {
         articleNumber: "Keewwata 1",
-        title: "Mata-duree Gabaabaa",
+        title: "Daangaa hojii irra oolmaa",
         content: {
-          om: `Labsiin Kun "Seera Adeemsa Falmii Yakkaa fi Seera Ragaa 1410/2018" jedhamee waamamuu ni danda'a.`,
-          am: '\u12ED\u1205 \u12A0\u12CB\u1305 "\u12E8\u12C8\u1295\u1300\u1208\u129B \u1218\u1245\u132B \u1225\u1290-\u1225\u122D\u12D3\u1275\u1293 \u121B\u1235\u1228\u1303 \u1215\u130D \u1241\u1325\u122D 1410/2018" \u1270\u1265\u120E \u120A\u1320\u1240\u1235 \u12ED\u127D\u120B\u120D\u1362',
-          en: 'This Proclamation may be cited as the "Criminal Procedure and Evidence Proclamation No. 1410/2026".'
+          om: "Seerri kun dhimma Seera Yakkaa FDRE bara 1996 (A.L.I.) / 2004 (A.L.A.) fi seerota yakkaa addaa bu'uura Keewata 3 Seera Yakkaa irratti hundaa'uun bahan irratti hojiirra oola. [Cuunfaa hiika Afaan Oromoo hin mirkanoofne \u2014 MMWO, Eebla 2018 A.L.I.]",
+          am: "\u12ED\u1205 \u1215\u130D \u12601996 \u12D3.\u121D. \u1260\u12C8\u1323\u12CD \u12E8\u12A2\u134C\u12F4\u122A \u12E8\u12C8\u1295\u1300\u120D \u1215\u130D\u1293 \u1260\u12C8\u1295\u1300\u120D \u1215\u1309 \u12A0\u1295\u1240\u133D 3 \u1218\u1220\u1228\u1275 \u1260\u121A\u12C8\u1321 \u120D\u12E9 \u12E8\u12C8\u1295\u1300\u120D \u1215\u130E\u127D \u120B\u12ED \u1270\u1348\u133B\u121A \u12ED\u1206\u1293\u120D\u1362 [\u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A0\u134B\u1295 \u12A6\u122E\u121E \u1275\u122D\u1309\u121D \u121B\u1320\u1243\u1208\u12EB \u2014 MMWO 2018]",
+          en: "Scope of application: applies to the 1996 E.C. (2004 G.C.) FDRE Criminal Code and special criminal laws enacted pursuant to Article 3 of the Criminal Code. [Summary of unofficial Afaan Oromoo translation \u2014 MMWO, Eebla 2018 E.C.; verify against official Negarit Gazeta.]"
         }
       },
       {
         articleNumber: "Keewwata 3",
         title: "Kaayyoo",
         content: {
-          om: "Kaayyoon seera kanaa adeemsa haqaa yakkaa keessatti dhugaa baasuu, itti gaafatamummaa yakkaa mirkaneessuu fi olaantummaa seeraa kabachiisuu dha.",
-          am: "\u12E8\u12DA\u1205 \u12A0\u12CB\u1305 \u12D3\u120B\u121B \u1260\u12C8\u1295\u1300\u120D \u134D\u1275\u1215 \u1225\u122D\u12D3\u1275 \u12CD\u1235\u1325 \u12A5\u12CD\u1290\u1275\u1295 \u121B\u1228\u130B\u1308\u1325\u1363 \u12E8\u12C8\u1295\u1300\u120D \u1270\u1320\u12EB\u1242\u1290\u1275\u1295 \u121B\u1228\u130B\u1308\u1325\u1293 \u12E8\u1215\u130D \u12E8\u1260\u120B\u12ED\u1290\u1275\u1295 \u121B\u1235\u12A8\u1260\u122D \u1290\u12CD\u1362",
-          en: "The purpose of this proclamation is to establish truth in the criminal justice system, ensure criminal accountability, and uphold the rule of law."
+          om: "Kaayyoon seera kanaa: (1) Qorannoo yakkaa, himannaa, adeemsa murtii fi raawwii murtii keessatti mirga namoomaa heera mootummaa keessatti mirkanaa'e kabajuu fi kabachiisuu; (2) Sirni haqaa yakkaa dhugaa baasuu danda'u, bu'a qabeessaa fi haqa qabeessa akka ta'u taasisuu; fi (3) Sirna haqaa yakkaa keessatti aangoo mootummaa itti fayyadamu daangessuu fi ol'aantummaa seeraa diriirsuu dha. [Cuunfaa hiika Afaan Oromoo hin mirkanoofne \u2014 MMWO, Eebla 2018 A.L.I.]",
+          am: "\u12E8\u12DA\u1205 \u1215\u130D \u12D3\u120B\u121B\u1361 (1) \u1260\u12C8\u1295\u1300\u120D \u121D\u122D\u1218\u122B\u1363 \u12AD\u1235\u1363 \u12E8\u134D\u122D\u12F5 \u1202\u12F0\u1275\u1293 \u12E8\u134D\u122D\u12F5 \u12A0\u1348\u133B\u1338\u121D \u12C8\u1245\u1275 \u1215\u1308-\u1218\u1295\u130D\u1225\u1273\u12CA \u12E8\u1230\u1265\u12D3\u12CA \u1218\u1265\u1276\u127D\u1295 \u121B\u12AD\u1260\u122D\u1293 \u121B\u1235\u12A8\u1260\u122D\u1364 (2) \u12A5\u12CD\u1290\u1275\u1295 \u121B\u12CD\u1323\u1275 \u12E8\u121A\u127D\u120D\u1363 \u12CD\u1324\u1273\u121B\u1293 \u134D\u1275\u1210\u12CA \u12E8\u12C8\u1295\u1300\u120D \u134D\u1275\u1215 \u1225\u122D\u12D3\u1275 \u1218\u1308\u1295\u1263\u1275\u1364 (3) \u1260\u12C8\u1295\u1300\u120D \u134D\u1275\u1215 \u1225\u122D\u12D3\u1275 \u12CD\u1235\u1325 \u12E8\u1218\u1295\u130D\u1225\u1275\u1295 \u1225\u120D\u1323\u1295 \u1218\u1308\u12F0\u1265\u1293 \u12E8\u1215\u130D \u12E8\u1260\u120B\u12ED\u1290\u1275\u1295 \u121B\u1235\u1348\u1295 \u1290\u12CD\u1362 [\u12EB\u120D\u1270\u1228\u130B\u1308\u1320 \u12E8\u12A0\u134B\u1295 \u12A6\u122E\u121E \u1275\u122D\u1309\u121D \u121B\u1320\u1243\u1208\u12EB \u2014 MMWO 2018]",
+          en: "Purpose: (1) respect and enforce constitutional human rights during criminal investigation, prosecution, trial, and execution; (2) establish a truth-finding, effective, and fair criminal justice system; and (3) limit the exercise of state power in criminal justice and establish the rule of law. [Summary of unofficial Afaan Oromoo translation \u2014 MMWO, Eebla 2018 E.C.; verify against official Negarit Gazeta.]"
         }
       }
     ],
     status: "active",
     lastUpdatedDate: "2026-10-19",
-    tags: ["Federal", "Criminal Procedure", "Evidence", "Nagarit Gazeta", "Labsii 1410/2018"]
+    tags: ["Federal", "Criminal Procedure", "Evidence", "Labsii 1410/2018", "Amharic Text Extracted", "Unofficial Translation"]
   },
   {
     id: "fed_proc_1324_2024",
@@ -4064,12 +5465,45 @@ var OROMIA_AND_FEDERAL_LEGISLATION_DB = [
     tags: ["Oromia", "Rural Land", "Qajeelfama 01/2009", "BBIFLB/132", "Certificate Cancellation", "Dambii 151/2005"]
   }
 ];
-var EXISTING_LEGISLATION_NUMBER_STEMS = new Set(
-  OROMIA_AND_FEDERAL_LEGISLATION_DB.flatMap((entry) => {
-    const matches = entry.number.match(/\d{1,5}\/\d{4}/g) || [];
-    return matches.map((m) => m.split("/")[0]);
-  })
-);
+function parseLegislationYears(entry) {
+  const years = [];
+  if (typeof entry.yearEC === "number" && entry.yearEC > 0) years.push(entry.yearEC);
+  if (typeof entry.yearGC === "number" && entry.yearGC > 0) years.push(entry.yearGC);
+  if (entry.number) {
+    const matches = entry.number.match(/\d{1,5}\/(\d{4})/g) || [];
+    for (const m of matches) {
+      const yr = Number(m.split("/")[1]);
+      if (yr > 1900 && yr < 2100 && !years.includes(yr)) years.push(yr);
+    }
+  }
+  return years;
+}
+function isDuplicateLegislation(existing, inst) {
+  if (existing.id === inst.id) return true;
+  if (existing.jurisdiction !== inst.jurisdiction) return false;
+  const matches = existing.number.match(/\d{1,5}\/\d{4}/g) || [];
+  if (matches.includes(inst.canonicalNumber)) return true;
+  const instStem = inst.canonicalNumber.split("/")[0];
+  const sameStemMatches = matches.filter((m) => m.split("/")[0] === instStem);
+  if (sameStemMatches.length === 0) return false;
+  const existingYears = parseLegislationYears({
+    number: sameStemMatches.join(" "),
+    yearEC: existing.yearEC,
+    yearGC: existing.yearGC
+  });
+  const instYears = parseLegislationYears({
+    number: inst.canonicalNumber,
+    yearEC: inst.yearEC,
+    yearGC: inst.yearGC
+  });
+  const diffs = [];
+  for (const ey of existingYears) {
+    for (const iy of instYears) {
+      diffs.push(Math.abs(ey - iy));
+    }
+  }
+  return diffs.length === 0 || diffs.some((d) => d <= 8);
+}
 function mapDomainToLegalCategory(domain) {
   switch (domain) {
     case "labor":
@@ -4132,9 +5566,9 @@ function toLegalEnactment(inst) {
   };
 }
 for (const inst of FEDERAL_REFERENCE_INSTRUMENTS) {
-  const numStem = inst.canonicalNumber.split("/")[0];
-  if (EXISTING_LEGISLATION_NUMBER_STEMS.has(numStem)) continue;
-  if (OROMIA_AND_FEDERAL_LEGISLATION_DB.some((existing) => existing.id === inst.id)) continue;
+  if (OROMIA_AND_FEDERAL_LEGISLATION_DB.some((existing) => isDuplicateLegislation(existing, inst))) {
+    continue;
+  }
   OROMIA_AND_FEDERAL_LEGISLATION_DB.push(toLegalEnactment(inst));
 }
 
