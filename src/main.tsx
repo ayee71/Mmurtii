@@ -15,17 +15,10 @@ const isInIframeSafe = (): boolean => {
   }
 };
 
-// Register PWA Service Worker cleanly outside sandboxed preview iframes.
-// Inside embedded preview iframes, keep SW unregistered to prevent stale chunk/sandbox errors.
+// Register the PWA only in top-level windows; embedded contexts must not alter origin workers.
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   try {
-    if (isInIframeSafe()) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const registration of registrations) {
-          registration.unregister().catch(() => {});
-        }
-      }).catch(() => {});
-    } else {
+    if (!isInIframeSafe()) {
       import('virtual:pwa-register')
         .then(({ registerSW }) => {
           registerSW({

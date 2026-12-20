@@ -18,14 +18,6 @@ export const LinkEnforcementOverlay: React.FC<LinkEnforcementOverlayProps> = ({
   };
 
   const handleUpdate = () => {
-    // Simulate an update check or clearing cache then redirecting
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (let registration of registrations) {
-          registration.unregister();
-        }
-      });
-    }
     window.location.href = targetUrl;
   };
 

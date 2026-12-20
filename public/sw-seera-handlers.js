@@ -192,11 +192,12 @@ async function showPrecedentNotification(options) {
     return;
   }
 
+  const appIconUrl = new URL('pwa-192x192.png', self.registration.scope).href;
   const title = options.title || 'Murtii Haaraa Kuufameera!';
   const notificationOptions = {
     body: options.body || 'Sanadoonni murtii ijoo haaraan offline kuufamaniiru.',
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    icon: appIconUrl,
+    badge: appIconUrl,
     tag: options.tag || 'precedent-downloaded',
     renotify: true,
   };
@@ -292,19 +293,35 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const appScopeUrl = new URL(self.registration.scope);
+  let targetUrl = appScopeUrl;
+  try {
+    const notificationUrl = event.notification.data?.url;
+    if (notificationUrl) {
+      const candidateUrl = new URL(notificationUrl, appScopeUrl);
+      if (candidateUrl.origin === appScopeUrl.origin && candidateUrl.pathname.startsWith(appScopeUrl.pathname)) {
+        targetUrl = candidateUrl;
+      }
+    }
+  } catch (err) {
+    console.warn('Invalid notification destination; opening the app root.', err);
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if ('focus' in client) {
           try {
-            client.postMessage({ type: 'SEERA_NAVIGATE_TAB', tab: 'calendar' });
+            client.postMessage({
+              type: 'SEERA_NAVIGATE_TAB',
+              tab: targetUrl.searchParams.get('tab') || 'calendar',
+            });
           } catch {}
           return client.focus();
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow('/');
+        return self.clients.openWindow(targetUrl.href);
       }
     })
   );
