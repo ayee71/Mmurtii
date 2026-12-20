@@ -1,0 +1,1 @@
+import"./rolldown-runtime-BCiCTKAo.js";import{a as e,n as t}from"./vendor-react-DOTs67xf.js";import{t as n}from"./LegalCitationFinder-DhJbNdiX.js";e();var r=t(),i=({currentLang:e,onNavigateTab:t})=>(0,r.jsx)(`div`,{className:`min-h-screen bg-slate-950 text-slate-100 py-6`,children:(0,r.jsx)(n,{currentLang:e,onNavigateTab:t})});export{i as LegalCitationFinderView,i as default};

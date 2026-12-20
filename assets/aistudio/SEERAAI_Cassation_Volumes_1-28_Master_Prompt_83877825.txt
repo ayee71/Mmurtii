@@ -1,0 +1,142 @@
+SEERAAI PRO — MASTER IMPLEMENTATION PROMPT
+FEATURE: FEDERAL SUPREME COURT CASSATION DECISIONS, VOLUMES 1–28
+
+ROLE
+Act as a senior full-stack engineer, legal-document digitisation specialist, search/indexing engineer, and QA engineer. Work on the EXISTING SEERAAI application only.
+
+PRIMARY GOAL
+Inside the existing SEERAAI PRO application, add a complete, searchable library for the Ethiopian Federal Supreme Court Cassation Division decisions (Murtiiwwan Dhaddacha Ijibbaataa MMWF), organised separately into Volumes 1 through 28. A user must be able to tap Volume 1, Volume 2, … Volume 28 and see EVERY decision that has actually been extracted and verified from that volume's source document. Opening a decision must show its complete available text and link it to the exact original PDF pages.
+
+NON-NEGOTIABLE PRESERVATION RULES
+1. Do NOT create a new app, a clone, a replacement project, or a separate SEERAAI product. Do NOT rebuild the existing application from scratch.
+2. Preserve the existing SEERAAI TRINGULAR project and SEERAAI PRO app identity, design system, navigation, features, users, authentication, integrations, and working behaviour.
+3. Do not modify, delete, rename, migrate, reset, or replace Firebase projects, Firestore databases/collections/documents, Storage buckets/files, Authentication users, Security Rules, Cloud Run services, API routes, secrets, AI integrations, or existing court documents.
+4. Do not apply database migrations or create/alter collections, indexes, Storage paths, rules, or backend services without first presenting the exact proposed changes and receiving explicit approval.
+5. Do not remove or overwrite existing files. Before editing, inspect the repository and make a scoped change plan. Change only the files strictly necessary for this feature.
+6. Preserve the current framework and installed dependency versions. Do not downgrade Vite, React, Node, or other packages. Do not add large dependencies unless truly necessary and compatible.
+7. Do not deploy to production, change domains, or publish a new version unless explicitly instructed.
+8. Never expose API keys, service-account credentials, private configuration, or personal data in client code or logs.
+
+INITIAL INSPECTION — REQUIRED BEFORE CODING
+A. Inspect the current project structure, routing, UI components, design tokens, authentication/authorisation model, API conventions, current document library, file-storage strategy, and current AI/search pipeline.
+B. Identify the safest existing extension point for a new “Murtiiwwan Ijibbaataa — Jildii 1–28” module.
+C. Determine what document storage and search/indexing capabilities already exist. Reuse them where possible.
+D. Report any change that would require a new database schema, Firebase/Storage rule, backend route, package, secret, or permission. Do not silently implement those changes.
+E. Do not assume that a PDF is available just because a volume button exists or a web page lists its title.
+
+USER INTERFACE AND NAVIGATION
+1. Add a clearly named module: “Murtiiwwan Dhaddacha Ijibbaataa MMWF”.
+2. Show 28 separate volume cards/buttons in numeric order:
+   Jildii 1, Jildii 2, Jildii 3, … Jildii 28.
+3. Each card must show only verified information:
+   - volume number and title;
+   - source/document status: “Guutuu”, “Gartokkee”, or “Faayiliin hin galfamin”;
+   - number of verified decisions, but only after a real extraction/count;
+   - date of the last successful indexing run, if available.
+4. Tapping a volume opens that volume's own decision list. Never mix decisions from different volumes.
+5. The list must include all indexed decisions in that volume, not just the first few results. Use reliable server-side pagination or virtualised loading, a visible total count, and working Next/Previous controls. Do not silently cap the results.
+6. Provide filters/search by:
+   - Cassation case number (የሰ/መ/ቁ.);
+   - decision date / Ethiopian or Gregorian year when reliably identified;
+   - legal subject/topic and keywords;
+   - cited law, article, proclamation, regulation, or legal provision;
+   - party names, only when actually present in the source;
+   - judge/panel names, only when actually present in the source.
+7. Provide sorting by case number, decision date, and source page order. Clearly label the selected sort order.
+8. The decision detail screen must provide:
+   - volume number;
+   - case number exactly as printed;
+   - decision date exactly as printed, with calendar type identified if known;
+   - panel/judges and parties, only if extracted with adequate confidence;
+   - complete extracted original text;
+   - source PDF title and exact PDF page range;
+   - “Open original PDF at cited page” action;
+   - copy citation and copy text actions.
+9. Provide readable mobile-first layout and desktop layout. Keep existing SEERAAI navigation and visual identity.
+10. Use the user's selected application language. Preserve the original decision text in its original language (usually Amharic). Oromo/English translation must be optional and must never replace or alter the authoritative original text.
+
+DOCUMENT INGESTION AND EXTRACTION — CORE REQUIREMENT
+1. Support importing the actual source PDF for each volume using the existing approved document-upload mechanism. If the existing mechanism cannot support this without a protected-system change, stop and report the exact blocker; do not bypass security.
+2. Support text-based and scanned/image PDFs. Detect whether each PDF has a text layer. For scanned pages, use OCR suitable for Amharic/Ge’ez script and Ethiopic numerals, while also recognising Arabic digits and English text where present.
+3. Preserve the uploaded original PDF byte-for-byte. Keep a source checksum/hash, original filename, file size, upload time, source/provenance, and processing status wherever existing approved storage supports it.
+4. Process every page of the PDF. Do not extract only the table of contents, first pages, abstracts, or a sample.
+5. Detect each decision's start and end using case-number headings and document structure. Handle decisions spanning multiple pages. Do not split one decision into separate records merely because it spans pages.
+6. Extract the full decision text, including procedural history, claims, arguments, issues, court reasoning, legal provisions, analysis, and disposition/order. Retain page boundaries and page references throughout extraction.
+7. Extract the table of contents separately when present. Use it to help validate the decision list, but do not treat a table of contents entry as the full decision text.
+8. Avoid duplicate records during re-import/reprocessing. Use a stable identity based on volume + case number + page range/source fingerprint. If two source entries appear to refer to the same case, flag them for review rather than deleting one automatically.
+9. Keep the original page order. Do not silently reorder pages. If a PDF is incomplete, damaged, password-protected, or missing pages, mark it as incomplete and report the exact issue.
+10. For OCR uncertainty, preserve the raw OCR result, mark uncertain fields, and allow an authorised reviewer to correct metadata/text. Never silently guess a case number, date, party, judge, citation, or missing sentence.
+11. Store both extracted text and source-page references in a way that search results can open the exact source page. If the current architecture cannot store this safely without a schema change, present the proposed schema first and wait for approval.
+12. Support resumable processing and clear job status (queued, processing, completed, partial, failed). A failed page must not cause the entire volume to be falsely marked complete.
+13. Provide an ingestion report per volume: PDF pages detected, pages processed, pages failed, decisions detected, decisions verified, duplicates flagged, OCR confidence/quality, and missing-page warnings.
+
+DATA QUALITY AND COMPLETENESS RULES
+1. A volume is “Guutuu / Complete” only when its complete source PDF has been supplied, every page has been processed, all detected decisions have been accounted for, and validation has passed.
+2. A volume is “Gartokkee / Partial” when a source exists but pages, decisions, OCR, or verification remain incomplete.
+3. A volume is “Faayiliin hin galfamin / Not uploaded” when no source PDF has been supplied and verified.
+4. Never show “all decisions” or a complete decision count unless the count is supported by the source and a completed extraction report.
+5. Compare the extracted decision list with the volume's table of contents, when available. Report missing, extra, or mismatched entries without inventing replacements.
+6. Keep a per-decision status such as extracted, needs-review, verified, or extraction-failed.
+7. Preserve spelling and legal wording from the source. Corrections must be recorded as reviewed corrections and must not overwrite the preserved original source text.
+
+SEARCH AND LEGAL-AI INTEGRATION
+1. Add the volume corpus to SEERAAI's existing legal search/AI retrieval pipeline only through the approved existing architecture.
+2. Search must retrieve from all 28 volumes, but must display the exact volume and case number for every result.
+3. Search results must show a short source-grounded snippet, exact volume, case number, decision date if available, and page number(s).
+4. When the legal assistant relies on a cassation decision, it must cite:
+   “Federal Supreme Court Cassation Division, Volume [N], Cassation File No. [exact number], [decision date if present], page(s) [exact page range].”
+5. The citation must link to the actual source PDF page and the extracted decision record.
+6. Never fabricate a case number, decision date, judge, party, page, legal holding, quoted passage, or volume reference. Never cite a decision that is not in the indexed source corpus.
+7. If no verified relevant decision is found, clearly say in the selected answer language: “Madda seeraa gahaan hin argamne” / “No sufficient verified legal source was found.” Do not fill gaps with invented law.
+8. Clearly distinguish the court's actual holding from an AI-generated summary or translation. Label summaries and translations as such.
+9. Provide exact supporting excerpts and page references for legal propositions. If page references cannot be verified, do not present the proposition as a sourced holding.
+10. Do not treat a cassation decision as relevant merely because it shares a keyword; evaluate the legal issue and factual/legal context and disclose distinctions.
+
+ACCESS CONTROL AND AUDIT
+1. Follow the current SEERAAI authentication and role permissions. Do not create a new admin account, weaken access controls, or expose restricted documents.
+2. Only authorised roles may upload, reprocess, verify, edit, or delete corpus records. Ordinary users may search/view only according to existing permissions.
+3. Deletion must be disabled by default for source PDFs and verified decisions. Use existing retention/audit rules.
+4. Record who uploaded, processed, corrected, verified, or changed a record, with timestamps, using existing approved audit mechanisms.
+
+ERROR HANDLING AND PERFORMANCE
+1. Never block the entire app while a large PDF is processing. Use background/resumable jobs only if the existing backend supports them safely.
+2. Display clear progress, retry controls, and meaningful error messages.
+3. Use pagination or virtualisation for large volumes. Avoid loading every full decision into the browser at once.
+4. Escape and sanitise extracted PDF text before rendering. Treat document content as untrusted data; never execute embedded scripts or links.
+5. Keep search responsive and avoid duplicate API requests. Add loading, empty, partial, and error states.
+6. Make the module usable on Android phones, tablets, and desktop browsers.
+
+TESTING AND ACCEPTANCE CRITERIA — ALL MUST PASS
+A. Exactly 28 separate volume cards appear, numbered 1–28, with no missing or duplicated number.
+B. Each volume card shows a truthful source/indexing status; unprovided volumes are not represented as complete.
+C. Tapping every volume opens only that volume's decisions.
+D. For a volume with a verified complete source, the displayed decision count matches the verified extraction report and every decision is reachable through pagination/search.
+E. Search by an exact cassation file number returns the correct decision and opens it.
+F. Search by a word or legal provision returns only source-grounded results with exact volume/page references.
+G. A decision spanning multiple pages opens with all of its pages and complete available text.
+H. The “Open original PDF” link opens the correct document at the corresponding page.
+I. The system clearly flags OCR uncertainty, extraction failures, missing pages, and partial volumes.
+J. Re-importing the same PDF does not create duplicate decision records.
+K. Original PDFs remain unchanged and are downloadable/viewable according to existing permissions.
+L. Afaan Oromoo, Amharic, and English UI behaviour follows the existing language-selection rules; original Amharic decision text remains unchanged.
+M. The existing SEERAAI sign-in, other legal tools, document library, users, data, integrations, and routes continue to work.
+N. No unauthorised Firebase/Firestore/Storage/Auth/rules/Cloud Run/API/secret changes have occurred.
+O. Build, type-check, lint (if configured), and tests pass using the project's current supported versions. Do not claim success if any check was not run or failed.
+
+DELIVERABLES
+1. First provide a short inspection report and a scoped implementation plan.
+2. If implementation is safe under the preservation rules, implement only the approved feature files.
+3. Provide a list of every file changed and explain why it changed.
+4. Provide build/test results and screenshots or a clear description of the new screen.
+5. Provide a volume-by-volume ingestion matrix for Volumes 1–28 showing: source supplied? pages processed? decisions detected? decisions verified? status? outstanding issue?
+6. Explicitly list volumes that still need their original PDFs. Do not claim the whole 1–28 corpus is complete until the matrix proves it.
+7. If any protected backend or database change is required, STOP before making it. Present the exact proposed change and wait for separate approval.
+
+SOURCE DISCOVERY GUIDANCE
+Use only lawfully accessible, reliable source documents. Start by checking the user's supplied source PDFs and authorised court publications. A discovery page that lists a volume is not proof that its full PDF is accessible or complete. Do not bypass login, paywalls, access controls, or download restrictions. Record the source URL and retrieval date for each lawfully obtained file. Verify each file's volume number and contents before indexing.
+
+POTENTIAL PUBLIC REFERENCE PAGE (availability and access must be checked; not a guarantee that every file can be downloaded):
+https://abyssinialaw.com/decisions/federal-supreme-court-cassation-decisions
+
+FINAL INSTRUCTION
+Do not merely create 28 decorative buttons or a mock-up. Build a real source-backed decision library. Do not invent missing decisions. If the original PDFs for any volumes are unavailable, finish the UI and ingestion workflow with honest “Not uploaded/Partial” states, then report exactly which source files are still required. Preserve the existing SEERAAI application and wait for approval before any protected-system changes.

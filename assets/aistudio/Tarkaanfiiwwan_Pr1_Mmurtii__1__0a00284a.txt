@@ -1,0 +1,72 @@
+TARKAANFIIWWAN ITTI AANAN: PR #1 (cuddly-lamp -> main)
+================================================================
+
+Odeeffannoo PR:
+- Repo / PR: https://github.com/ayee71/Mmurtii/pull/1
+- Branch: cuddly-lamp -> main
+- Commit: 43ed019
+- Qabiyyee: Faayiloota PWA 4 qofa
+- Haala ammaa: `git diff --check` fi scanii ragaa icciitii (credential scan) darbaniiru.
+  Build, lint, fi tests garuu dependencies waan hin fe'amneef (install hin ta'iniif) hin hojjetamne.
+
+----------------------------------------------------------------
+1. GitHub CI / Checks Hordofi
+----------------------------------------------------------------
+- Fuula PR #1 (https://github.com/ayee71/Mmurtii/pull/1) bani.
+- GitHub Actions ykn checkiiwwan ofumaan hojjetan (CI) yoo jiraatan hanga xumuraman eegi.
+- Yoo tokko illee kufe (fail ta'e), ergaa dogoggoraa (error log) dubbisi.
+
+----------------------------------------------------------------
+2. Dependencies Install Gochuun Localitti Mirkaneessi
+----------------------------------------------------------------
+Yoo CI hin jiraanne ykn localitti qoruu barbaadde, komandiiwwan kana terminal keessatti fayyadami:
+
+  git checkout cuddly-lamp
+  npm ci
+
+(Hub: Yoo `package-lock.json` hin jirre `npm install` fayyadami. Yoo yarn, pnpm, ykn bun fayyadamtu ta'e, `npm` bakka isaatti fayyadami.)
+
+Sana booda, scriptiiwwan `package.json` keessa jiran irratti hundaa'uun kanneen armaan gadii gaggeessi:
+
+  npm run lint
+  npm run build
+  npm test
+
+----------------------------------------------------------------
+3. PR Diff fi Description Irra Deebi'ii Sakatta'i
+----------------------------------------------------------------
+- GitHub PR #1 keessatti tab "Files changed" bani.
+- Faayiloonni jijjiiraman faayiloota PWA 4n eegaman qofa ta'uu isaanii mirkaneessi.
+- Ibsi PR (description):
+  * Jijjiiramni maal akka hojjetu ifatti haa ibsu.
+  * Template PR waan hin argamneef, checkiiwwan darban (`git diff --check`, credential scan) fi kanneen hin hojjetamin (build, lint, test) akka barreeffaman mirkaneessi.
+  * Erga build, lint, test fi CI mirkaneessite booda ibsa PR sana haaromsi.
+
+----------------------------------------------------------------
+4. Sirreeffama Yoo Barbaachise Branch `cuddly-lamp` Irratti Gochuu
+----------------------------------------------------------------
+- Yoo lint, build, ykn test irratti dogoggorri argame, branch `cuddly-lamp` irratti sirreessi.
+- Faayiloota hin barbaachifne akka hin daballeef jalqaba `git status` ilaalii, faayiloota sirreeffaman qofa stage godhi:
+
+  git status
+  git add <faayiloota_sirreeffaman>
+  git commit -m "Fix lint/build/test issues"
+  git push origin cuddly-lamp
+
+----------------------------------------------------------------
+5. Review, Merge Conflict fi Merge
+----------------------------------------------------------------
+- Yoo nama biraa waliin hojjettu ta'e, review akka godhan gaafadhu.
+- Merge dura branch `cuddly-lamp` irratti walitti bu'iinsi (merge conflict) `main` waliin jiraachuu dhabuu isaa mirkaneessi.
+- Erga checks hundi darbaniifi review milkaa'ee booda PR #1 gara `main`tti merge godhi.
+- Merge erga ta'ee booda, branch `cuddly-lamp` balleessuu (delete) dandeessa.
+
+----------------------------------------------------------------
+6. Merge Booda PWA Qoruu (Smoke Test)
+----------------------------------------------------------------
+- Branch `main` haaromsi ykn appii deploy ta'e (HTTPS ykn `localhost` irratti) bani.
+- Browser DevTools -> Console tab keessatti dogoggorri (error) akka hin jirre mirkaneessi.
+- Browser DevTools -> Application tab keessatti:
+  * Manifest sirriitti dubbifamuu isaa,
+  * Service worker galmaa'uu (registered) fi hojjechuu isaa,
+  * Install prompt ykn haala offline (yoo qabaate) hojjechuu isaa mirkaneessi.

@@ -41206,7 +41206,7 @@ app2.post("/api/evidence/extract-video-metadata", authenticateUser, async (req, 
 var publicDir = fs7.existsSync(path6.join(projectRoot, "public")) ? path6.join(projectRoot, "public") : path6.resolve(__dirname, "public");
 app2.use(express.static(publicDir, {
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith("version.json") || filePath.endsWith("sw.js")) {
+    if (filePath.endsWith("version.json") || filePath.endsWith("sw.js") || filePath.endsWith("sw-seera-handlers.js") || filePath.endsWith("manifest.webmanifest") || filePath.endsWith("manifest.json")) {
       res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     }
   }
@@ -51478,7 +51478,7 @@ async function setupServer() {
       maxAge: "1y",
       immutable: true,
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith(".html") || filePath.endsWith("version.json") || filePath.endsWith("sw.js") || filePath.endsWith("registerSW.js") || filePath.endsWith("manifest.webmanifest")) {
+        if (filePath.endsWith(".html") || filePath.endsWith("version.json") || filePath.endsWith("sw.js") || filePath.endsWith("sw-seera-handlers.js") || filePath.endsWith("registerSW.js") || filePath.endsWith("manifest.webmanifest") || filePath.endsWith("manifest.json")) {
           res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
           res.setHeader("Pragma", "no-cache");
           res.setHeader("Expires", "0");
@@ -51543,6 +51543,63 @@ async function setupServer() {
         "Expires": "0"
       });
       res.json({ browserHash: await getActiveViteBrowserHash() });
+    });
+    const noWsViteClientSource = [
+      "const sheetsMap = new Map();",
+      "let lastInsertedStyle;",
+      "export function updateStyle(id, content) {",
+      "  let style = sheetsMap.get(id);",
+      "  if (!style) {",
+      '    style = document.createElement("style");',
+      '    style.setAttribute("type", "text/css");',
+      '    style.setAttribute("data-vite-dev-id", id);',
+      "    style.textContent = content;",
+      "    if (!lastInsertedStyle) {",
+      "      document.head.appendChild(style);",
+      "      setTimeout(() => { lastInsertedStyle = undefined; }, 0);",
+      "    } else {",
+      '      lastInsertedStyle.insertAdjacentElement("afterend", style);',
+      "    }",
+      "    lastInsertedStyle = style;",
+      "  } else if (style.textContent !== content) {",
+      "    style.textContent = content;",
+      "  }",
+      "  sheetsMap.set(id, style);",
+      "}",
+      "export function removeStyle(id) {",
+      "  const style = sheetsMap.get(id);",
+      "  if (style) {",
+      "    style.remove();",
+      "    sheetsMap.delete(id);",
+      "  }",
+      "}",
+      "export function injectQuery(url, queryToInject) {",
+      '  if (url[0] !== "." && url[0] !== "/") return url;',
+      '  const pathname = url.replace(/[?#].*$/, "");',
+      '  const { search, hash } = new URL(url, "http://vite.dev");',
+      '  return `${pathname}?${queryToInject}${search ? `&${search.slice(1)}` : ""}${hash || ""}`;',
+      "}",
+      "export function createHotContext() {",
+      "  const hot = {",
+      "    data: {},",
+      "    accept() {},",
+      "    acceptExports() {},",
+      "    dispose() {},",
+      "    prune() {},",
+      "    invalidate() {},",
+      "    on() {},",
+      "    off() {},",
+      "    send() {},",
+      "    decline() {},",
+      "  };",
+      "  return hot;",
+      "}",
+      "export class ErrorOverlay extends HTMLElement {}"
+    ].join("\n");
+    app2.get("/@vite/client", (_req, res) => {
+      res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache");
+      res.send(noWsViteClientSource);
     });
     app2.use(async (req, res, next) => {
       if (req.path.startsWith("/api/") || req.path === "/live" || req.path === "/kiosk-ws" || req.path === "/__seera_vite_hash") {

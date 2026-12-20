@@ -1,0 +1,233 @@
+SEERAAI PRO
+MASTER IMPLEMENTATION PROMPT
+KUUSAA MURTIIWWAN DHADDACHA IJIBBAATAA — JILDII 1 HANGA 28
+
+KAAYYOO GUDDAA
+SEERAAI PRO keessatti kutaa addaa “Kuusaa Murtiiwwan Dhaddacha Ijibbaataa” jedhu ijaari. Jildiiwwan 1 hanga 28 lakkoofsaan adda ba’anii kaardii 28 ta’anii mul’achuu qabu. Fayyadamaan jildii tokko yeroo tuqu, fuula jildii sanaa irratti murtiiwwan jildii sana keessatti argaman HUNDI tarreeffamanii haa mul’atan. Murtii tokko yeroo tuqu, odeeffannoo murtii sanaa, barruu guutuu fi PDF/scan madda isaa fuula sirrii waliin ilaaluu haa danda’u.
+
+QAJEELEE ITTII FUFINSAA FI EEGUMSAA — BAAY’EE BARBAACHISAA
+1. Kun SEERAAI PRO isa jiru keessatti feature/moduula haaraa itti dabaluudha; app haaraa hin uumin, app amma jiru hin bakka buusin, hin diigin, guutumaan guutuutti hin deebisin.
+2. Jalqaba source code, framework, route, component, state management, design system fi data layer amma jiru sakatta’i. Waan jiru itti fayyadami.
+3. Hanga abbaa appiin hayyama ifa ta’e kennutti Firebase, Firestore, Storage, Authentication, security rules, collections, users, court documents, Cloud Run, AI integration, API keys, backend routes ykn deployment settings hin jijjiirin.
+4. Database/schema haaraa, collection haaraa, server/API haaraa ykn external service haaraa hin uuminiin dura barbaachisummaa isaa ibsi; hayyama hin arganne taanaan existing data source waliin hojjetu adapter/read-only integration fayyadami.
+5. Existing login, user accounts, roles, permissions, navigation, pages fi features hin balleessin; UI fi code feature kanaan walqabatu qofa jijjiiri.
+6. Existing design system fi brand SEERAAI PRO eegi. Afaan Oromoo, Amaariffaa fi Ingiliffa deeggaruu qaba; jalqaba Afaan Oromoo fayyadami. UI language fi murtii barruu afaan jalqabaa isaa adda ta’uu danda’u.
+7. Odeeffannoo murtii hin jirre hin uumini. Jildii tokko guutuu fe’amee hin xumuramne taanaan “Murtiiwwan hundi galmaa’aniiru” hin jedhin.
+
+1. FUULA JALQABAA — JILDIIWWAN 28
+- Mata-duree: “Kuusaa Murtiiwwan Dhaddacha Ijibbaataa”
+- Ibsa gabaabaa: “Murtiiwwan Jildii 1–28 keessatti argaman barbaadi, ilaali, qoradhu.”
+- Kaardii lakkoofsa 1 hanga 28 qopheessi; jildiiwwan 28 hundi yeroo hunda tartiiba lakkoofsaan haa mul’atan.
+- Kaardii tokkoon tokkoon irratti:
+  • “Jildii 1”, “Jildii 2” ... “Jildii 28”
+  • Lakkoofsa murtii galmaa’e (database irraa shallagi; hin tilmaamin)
+  • Haala madda: “PDF guutuu fe’ame”, “PDF muraasa”, “Barruun qofa”, ykn “Maddi hin fe’amne”
+  • Yeroo ragaan mirkanaa’e qofa bara/jidduu guyyaa murtii
+  • Button/link “Jildii bani”
+- Kaardii tuquun jildii filatame qofa banuu qaba; jildii biraa waliin walitti hin makiin.
+- Jildiiwwan 1–28 keessaa tokko illee hin dhokatin, jildii tokko lakkoofsa lama hin qabaatin.
+- Lakkoofsi murtii kaardii irratti mul’atu murtiiwwan adda addaa (unique decisions) qofa haa lakkaa’u; PDF duplicates hin lakkaa’in.
+
+2. FUULA JILDII TOKKOO
+Jildii filatame yeroo banamu:
+- Mata-duree ifaa: “Jildii [lakkoofsa] — Murtiiwwan Dhaddacha Ijibbaataa”
+- Gabaasa: lakkoofsa murtiiwwan, lakkoofsa PDF, lakkoofsa galmee guutuu, fi galmee hin mirkanoofne (yoo jiraate).
+- Tarree murtiiwwan jildii sana keessa jiran HUNDA agarsiisi; pagination yoo jiraate lakkoofsi waliigalaa ifatti mul’achuu qaba, fuula itti aanu irra deemuunis murtii tokko illee akka hin hafne mirkaneessi.
+- Tarree keessatti murtii tokkoon tokkoon irratti, odeeffannoon argame qofa agarsiisi:
+  • Lakkoofsa galmee (Cassation Case No.)
+  • Guyyaa murtii (bifa bara Itoophiyaa fi/ ykn Gregorian; kan madda irratti jiru adda baasi)
+  • Maqaa iyyataa fi deebii-kennaa
+  • Gosa dhimmaa (hariiroo hawaasaa, yakka, maatii, lafa, hojii, bulchiinsa fi kkf — ragaa irraa)
+  • Mata-duree/kaayyoo seeraa gabaabaa
+  • Fuula murtii jildii keessatti argamu
+  • Haala barruu guutuu/PDF
+  • “Murtii bani”
+- Filannoo tartiibaa: lakkoofsa galmee, guyyaa, fuula, mata-duree. Tartiibni hundi dhugaa data irratti hundaa’uu qaba.
+- Search jildii sana qofa keessatti hojjetu qaba; search waliigalaa jildii 1–28 irratti hojjetu illee haa jiraatu.
+- Filter: gosa dhimmaa, bara/guyyaa (ragaan yoo jiraate), lakkoofsa galmee, qaama falmii, jechoota mata-duree, fi fuula.
+- “Clear filters” qaba.
+- Jildii itti aanu/duraa deemuu danda’u, garuu jildii filatame ifatti agarsiisi.
+
+3. FUULA MURTII TOKKOO — CASE VIEWER
+Murtii tokko yeroo banamu tab/section armaan gadii qopheessi:
+A. Odeeffannoo Murtii
+   - Mana murtii
+   - Lakkoofsa galmee
+   - Jildii fi fuula jalqabaa/xumuraa
+   - Guyyaa murtii (calendar system isaa ibsi)
+   - Maqaa qaamolee falmii
+   - Maqaa abbootii seeraa (yoo galmee madda keessatti jiraate qofa)
+   - Gosa dhimmaa fi mata-duree
+B. Cuunfaa Murtii
+   - Haala dhimmaa (facts)
+   - Adeemsa falmii (procedural history)
+   - Gaaffilee seeraa (issues)
+   - Yaada/iyyannoo qaamolee (arguments), yoo madda keessatti jiraate
+   - Sababa murtii (reasoning/ratio decidendi)
+   - Bu’aa/ajaja murtii (holding/disposition)
+C. Barruu Guutuu
+   - Barruu murtii guutuu akkuma maddaatti agarsiisi.
+   - Qubee, lakkoofsa, maqaa, jecha seeraa fi caqasoota seeraa hin jijjiirin.
+   - OCR irraa dogoggorri shakkisiisaa yoo jiraate mallattoo “OCR hin mirkanoofne” kaa’i; barruu madda waliin walbira qabuun sirreessuuf namaaf carraa kenni.
+D. PDF/Scan Viewer
+   - PDF madda jalqabaa agarsiisi; fuula tokko tokkoon deemuu, zoom, download (permission yoo hayyame) fi fuula murtii irratti qajeeluu danda’u.
+   - Caqasni murtii kamiyyuu fuula PDF/jildii isaa waliin deebi’ee argamuu qaba.
+E. Seerota fi Caqasoota
+   - Seerota, keewwata, labsii, qajeelfama fi murtiiwwan biroo murtiin kun caqase adda baasi.
+   - Caqasa tokkoon tokkoon irratti fuula madda kaa’i.
+F. AI Legal Analysis
+   - Cuunfaa, issue spotting, ratio, comparison fi legal research gargaarsa qofa ta’uu qabu.
+   - AI’n murtii guutuu bakka hin bu’u; murtii dhugaa fi barruu guutuu yeroo hunda ol’aantummaa qaba.
+   - Yaada AI fi barruu murtii jalqabaa adda baasi.
+
+4. MURTIIWWAN GUUTUU GALCHUU — BULCHIINSA DATA / INGESTION
+Admin hayyama existing app keessatti qabu qofaan PDF jildii galchuu danda’a. Permission haaraa hin uumin.
+- PDF tokko ykn PDF baay’ee batch upload gochuu danda’u (yoo existing file upload capability jiraate, isa sana fayyadami).
+- Jildii PDF tokko ykn tokko ol filachuu: 1–28.
+- PDF keessa murtiiwwan hedduu yoo jiraatan, system murtii tokkoon tokkoon adda baasee galmeessuu yaali; garuu admin/qaama namaa akka mirkaneessu godhi.
+- OCR fi text extraction fayyadami; original PDF yeroo hunda eegi.
+- OCR page mapping qabaachuu qaba: barruu tokko fuula PDF kami irraa akka dhufe beekamuu qaba.
+- Case header, lakkoofsa galmee, maqaa qaamolee fi mata-duree barbaadi; garuu AI’n hin argine taanaan “hin ibsamne” kaa’i, hin tilmaamin.
+- Murtii tokko PDF tokko keessatti fuula hedduu qabaachuu danda’a; fuula jalqabaa fi xumuraa galmeessi.
+- PDF tokko keessatti murtiiwwan adda addaa hedduu yoo jiraatan record adda addaa uumi; original PDF fi page range tokkoon tokkoon waliin walqabsiisi.
+- Murtii tokko PDF adda addaa keessatti irra deebi’amee yoo jiraate duplicate detection hojiirra oolchi: file hash (SHA-256), lakkoofsa galmee, jildii, page range fi content fingerprint fayyadami. Duplicate ta’uu isaa adminitti agarsiisi; ragaa osoo hin mirkaneessin ofumaan hin haqin.
+- Import status: queued, processing, OCR completed, needs review, verified, failed.
+- Import report: PDF meeqa, murtii meeqa adda ba’e, duplicate meeqa, OCR dogoggora meeqa, galmee mirkaneessa barbaadu meeqa.
+- Import walakkaatti yoo dhaabbate, hojii irra deebiin jalqabuu fi kan duraan milkaa’e irra deebiin hin baay’isne.
+- Jildii hundi yeroo tokko tokko upload gochuun danda’amu; garuu jildii tokko tokkoon progress fi reconciliation agarsiisi.
+
+5. MODEL DATA — RECORD MURTII
+Existing data architecture waliin walsimsiisi; schema haaraa hin uumin osoo hayyama hin argatin. Record logical tokkoon tokkoon murtii yoo xiqqaate field armaan gadii qabaachuu qaba:
+{
+  "id": "stable-unique-id",
+  "court": "Federal Supreme Court of Ethiopia - Cassation Bench",
+  "volumeNumber": 1,
+  "caseNumber": "exact value from source",
+  "decisionDate": {
+    "originalText": "exact date as printed",
+    "ethiopian": null,
+    "gregorian": null,
+    "calendarVerified": false
+  },
+  "applicants": [],
+  "respondents": [],
+  "judges": [],
+  "subjectArea": "",
+  "headnote": "",
+  "facts": "",
+  "proceduralHistory": "",
+  "legalIssues": [],
+  "arguments": [],
+  "reasoning": "",
+  "holding": "",
+  "legalProvisions": [],
+  "citedCases": [],
+  "fullText": "",
+  "sourceFileId": "existing-source-reference-only",
+  "sourceFileName": "",
+  "sourcePageStart": null,
+  "sourcePageEnd": null,
+  "volumePrintedPageStart": null,
+  "volumePrintedPageEnd": null,
+  "ocrStatus": "not-processed",
+  "verificationStatus": "unverified",
+  "verifiedBy": null,
+  "verifiedAt": null,
+  "createdAt": null,
+  "updatedAt": null
+}
+
+NOTE: Kun fakkeenya logical schema ti; akkaawuntii, collection, table ykn database haaraa akka uumamu hayyama hin kennu. Existing architecture irratti map godhi. Field madda irraa hin argamne null/empty ta’uu qaba.
+
+6. SEARCH ENGINE — JILDII 1–28
+- Search waliigalaa jildii 28 hunda keessatti yeroo tokkotti hojjetu.
+- Search lakkoofsa galmee, maqaa qaama falmii, mata-duree, jecha barruu guutuu, keewwata seeraa, gosa dhimmaa fi lakkoofsa fuula irratti hojjetu.
+- User “mirga dhaga’amuu”, “right to be heard”, “የመሰማት መብት” jedhee yoo barbaade, document afaanota adda addaa keessatti jechoota wal-fakkaatan akka barbaadu qopheessi; garuu bu’aan madda original isaa fi jecha argame agarsiisuu qaba.
+- Afaan Oromoo, Amaariffaa fi English keessatti search deeggaru; madda original hin jijjiirin.
+- Search result tokkoon tokkoon jildii fi fuula murtii agarsiisuu qaba.
+- Search term highlight godhi; barruu murtii keessatti highlight malee original text hin jijjiirin.
+- Search hin milkoofne yoo ta’e, “Bu’aan hin argamne” jedhi; murtii fakkeessaa hin agarsiisin.
+
+7. CAQASA SEERAA — CITATION BUILDER
+Citation guutuu akkanaatti uumi (odeeffannoon hundi madda irraa mirkanaa’uu qaba):
+“Federal Supreme Court of Ethiopia, Cassation Bench, Cassation File No. [case number], Volume [n], p. [page], [decision date].”
+- Lakkoofsa galmee, jildii, fuula fi guyyaa keessaa tokko yoo hin mirkanoofne, citation keessatti akka hin mirkanoofne mallatteessi; bakka duwwaa ofumaan hin guutin.
+- User tokko citation copy gochuu fi Word/PDF keessatti export gochuu danda’a (yoo existing export feature jiraate isa fayyadami).
+
+8. REPORT / COVERAGE DASHBOARD
+- Jildii 1–28 hundaaf status dashboard agarsiisi.
+- Jildii tokkoon tokkoon irratti: PDF fe’ame meeqa, murtii adda ba’e meeqa, murtii verified meeqa, review barbaadu meeqa, failure meeqa.
+- “Complete” jechuun PDF source galmee sanaaf beekaman hunda galfamee, murtiiwwan adda ba’an reconciliation godhamanii, verification xumurame jechuu ta’uu qaba.
+- Jildii PDF isaa hin qabne “Not loaded” jedhamee haa mul’atu; lakkoofsa murtii 0 jechuun murtii hin jiru jechuu miti.
+- Gabaasa CSV/Excel/PDF export yoo existing export service jiraate qofa fayyadami.
+
+9. UI / UX / ACCESSIBILITY
+- Mobile, tablet fi desktop irratti sirriitti hojjechuu qaba.
+- Kaardii jildii 28 grid responsive ta’uun mul’achuu qaba.
+- Font Afaan Oromoo fi Amaariffaa dubbisuuf mijataa ta’e fayyadami.
+- Loading, empty, error, offline/network, permission denied fi no-results states hunda qopheessi.
+- Jildii/galmee filatame breadcrumb keessatti agarsiisi: Kuusaa > Jildii 6 > S/ M/ T 22556.
+- Keyboard navigation, focus state, labels fi contrast eeguu qaba.
+- User tokko search irraa gara murtii fi PDF fuula sirrii deemee button “Back to results” fayyadamuun gara tarree deebi’uu danda’a.
+
+10. SECURITY / PRIVACY / AUDIT
+- Existing authentication fi authorization qofa fayyadami; admin-only upload existing roles/claims irratti hundaa’i.
+- Public/read-only users murtii ilaaluun qofa akka danda’an; upload/delete/edit hin danda’an.
+- Original court documents hin jijjiirin, hin haqin, hin overwrite godhin.
+- Audit logging app keessatti duraan jiraate qofa fayyadami; hin jiru taanaan hayyama malee infrastructure haaraa hin uumin.
+- File download/export permission mevcut policy waliin wal-simsiisi.
+- API key ykn secret browser/client keessatti hard-code hin godhin.
+
+11. QUALITY CONTROL / TESTS
+Test cases barbaachisoo:
+1. Fuula jalqabaa irratti Jildii 1–28 hundi yeroo hunda mul’achuu.
+2. Jildii 1 tuquun murtii Jildii 1 qofa agarsiisuu.
+3. Jildii 28 tuquun murtii Jildii 28 qofa agarsiisuu.
+4. Jildii tokko keessatti murtiiwwan baay’een jiran pagination/filter/search hunda keessatti argamuu.
+5. Search global murtii jildii adda addaa irraa bu’aa sirrii fiduu.
+6. Murtii tokko banuun PDF isaa fi page range sirrii agarsiisuu.
+7. PDF tokko keessatti murtii lama yoo jiraatan records lama adda baasuu.
+8. Duplicate PDF ykn duplicate case number adminitti akeekkachiisuu; record ofumaan hin haqin.
+9. OCR hin milkoofne taanaan original PDF eeguufi “needs review” agarsiisuu.
+10. Date, case number ykn maqaa hin jirre AI’n hin guutin.
+11. Existing login, SEERAAI tools fi data duraan jiru akka hin miidhamne regression test gochuu.
+12. Vite 8 waliin build/test xumuru; Vite 6 fallback hin fayyadamin.
+
+12. HOJII IMPLEMENTATION — TARTIIBA DIRQAMAA
+Phase A — Audit (code hin jijjiirin):
+- Existing repo fi app architecture sakatta’i.
+- Route/feature bakka kuusaa murtii itti dabalamuu qabu adda baasi.
+- Existing file store, PDF viewer, OCR, search, localization, export fi authorization capability maal akka jiru gabaasi.
+- Data source murtiiwwan jildii 1–28 eessa akka jiru mirkaneessi; hin jirre taanaan hin fakkeessin.
+
+Phase B — Design and isolated implementation:
+- Existing style fi components fayyadami.
+- Volume selector 1–28, volume decision list, decision viewer fi global search ijaari.
+- Existing data source irratti adapter qopheessi; database/rules/auth/backend hin jijjiirin.
+- PDF fi text mapping source pages waliin walqabsiisi.
+
+Phase C — Data import readiness:
+- Admin import workflow qopheessi yoo existing upload capability deeggaru.
+- PDF sources dhugaa yoo hin jirre, empty states agarsiisi; sample/fake decisions hin galchin.
+- Upload hin hayyamamne taanaan import API ykn storage haaraa hin uumin; blocker gabaasi.
+
+Phase D — Verification:
+- Test fi Vite 8 build raawwadhu.
+- Existing app features irratti regression test godhi.
+- Files/database/storage/security rules/auth/routes irratti jijjiirama hin hayyamamne akka hin jirre diff irratti mirkaneessi.
+- Gabaasa xumuraa: files jijjiiraman, tests, build result, limitations, volumes loaded, decisions extracted, verified counts, missing source PDFs.
+
+13. ACCEPTANCE CRITERIA — HOJII XUMURAME JEDHAMUUF
+Feature kun xumurame jechuun:
+- Jildii 1–28 adda addaan kaardii 28 keessatti mul’achuu.
+- Jildii tokko tuqnaan tarreen murtiiwwan jildii sanaa qofa banamuu.
+- Murtiiwwan jildii sana keessatti galmaa’an hundi page-by-page pagination waliin argamuu; tarreen murtii hin dhokanne.
+- Murtii tokko tuqnaan barruu guutuu fi PDF/source page isaatti deemuu.
+- Global search jildii 28 irratti hojjechuu.
+- Murtiiwwan hin fe’amne ykn hin mirkanoofne ifatti adda bahuu.
+- Fake data, fake case citations, fake judges, fake dates, fake decision counts tokko illee hin jiraatin.
+- Existing SEERAAI PRO app, users, authentication, court data fi infrastructure hin miidhamne.
+- Build fi tests milkaa’uu; bu’aa isaanii dhugaa gabaasuu.
+
+FINAL INSTRUCTION
+Jalqaba Audit Phase A qofa raawwadhu; architecture fi data sources jiru gabaasi. Hayyama abbaa appii malee Firebase/Firestore/Storage/Auth/rules/collections/backend/deployment ykn data duraan jiru hin jijjiirin. Yoo user implementation akka itti fufu ajaje, feature kana isolated module ta’een ijaari. Murtiiwwan Federal Supreme Court Cassation Volumes 1–28 guutuu argachuuf PDF/source originals barbaachisu; source hin jirre taanaan system “hin fe’amne” jedhee agarsiisa, murtii hin uumu.
