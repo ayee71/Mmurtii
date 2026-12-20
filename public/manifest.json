@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "SAI Ethio • SeeraAI Legal Platform",
+  "name": "SeeraAI Pro - Elite Courtroom Assistant",
   "short_name": "SeeraAI",
-  "description": "Sirna Qorannoo fi Tajaajila Seeraa Afaan-Sadee Ogeessa Seeraa Ayele Be Dha (ayeledha@gmail.com).",
+  "description": "Elite Master System for Ethiopian Legal Research & Courtroom Assistance",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#020617",
   "theme_color": "#0f172a",
-  "categories": ["productivity", "business", "legal"],
+  "categories": ["productivity", "business", "education"],
   "icons": [
     {
       "src": "/apple-touch-icon.png",

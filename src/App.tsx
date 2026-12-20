@@ -27,6 +27,8 @@ import { resolveCourtLink } from './utils/courtLinkUtils';
 
 // Non-lazy essential layout components
 import { TopUpdateStickyBanner } from './components/TopUpdateStickyBanner';
+import { MobileInstallBanner } from './components/MobileInstallBanner';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { ReadingModeBar } from './components/ReadingModeBar';
 import {
@@ -691,6 +693,7 @@ export default function App() {
           updateInfo={appUpdateInfo}
           onOpenDetails={() => setShowUpdateModal(true)}
         />
+        <MobileInstallBanner currentLang={currentLang} />
         <Suspense fallback={<LoadingFallback currentLang={currentLang} />}>
           <LandingView
             currentLang={currentLang}
@@ -713,6 +716,7 @@ export default function App() {
             />
           </Suspense>
         )}
+        <OfflineIndicator currentLang={currentLang} />
       </div>
     );
   }
@@ -792,6 +796,11 @@ export default function App() {
           updateInfo={appUpdateInfo}
           onOpenDetails={() => setShowUpdateModal(true)}
         />
+      )}
+
+      {/* Mobile PWA Install Banner (Auto-hides when installed or dismissed) */}
+      {!hideHeader && !isReadingMode && activeTab !== 'caseStatus' && activeTab !== 'kiosk' && (
+        <MobileInstallBanner currentLang={currentLang} />
       )}
 
       {/* Navigation Header (Hidden in Reading Mode) */}
@@ -1220,6 +1229,9 @@ export default function App() {
 
       {/* Global Citation Side Panel (Hidden in Reading Mode) */}
       {!isReadingMode && <CitationLinkedInstancesHost currentLang={currentLang} />}
+
+      {/* Real-time Offline Mode Indicator */}
+      <OfflineIndicator currentLang={currentLang} />
     </div>
   );
 }

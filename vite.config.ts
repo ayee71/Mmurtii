@@ -14,10 +14,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null,
       includeAssets: [
         'favicon.ico',
         'apple-touch-icon.png',
         'pwa-192x192.png',
+        'pwa-512x512.png',
+        'pwa-maskable-512x512.png',
       ],
       manifest: {
         id: basePath,
@@ -27,8 +30,11 @@ export default defineConfig({
         start_url: basePath,
         scope: basePath,
         display: 'standalone',
+        orientation: 'portrait-primary',
         theme_color: '#0f172a',
         background_color: '#020617',
+        prefer_related_applications: false,
+        categories: ['productivity', 'business', 'education'],
         icons: [
           {
             src: `${basePath}pwa-192x192.png`,
@@ -54,15 +60,13 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: [`${basePath}sw-seera-handlers.js`],
         navigateFallbackDenylist: [/^\/api\//, /^\/version\.json/],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Precache ONLY the lightweight app shell & primary views (< 2 MB instead of 21 MB)
+        // Icons are already listed in includeAssets so avoid duplicating them here.
         globPatterns: [
           'index.html',
-          'manifest.webmanifest',
-          'favicon.ico',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
           'assets/index-*.{js,css}',
           'assets/vendor-react-*.js',
           'assets/vendor-firebase-*.js',
@@ -74,6 +78,7 @@ export default defineConfig({
           '**/assets/aistudio/**',
           '**/*.zip',
           'sw.js',
+          'sw-seera-handlers.js',
           'workbox-*.js',
         ],
         runtimeCaching: [
@@ -81,6 +86,34 @@ export default defineConfig({
             // Never cache version.json so every client always detects new releases immediately
             urlPattern: /\/version\.json(\?.*)?$/i,
             handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'gstatic-fonts-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
           },
           {
             // Cache lazy route chunks & assets on demand so first visit is instant
@@ -170,7 +203,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: false,
+        enabled: true,
         type: 'module',
       },
     }),

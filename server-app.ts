@@ -1461,7 +1461,13 @@ const publicDir = fs.existsSync(path.join(projectRoot, 'public'))
   : path.resolve(__dirname, 'public');
 app.use(express.static(publicDir, {
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('version.json') || filePath.endsWith('sw.js')) {
+    if (
+      filePath.endsWith('version.json') ||
+      filePath.endsWith('sw.js') ||
+      filePath.endsWith('sw-seera-handlers.js') ||
+      filePath.endsWith('manifest.webmanifest') ||
+      filePath.endsWith('manifest.json')
+    ) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
   }
@@ -13850,8 +13856,10 @@ async function setupServer() {
           filePath.endsWith('.html') ||
           filePath.endsWith('version.json') ||
           filePath.endsWith('sw.js') ||
+          filePath.endsWith('sw-seera-handlers.js') ||
           filePath.endsWith('registerSW.js') ||
-          filePath.endsWith('manifest.webmanifest')
+          filePath.endsWith('manifest.webmanifest') ||
+          filePath.endsWith('manifest.json')
         ) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
           res.setHeader('Pragma', 'no-cache');

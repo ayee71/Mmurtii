@@ -1,0 +1,458 @@
+SEERAAI PRO — INDEX.HTML REVIEW AND SAFE FIXES (V4)
+Date: 20 December 2026
+Scope: Targeted patch based only on the HTML/JavaScript text supplied in chat. The supplied HTML is truncated inside the Anti-Inspection script. This is NOT a verified full replacement index.html and has NOT been deployed.
+
+RATING OF V3: 9/10
+REVISED REVIEW RATING: 9.5/10 (static patch design only; not a production test score)
+
+V4 corrects the remaining implementation details: handle Vite's vite:preloadError event deliberately, prevent Vite from rethrowing only when this patch has successfully scheduled a guarded reload, make loader detection less dependent on the fallback button, clean up timers on pagehide, and clarify that a Service Worker can still return stale HTML unless its navigation strategy and hosting cache headers are correct.
+
+============================================================
+1. IMPORTANT FINDINGS
+============================================================
+
+A. The original emergency handler deletes every Cache Storage entry and unregisters every Service Worker on the origin. This can break offline use, PWA behavior, and other applications on the same origin. Never use this as a generic recovery step.
+
+B. Blocking F12, DevTools shortcuts, right-click, View Source, and Save Page does not protect frontend source code. Browsers must receive frontend assets to run the application. Remove the Anti-Inspection script. Protect API keys, privileged operations, and confidential business logic on the server. Enforce authentication and authorization server-side.
+
+C. Suppressing Firestore/backend/network unhandled rejections and overriding console.error hides useful diagnostics. Remove those suppressions. Handle expected network failures in the application UI and retain safe diagnostics for unexpected failures.
+
+D. A generic "Failed to fetch" error must not trigger automatic reload. It may simply mean that the device is offline. Retry only likely stale dynamic-import/chunk or Vite preload failures, and guard the retry against loops.
+
+E. Vite emits a `vite:preloadError` event when a dynamic import fails. Its event contains the original import error. Calling `event.preventDefault()` prevents Vite from rethrowing that error. The patch below calls preventDefault only if it has successfully scheduled a guarded reload; otherwise the error remains visible for diagnosis. Official reference: https://vite.dev/guide/build.html
+
+F. A normal reload does not necessarily bypass a Service Worker that serves cached navigation HTML. Hosting must send suitable HTML cache headers, and the existing Service Worker navigation strategy must be checked. Do not change or unregister the Service Worker as part of this index.html patch.
+
+G. Do not add a cache-busting query parameter to the current page URL for retry. It can interfere with client-side routing, analytics, or application URL handling. Use a normal reload instead.
+
+H. The 30-second sessionStorage guard prevents repeated reload attempts in the same browser tab session. If sessionStorage is blocked or unavailable, the script deliberately does not auto-reload.
+
+I. The canonical, OpenGraph, and Twitter URLs currently point to a temporary AI Studio/Cloud Run preview URL. Replace them with the stable public production URL only after that URL is confirmed. Do not deploy a placeholder URL.
+
+J. If SEERAAI is legal research/document-analysis software and does not itself provide a regulated legal-practice service, remove the LegalService entity and describe the product as a WebApplication. Do not publish a zero-price Offer unless access is actually free.
+
+K. The supplied HTML does not show a `<link rel="manifest">` element. Confirm the actual manifest path in the project before adding a link. PWA icon links alone do not establish that a Web App Manifest is linked.
+
+L. The pasted HTML ends in the middle of a console.log statement in the Anti-Inspection script. The closing tags and the Vite/React entry script cannot be verified. Preserve the exact existing Vite entry script and its path.
+
+============================================================
+2. REPLACE THE FIRST GLOBAL FAIL-SAFE SCRIPT
+============================================================
+
+Find the first `<script>` block beginning with:
+  // Global Fail-Safe & Auto-Recovery Engine for all network types
+
+Replace that entire script block with this script. It does not clear Cache Storage, delete caches, or unregister Service Workers.
+
+<script>
+(function () {
+  'use strict';
+
+  var headlines = [
+    '🌐 SeeraAI Afaan-Sadee qopheessaa jira (Oromoo • አማርኛ • English)',
+    '⚖️ Madda seeraa Federaalaa fi Oromiyaa qopheessaa jira',
+    '📜 Galmeewwan seeraa fi qajeelfamoota qopheessaa jira',
+    '⚖️ Qorannoo seeraa fi murtiiwwan duraanii qopheessaa jira',
+    '🌐 Qunnamtii fi qophii hojii offline mirkaneessaa jira'
+  ];
+
+  var index = 0;
+  var tickerId = null;
+  var fallbackTimerId = null;
+  var retryScheduled = false;
+  var observer = null;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  // The loader is present while its status and subtext elements remain in the DOM.
+  // Do not require the fallback button to exist in order to detect the loader.
+  function loaderIsPresent() {
+    return !!byId('seera-loading-text') && !!byId('seera-loading-subtext');
+  }
+
+  function stopTicker() {
+    if (tickerId !== null) {
+      window.clearInterval(tickerId);
+      tickerId = null;
+    }
+  }
+
+  function stopTimers() {
+    stopTicker();
+    if (fallbackTimerId !== null) {
+      window.clearTimeout(fallbackTimerId);
+      fallbackTimerId = null;
+    }
+  }
+
+  function setStatus(message, color) {
+    var status = byId('seera-loading-text');
+    var subtext = byId('seera-loading-subtext');
+
+    if (status) status.textContent = message;
+    if (subtext) {
+      subtext.textContent = message;
+      if (color) subtext.style.color = color;
+    }
+  }
+
+  // Returns true only when a guarded retry has actually been scheduled.
+  function scheduleChunkRetry() {
+    if (retryScheduled || !navigator.onLine) return false;
+
+    var storageKey = 'seera_chunk_retry_at';
+    var now = Date.now();
+
+    try {
+      var previousRetry = Number(sessionStorage.getItem(storageKey) || 0);
+      if (Number.isFinite(previousRetry) && previousRetry > 0 && now - previousRetry < 30000) {
+        return false;
+      }
+      sessionStorage.setItem(storageKey, String(now));
+    } catch (storageError) {
+      // Do not auto-reload if the retry guard cannot be stored safely.
+      return false;
+    }
+
+    retryScheduled = true;
+    stopTimers();
+    setStatus('Qunnamtiin haaromfamaa jira. Mee xiqqoo eegaa...', '#f59e0b');
+
+    window.setTimeout(function () {
+      window.location.reload();
+    }, 300);
+
+    return true;
+  }
+
+  // Rotate messages only while the original loading screen is still present.
+  if (loaderIsPresent()) {
+    tickerId = window.setInterval(function () {
+      var subtext = byId('seera-loading-subtext');
+      if (!subtext || !loaderIsPresent()) {
+        stopTimers();
+        return;
+      }
+
+      index = (index + 1) % headlines.length;
+      subtext.textContent = headlines[index];
+    }, 3500);
+  }
+
+  // Reveal the retry action only if React has not replaced the initial loader.
+  fallbackTimerId = window.setTimeout(function () {
+    var fallback = byId('seera-fallback-actions');
+    if (!fallback || !loaderIsPresent()) return;
+
+    fallback.style.display = 'block';
+    stopTicker();
+
+    setStatus(
+      navigator.onLine
+        ? 'Appiin yeroo dheeraa fudhataa jira. Irra deebi’ii yaali.'
+        : 'Internet hin jiru. Qunnamtiin deebi’utti yaali.',
+      '#f59e0b'
+    );
+  }, 8000);
+
+  // The HTML button must not retain an inline onclick attribute.
+  var retryButton = byId('seera-force-open-btn');
+  if (retryButton) {
+    retryButton.addEventListener('click', function () {
+      if (!navigator.onLine) {
+        stopTicker();
+        setStatus(
+          'Internet hin jiru. Qunnamtiin deebi’utti irra deebi’ii yaali.',
+          '#f59e0b'
+        );
+        return;
+      }
+
+      stopTimers();
+      retryButton.disabled = true;
+      retryButton.textContent = 'Irra deebi’anii banamaa jira...';
+      window.location.reload();
+    });
+  }
+
+  // Vite dispatches this event when a dynamic import/preloaded asset fails.
+  window.addEventListener('vite:preloadError', function (event) {
+    var retryWasScheduled = scheduleChunkRetry();
+
+    // Suppress Vite's rethrow only when this handler is genuinely handling
+    // the failure by scheduling a guarded reload. Otherwise preserve the error.
+    if (retryWasScheduled && event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+  });
+
+  // Also catch common dynamic-import/chunk errors reported as window errors.
+  // Generic network failures such as "Failed to fetch" are intentionally excluded.
+  window.addEventListener('error', function (event) {
+    if (!event || !navigator.onLine) return;
+
+    var message = event.message ? String(event.message) : '';
+    if (!message && event.error && event.error.message) {
+      message = String(event.error.message);
+    }
+
+    var likelyChunkFailure =
+      message.indexOf('dynamically imported module') !== -1 ||
+      message.indexOf('Loading chunk') !== -1 ||
+      message.indexOf('Unable to preload CSS') !== -1 ||
+      message.indexOf('Importing a module script failed') !== -1;
+
+    if (likelyChunkFailure) scheduleChunkRetry();
+  }, true);
+
+  // Stop timers and disconnect observers when the page is being left.
+  window.addEventListener('pagehide', function () {
+    stopTimers();
+    if (observer) observer.disconnect();
+  }, { once: true });
+
+  // Stop loading-screen timers once React removes/replaces the loader.
+  if ('MutationObserver' in window) {
+    var root = byId('root');
+    if (root) {
+      observer = new MutationObserver(function () {
+        if (!loaderIsPresent()) {
+          stopTimers();
+          if (observer) observer.disconnect();
+        }
+      });
+      observer.observe(root, { childList: true, subtree: true });
+
+      // Catch the case where the app mounted just before the observer started.
+      if (!loaderIsPresent()) {
+        stopTimers();
+        observer.disconnect();
+      }
+    }
+  }
+})();
+</script>
+
+IMPORTANT:
+- This script assumes it appears after the fallback button markup, as in the supplied snippet. If the script is moved into `<head>` or before the button, move the script or use DOMContentLoaded safely.
+- The 30-second guard intentionally prevents repeated automatic reload attempts. If sessionStorage is unavailable, no automatic chunk retry occurs.
+- The Vite event handler calls preventDefault only when a reload was successfully scheduled. This follows Vite's documented load-error behavior.
+
+============================================================
+3. UPDATE THE FALLBACK BUTTON MARKUP
+============================================================
+
+Find the existing button with id="seera-force-open-btn".
+
+A. Remove this attribute completely:
+  onclick="window.handleSeeraEmergencyOpen()"
+
+B. Keep the id and type, and use a label such as:
+  Irra Deebi’ii Yaali • Retry
+
+C. Do not attach a second click handler elsewhere. The replacement script above attaches exactly one listener to this button.
+
+Example:
+<button id="seera-force-open-btn" type="button" style="...">
+  <span>⚡</span>
+  <span>Irra Deebi’ii Yaali • Retry</span>
+</button>
+
+Keep the existing visual styling if desired. Do not keep the old inline onclick attribute.
+
+============================================================
+4. DELETE THE ENTIRE ANTI-INSPECTION SCRIPT
+============================================================
+
+In the FULL index.html, locate the second `<script>` block beginning with:
+  // Anti-Inspection & Source Code Protection
+
+Delete that entire script block, from its opening `<script>` through its matching closing `</script>`.
+
+Do not replace it with another keyboard-blocking or right-click-blocking script. The supplied snippet is truncated inside this block, so locate its actual closing boundary in the real file before editing.
+
+Real protection checklist:
+- Never put secret API keys or service-account credentials in frontend JavaScript.
+- Keep privileged operations on trusted backend routes.
+- Verify Firebase ID tokens on the server.
+- Enforce roles and tenant access on the server and in Firestore/Storage Security Rules.
+- Apply rate limits, input validation, and audit logs to sensitive API routes.
+- Treat minification/obfuscation only as packaging, not as security.
+
+============================================================
+5. ACCESSIBILITY: REDUCED MOTION
+============================================================
+
+Add id="seera-loading-spinner" to the existing spinner div without changing its other styles.
+
+Inside the existing `<style>` block, ensure this rule exists:
+
+@media (prefers-reduced-motion: reduce) {
+  #seera-pbar,
+  #seera-loading-spinner {
+    animation: none !important;
+  }
+}
+
+Merge this with an equivalent existing media rule instead of adding duplicates.
+
+============================================================
+6. REMOVE THE THREE CACHE META TAGS
+============================================================
+
+Remove these lines from `<head>`:
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+
+Configure HTTP response headers at the hosting/server layer instead. Recommended baseline:
+- HTML documents: Cache-Control: no-cache
+- Hashed JS/CSS build assets: Cache-Control: public, max-age=31536000, immutable
+- Service Worker script (for example sw.js or service-worker.js): revalidate frequently; configure according to the actual filename and host.
+- Do not disable or indiscriminately clear Service Worker/Cache Storage when offline PWA behavior is required.
+
+IMPORTANT: `Cache-Control: no-cache` on HTML allows storage but requires revalidation. Also inspect the Service Worker navigation strategy: a Service Worker configured to serve the old index.html cache-first can still return stale HTML despite the browser's HTTP cache headers. Do not modify the worker in this patch; record and test its existing behavior separately.
+
+============================================================
+7. REPLACE THE JSON-LD BLOCK
+============================================================
+
+If SEERAAI is legal research/document-analysis software and does not itself provide a regulated legal-practice service, replace the current JSON-LD graph containing LegalService with a WebApplication description.
+
+Use the confirmed production URL. Do not publish the example placeholder as a real URL.
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SEERAAI PRO",
+  "alternateName": ["SAI Ethio", "SeeraAI"],
+  "url": "https://YOUR-STABLE-PRODUCTION-DOMAIN/",
+  "applicationCategory": "BusinessApplication",
+  "description": "Ethiopian legal research and document-analysis application supporting Afaan Oromoo, Amharic, and English.",
+  "inLanguage": ["om", "am", "en"],
+  "featureList": [
+    "Afaan Oromoo legal research assistance",
+    "Amharic and English legal research assistance",
+    "Ethiopian federal and regional legal reference materials",
+    "Search and analysis of indexed Cassation decision documents where available",
+    "Legal document drafting and review assistance"
+  ],
+  "creator": {
+    "@type": "Person",
+    "name": "Ayele Be Dha"
+  }
+}
+</script>
+
+Notes:
+- Do not deploy the literal `YOUR-STABLE-PRODUCTION-DOMAIN` placeholder.
+- `operatingSystem` is omitted because the actual supported platforms have not been independently verified in this patch.
+- Do not add an Offer with price 0 unless access is genuinely free.
+- Do not claim all statutes or all Cassation decisions are available unless ingestion, indexing, and search tests confirm coverage.
+- Structured data does not guarantee Google or AI-search indexing.
+
+============================================================
+8. URL CONSISTENCY AND SOCIAL PREVIEW
+============================================================
+
+After the stable public production domain is confirmed, use that production origin consistently in:
+- `<link rel="canonical" href="...">`
+- `og:url`
+- `og:image` and `og:image:secure_url`
+- `twitter:image`
+- JSON-LD `url`
+
+The og:image should be a stable, publicly accessible 1200x630 image. Verify HTTP 200 and the expected image content type before relying on it.
+
+Until the stable production domain is known:
+- Do not invent a domain.
+- Do not deploy the literal placeholder URL.
+- On preview/staging deployments, omit canonical and permanent production social URL declarations rather than declaring the preview URL as the permanent canonical URL. Add `noindex` only if the deployment policy explicitly requires preview environments to stay out of search results.
+
+The production domain and image URL were not supplied in this patch and cannot be filled or verified here.
+
+============================================================
+9. PWA MANIFEST CHECK
+============================================================
+
+The supplied `<head>` includes icon links but does not show a Web App Manifest link.
+
+First inspect the actual project and confirm the manifest file path, for example `manifest.webmanifest` or `manifest.json`. If a valid manifest exists, add a link using that exact path:
+
+<link rel="manifest" href="/ACTUAL-MANIFEST-FILENAME" />
+
+Replace the example path with the exact existing file path. Do not copy the placeholder literally and do not create a duplicate manifest unnecessarily.
+
+Verify:
+- the manifest URL returns HTTP 200;
+- it is served with an appropriate JSON/manifest content type;
+- name/short_name, start_url, scope, display, theme_color, background_color, and icon declarations are valid;
+- every referenced icon exists and returns HTTP 200;
+- the existing Service Worker registration and caching strategy remain intact.
+
+A loading screen, icon links, or meta tags alone do not prove offline startup. Test the installed PWA in airplane mode after the app shell has been cached.
+
+============================================================
+10. FULL-FILE SAFETY RULES
+============================================================
+
+Before editing the actual index.html:
+1. Obtain and inspect the complete current file.
+2. Preserve the exact Vite/React entry script and its source path.
+3. Preserve existing required scripts, manifest references, and application bootstrapping code unless separately verified as obsolete.
+4. Replace only the identified first Global Fail-Safe script.
+5. Remove only the complete Anti-Inspection script block.
+6. Remove only the three identified cache meta tags.
+7. Update only the relevant JSON-LD and accessibility markup.
+8. Do not change Firebase, Firestore, Authentication, Storage, security rules, backend routes, collections, user data, or AI integrations as part of this index.html patch.
+9. Do not add a manifest link or production canonical URL until the real file/domain is confirmed.
+
+============================================================
+11. TESTS REQUIRED BEFORE DEPLOYMENT
+============================================================
+
+[ ] Full index.html has valid closing </script>, </body>, and </html> tags.
+[ ] Existing Vite/React entry script is preserved and points to the real app entry file.
+[ ] React mounts successfully and removes the initial loader.
+[ ] Retry button has no inline onclick and exactly one addEventListener handler.
+[ ] Retry button does not delete Cache Storage or unregister Service Workers.
+[ ] Offline state does not cause an automatic reload loop.
+[ ] Generic "Failed to fetch" errors do not trigger automatic reload.
+[ ] Likely Vite preload/dynamic chunk failure triggers at most one guarded reload per 30 seconds.
+[ ] When the guarded reload is scheduled from vite:preloadError, preventDefault is called; when no retry is scheduled, the error remains visible.
+[ ] Browser console still reports genuine unexpected errors.
+[ ] Keyboard shortcuts, context menu, text selection, and accessibility tools work normally.
+[ ] Reduced-motion preference disables both loading animations.
+[ ] Canonical and social URLs use the confirmed stable production domain.
+[ ] Social preview image returns HTTP 200 with the expected image content type.
+[ ] Actual PWA manifest is linked, valid, and all declared icons exist.
+[ ] Existing Service Worker navigation/cache behavior is inspected and tested.
+[ ] Installed PWA offline behavior is tested after app-shell caching.
+[ ] Production build succeeds.
+[ ] No Firebase/backend/security configuration was changed by this patch.
+
+============================================================
+12. VERIFICATION STATUS AND LIMITATIONS
+============================================================
+
+Verified by static review of the supplied text:
+- The old emergency handler is unsafe because it clears all origin caches and unregisters all origin Service Workers.
+- Frontend anti-inspection restrictions do not provide source-code security.
+- Suppressing unhandled rejections and console errors can hide useful diagnostics.
+- The supplied snippet does not show a manifest link.
+- The supplied snippet is truncated before the final script/document structure can be verified.
+- Vite documents `vite:preloadError` and explains that preventDefault prevents the original preload error from being rethrown.
+
+Not verified:
+- The complete index.html structure and closing tags.
+- The actual Vite/React entry path.
+- The actual manifest filename and validity.
+- Production build success.
+- Service Worker/offline behavior on an installed PWA.
+- Production canonical URL and social image availability.
+- Live deployment or any changes to the running application.
+
+END OF V4 PATCH

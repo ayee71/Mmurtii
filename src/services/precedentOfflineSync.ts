@@ -42,6 +42,16 @@ export async function registerPrecedentServiceWorker(): Promise<ServiceWorkerReg
   }
 
   try {
+    const existingReg = await navigator.serviceWorker.getRegistration();
+    if (existingReg) {
+      swRegistration = existingReg;
+      return existingReg;
+    }
+
+    if (import.meta.env.DEV) {
+      return null;
+    }
+
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     swRegistration = registration;
 
