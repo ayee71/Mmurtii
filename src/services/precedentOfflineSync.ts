@@ -24,35 +24,47 @@ export async function registerPrecedentServiceWorker(): Promise<ServiceWorkerReg
     return null;
   }
 
-  // Prevent rogue service worker registration inside AI Studio frame
-  let isAiStudio = false;
+  // Avoid registering a worker from AI Studio or any embedded context.
+  let isEmbeddedContext = false;
   try {
-    isAiStudio = window.location.hostname.includes('aistudio.google.com') || window.self !== window.top;
+    isEmbeddedContext = window.location.hostname.includes('aistudio.google.com') || window.self !== window.top;
   } catch {
-    isAiStudio = true;
+    isEmbeddedContext = true;
   }
-  if (isAiStudio) {
-    try {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for (const reg of regs) {
-        await reg.unregister();
-      }
-    } catch {}
+  if (isEmbeddedContext) {
     return null;
   }
 
   try {
-    const existingReg = await navigator.serviceWorker.getRegistration();
-    if (existingReg) {
-      swRegistration = existingReg;
-      return existingReg;
-    }
-
     if (import.meta.env.DEV) {
       return null;
     }
 
-    const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    const appBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+    const serviceWorkerUrl = new URL('sw.js', appBaseUrl).href;
+    const existingReg = await navigator.serviceWorker.getRegistration(appBaseUrl.href);
+    if (existingReg?.scope === appBaseUrl.href) {
+      const ownsRegistration = [
+        existingReg.installing,
+        existingReg.waiting,
+        existingReg.active,
+      ].some((worker) => worker?.scriptURL === serviceWorkerUrl);
+
+      if (!ownsRegistration) {
+        console.warn('Existing service worker at the app scope is not recognized; leaving it unchanged.');
+        return null;
+      }
+
+      swRegistration = existingReg;
+      await existingReg.update().catch((err) => {
+        console.warn('Service worker update check failed:', err);
+      });
+      return existingReg;
+    }
+
+    const registration = await navigator.serviceWorker.register(serviceWorkerUrl, {
+      scope: appBaseUrl.href,
+    });
     swRegistration = registration;
 
     // Listen for updates
@@ -191,15 +203,16 @@ export async function triggerPrecedentNotification(options: {
   const body =
     options.customBody ||
     `Sanadoon murtii ijoo ${options.count || 1} offline kuufamaniiru. Intarneeta malee argachuu dandeessu.`;
+  const appBaseUrl = import.meta.env.BASE_URL;
 
   // 1. Try Service Worker Notification (ideal for background/offline)
   if (swRegistration && 'showNotification' in swRegistration) {
     try {
       await swRegistration.showNotification(title, {
         body,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        data: { url: '/?tab=cassation' },
+        icon: `${appBaseUrl}favicon.ico`,
+        badge: `${appBaseUrl}favicon.ico`,
+        data: { url: `${appBaseUrl}?tab=cassation` },
         vibrate: [200, 100, 200],
         tag: 'precedent-sync-' + Date.now(),
         renotify: true,
@@ -215,7 +228,7 @@ export async function triggerPrecedentNotification(options: {
     try {
       const n = new Notification(title, {
         body,
-        icon: '/favicon.ico',
+        icon: `${appBaseUrl}favicon.ico`,
         tag: 'precedent-sync-' + Date.now(),
       });
       n.onclick = () => {
